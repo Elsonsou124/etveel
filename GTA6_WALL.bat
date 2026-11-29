@@ -1,15 +1,5 @@
 @echo off
-elseif ($ModoExecucao -eq 'GTA6') {
-    # -----------------------------------------------------------------
-    # PAPEL DE PAREDE OFICIAL GTA 6 (LUCIA & JASON) - FULL HD (1920x1080)
-    # -----------------------------------------------------------------
-    function Set-GTA6OfficialWallpaper {
-        try {
-            $wpDir = Join-Path $env:USERPROFILE "Pictures"
-            if (-not (Test-Path -LiteralPath $wpDir)) { New-Item -ItemType Directory -Path $wpDir -Force | Out-Null }
-            $wpPath = Join-Path $wpDir "GTA6_Lucia_Jason_1080p.jpg"
-
-            $gta6B64 = @'
+$gta6B64 = @'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/
 2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAQ4B4ADASIAAhEBAxEB/8QA
 HgAAAAcBAQEBAAAAAAAAAAAAAQIDBAUGBwAICQr/xABvEAABAgQEAwQGBQcGBwkMARUBAgMABAURBhIhMQdBURMiYXEIFDJCgZEVI1KhsQkWM2JywdEkQ1OC
@@ -5311,21 +5301,6 @@ E4MZbkEawKW+pjo6AA4N2trAlFidARHR0IJwsN/ugdSN46OgC7AAix1uYBQTqkgK8xHR0BAYKEgbCw5W
 agg6TNx+sm8dHRG6cX2CluOkYtn29yhy/VsQunF0wq4clmyN9NI6OhvgwfYOlDhrGCBYOShPTKqHDeKJRY77biD1tHR0RSt4DdCHTVfkVi/aLQf2Ycorcqoh
 Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0t5V0y60eThEdHQ7xZpbMSk/U/9k=
 '@
-            $cleanB64 = $gta6B64 -replace '\s+', ''
-            $imgBytes = [Convert]::FromBase64String($cleanB64)
-            [IO.File]::WriteAllBytes($wpPath, $imgBytes)
-
-            $wpApi = 'using System; using System.Runtime.InteropServices; public class GtaWallpaperAPI { [DllImport("user32.dll", CharSet = CharSet.Auto)] public static extern int SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni); }'
-            Add-Type -TypeDefinition $wpApi -ErrorAction SilentlyContinue
-            try {
-                $reg = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Control Panel\Desktop", $true)
-                $reg.SetValue("WallpaperStyle", "10")
-                $reg.SetValue("TileWallpaper", "0")
-                $reg.Close()
-            } catch {}
-            [GtaWallpaperAPI]::SystemParametersInfo(0x0014, 0, $wpPath, 0x01 -bor 0x02) | Out-Null
-        } catch {}
-    }
 
 setlocal
 set "IMG=%~1"
