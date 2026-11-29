@@ -13,20 +13,31 @@ if errorlevel 1 (
 
 set "BATDRIVE=%~d0"
 set "INSTALLER_FILE=%~f0"
-set "APP_VER=v0.90"
+set "APP_VER=v0.95"
+
+:CHECA_POWERSHELL
+reg query "HKLM\SOFTWARE\Microsoft\PowerShell\3\PowerShellEngine" /v PowerShellVersion >nul 2>&1
+if errorlevel 1 (
+    echo.
+    echo  Este programa precisa do Windows PowerShell 3.0 ou superior e do .NET Framework 4.0 ou superior.
+    echo  Instale o Windows Management Framework 5.1 e abra novamente.
+    echo.
+    pause
+    exit /b
+)
 
 :ESCOLHA_MODO
 cls
 echo  %APP_VER%
 echo.
 echo  [1] Modo FULL
-echo  [2] Modo Lite
+echo  [2] Modo Compacto (leve, abas simples)
 echo  [3] Modo Tema GTA 6
 echo.
 choice /c 123 /n /m "> "
 
 if errorlevel 3 goto INICIAR_GTA6
-if errorlevel 2 goto INICIAR_CLI
+if errorlevel 2 goto INICIAR_COMPACT
 if errorlevel 1 goto INICIAR_GUI
 
 :INICIAR_GUI
@@ -34,15 +45,15 @@ set "UI_MODE=GUI"
 powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:INSTALLER_FILE,[Text.Encoding]::UTF8); $a=$s.IndexOf('#'+'PSSTART'); $b=$s.IndexOf('#'+'PSEND'); try { iex $s.Substring($a, $b-$a) } catch { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show(\"Erro: $_\") }"
 exit /b
 
-:INICIAR_CLI
-cls
-set "UI_MODE=CLI"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:INSTALLER_FILE,[Text.Encoding]::UTF8); $a=$s.IndexOf('#'+'PSSTART'); $b=$s.IndexOf('#'+'PSEND'); try { iex $s.Substring($a, $b-$a) } catch { Write-Host \"Erro: $_\" -ForegroundColor Red; pause }"
-exit /b
-
 :INICIAR_GTA6
 cls
 set "UI_MODE=GTA6"
+powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:INSTALLER_FILE,[Text.Encoding]::UTF8); $a=$s.IndexOf('#'+'PSSTART'); $b=$s.IndexOf('#'+'PSEND'); try { iex $s.Substring($a, $b-$a) } catch { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show(\"Erro: $_\") }"
+exit /b
+
+:INICIAR_COMPACT
+cls
+set "UI_MODE=COMPACT"
 powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:INSTALLER_FILE,[Text.Encoding]::UTF8); $a=$s.IndexOf('#'+'PSSTART'); $b=$s.IndexOf('#'+'PSEND'); try { iex $s.Substring($a, $b-$a) } catch { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show(\"Erro: $_\") }"
 exit /b
 
@@ -56,12 +67,7 @@ $drive        = $env:BATDRIVE
 $BASE         = "$drive\Windows\Tudo"
 $WINRARDIR    = "C:\Program Files\WinRAR"
 
-if ($ModoExecucao -eq 'CLI') {
-    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-    $Host.UI.RawUI.WindowTitle = "Assistente de Formatacao Lite ($VersaoAtual) - Elson (Criatividade E Tudo)"
-    Write-Host "Aplicando ajustes iniciais do sistema (Energia, Icones, Visualizador)..." -ForegroundColor DarkCyan
-}
-
+$tweaksCode = @'
 # 1.1 - Configuração de Energia (Não suspender durante instalações)
 try {
     powercfg /change monitor-timeout-ac 0 > $null
@@ -87,27 +93,6 @@ if (-not (Test-Path $photoPath)) { New-Item -Path $photoPath -Force | Out-Null }
 foreach ($ext in @('.jpg','.jpeg','.png','.bmp','.gif','.tif','.tiff')) {
     New-ItemProperty -Path $photoPath -Name $ext -Value 'PhotoViewer.FileAssoc.Tiff' -PropertyType String -Force | Out-Null
 }
-
-# 1.4 - APIs Nativas (Atualização do Desktop + Scroll do Console GUI)
-$winApiCode = @'
-[System.Runtime.InteropServices.DllImport("Shell32.dll")]
-public static extern int SHChangeNotify(int eventId, int flags, IntPtr item1, IntPtr item2);
-public static void Atualizar() { SHChangeNotify(0x08000000, 0x1000, IntPtr.Zero, IntPtr.Zero); }
-
-[System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Auto)]
-public static extern IntPtr SendMessage(IntPtr hWnd, int Msg, IntPtr wParam, IntPtr lParam);
-'@
-Add-Type -MemberDefinition $winApiCode -Namespace "WinAPI" -Name "Desktop" -ErrorAction SilentlyContinue
-[WinAPI.Desktop]::Atualizar()
-
-# 1.5 - Gerador automático da chave de registro do WinRAR
-if (-not (Test-Path "$WINRARDIR\rarreg.key")) {
-    if (-not (Test-Path $WINRARDIR)) { New-Item -ItemType Directory -Force -Path $WINRARDIR | Out-Null }
-    $txtPath = "$WINRARDIR\rarreg.txt"
-    Set-Content -Path $txtPath -Value "RAR registration data`r`nchattchitto.com`r`nUnlimited Company License`r`nUID=45cf7e253572312b6995`r`n64122122506995900ddabb88b22559b8f25d88e1168dd8cea3bd59`r`nfe190143727199246a8460fce6cb5ffde62890079861be57638717`r`n7131ced835ed65cc743d9777f2ea71a8e32c7e593cf66794343565`r`nb41bcf56929486b8bcdac33d50ecf7739960e36503ffdcbcf7dbfc`r`n378eb1e8a5d96ddf9e5c7d6e7b122c103ee81bce156ee5ec1cf50d`r`n174c5a231523f967f5c53a4efdc7ecb9689f18a2ed6166f7608276`r`n7f5dd734a2736b2d5fb6eb5145b50ed0c7033251fe142027056408" -Force
-    Rename-Item -Path $txtPath -NewName "rarreg.key" -Force
-}
-
 # 1.6 - Desativar Proteções do Windows Defender temporariamente
 try {
     Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
@@ -118,6 +103,41 @@ try {
     Set-MpPreference -SubmitSamplesConsent 2 -ErrorAction SilentlyContinue
     Set-MpPreference -MAPSReporting 0 -ErrorAction SilentlyContinue
 } catch {}
+'@
+
+$winApiCode = @'
+[System.Runtime.InteropServices.DllImport("Shell32.dll")]
+public static extern int SHChangeNotify(int eventId, int flags, IntPtr item1, IntPtr item2);
+public static void Atualizar() { SHChangeNotify(0x08000000, 0x1000, IntPtr.Zero, IntPtr.Zero); }
+
+[System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Auto)]
+public static extern IntPtr SendMessage(IntPtr hWnd, int Msg, IntPtr wParam, IntPtr lParam);
+'@
+
+# No modo Compacto os ajustes (energia, Defender, icones) rodam em segundo plano para a janela abrir rapido
+if ($ModoExecucao -eq 'COMPACT') {
+    try {
+        $childFile = Join-Path $env:TEMP ('tweaks_' + [guid]::NewGuid().ToString('N') + '.ps1')
+        $childCode = "`$winApiCode = @'`r`n" + $winApiCode + "`r`n'@`r`n" + $tweaksCode +
+            "`r`nAdd-Type -MemberDefinition `$winApiCode -Namespace 'WinAPI' -Name 'Desktop' -ErrorAction SilentlyContinue`r`n[WinAPI.Desktop]::Atualizar()`r`n" +
+            "Remove-Item -LiteralPath `$MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue"
+        [IO.File]::WriteAllText($childFile, $childCode, (New-Object System.Text.UTF8Encoding($true)))
+        $pTweaks = Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$childFile`"" -WindowStyle Hidden -PassThru
+        try { $pTweaks.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } catch {}
+    } catch { Invoke-Expression $tweaksCode }
+} else {
+    Invoke-Expression $tweaksCode
+    Add-Type -MemberDefinition $winApiCode -Namespace "WinAPI" -Name "Desktop" -ErrorAction SilentlyContinue
+    [WinAPI.Desktop]::Atualizar()
+}
+
+# 1.5 - Gerador automático da chave de registro do WinRAR
+if (-not (Test-Path "$WINRARDIR\rarreg.key")) {
+    if (-not (Test-Path $WINRARDIR)) { New-Item -ItemType Directory -Force -Path $WINRARDIR | Out-Null }
+    $txtPath = "$WINRARDIR\rarreg.txt"
+    Set-Content -Path $txtPath -Value "RAR registration data`r`nchattchitto.com`r`nUnlimited Company License`r`nUID=45cf7e253572312b6995`r`n64122122506995900ddabb88b22559b8f25d88e1168dd8cea3bd59`r`nfe190143727199246a8460fce6cb5ffde62890079861be57638717`r`n7131ced835ed65cc743d9777f2ea71a8e32c7e593cf66794343565`r`nb41bcf56929486b8bcdac33d50ecf7739960e36503ffdcbcf7dbfc`r`n378eb1e8a5d96ddf9e5c7d6e7b122c103ee81bce156ee5ec1cf50d`r`n174c5a231523f967f5c53a4efdc7ecb9689f18a2ed6166f7608276`r`n7f5dd734a2736b2d5fb6eb5145b50ed0c7033251fe142027056408" -Force
+    Rename-Item -Path $txtPath -NewName "rarreg.key" -Force
+}
 
 
 # =====================================================================
@@ -125,7 +145,44 @@ try {
 # =====================================================================
 $appInstallHelpers = @'
 $ProgressPreference = 'SilentlyContinue'
-[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+function Set-SafeTls {
+    # Compativel com .NET 4.0 ate 4.8: tenta TLS 1.2 (3072) e cai para TLS 1.1 (768) se o .NET nao suportar
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072 }
+    catch { try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 768 } catch {} }
+}
+Set-SafeTls
+
+function Test-Os64 {
+    return [bool]($env:PROCESSOR_ARCHITEW6432 -or ($env:PROCESSOR_ARCHITECTURE -eq 'AMD64') -or ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64'))
+}
+
+if (-not (Get-Command Get-CimInstance -ErrorAction SilentlyContinue)) {
+    function Get-CimInstance {
+        [CmdletBinding()]
+        param([Parameter(Position = 0)][string]$ClassName)
+        Get-WmiObject -Class $ClassName
+    }
+}
+
+if (-not (Get-Command Expand-Archive -ErrorAction SilentlyContinue)) {
+    function Expand-Archive {
+        [CmdletBinding()]
+        param([string]$LiteralPath, [string]$DestinationPath, [switch]$Force)
+        if (-not (Test-Path -LiteralPath $DestinationPath)) { New-Item -ItemType Directory -Force -Path $DestinationPath | Out-Null }
+        try {
+            Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop
+            [System.IO.Compression.ZipFile]::ExtractToDirectory($LiteralPath, $DestinationPath)
+        } catch {
+            $shell = New-Object -ComObject Shell.Application
+            $zip = $shell.NameSpace($LiteralPath)
+            $shell.NameSpace($DestinationPath).CopyHere($zip.Items(), 0x614)
+            for ($i = 0; $i -lt 60; $i++) {
+                if (@(Get-ChildItem -LiteralPath $DestinationPath -ErrorAction SilentlyContinue).Count -ge $zip.Items().Count) { break }
+                Start-Sleep -Seconds 1
+            }
+        }
+    }
+}
 
 function Invoke-ProcessWithTimeout {
     param(
@@ -214,14 +271,29 @@ function Install-GamerPowerPlan {
     } catch { $global:LASTEXITCODE = 0 }
 }
 
+function Get-DismPath {
+    # PowerShell 32 bits em Windows 64 bits precisa do Sysnative para achar o DISM correto
+    $sn = Join-Path $env:SystemRoot 'Sysnative\dism.exe'
+    if (Test-Path -LiteralPath $sn) { return $sn }
+    $p = Join-Path $env:SystemRoot 'System32\dism.exe'
+    if (Test-Path -LiteralPath $p) { return $p }
+    return 'dism.exe'
+}
+
 function Test-NetFx3Enabled {
     try {
         $v = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v3.5' -ErrorAction Stop
         if ($v.Install -eq 1) { return $true }
     } catch {}
     try {
-        $f = Get-WindowsOptionalFeature -Online -FeatureName NetFx3 -ErrorAction Stop
-        if ($f.State -eq 'Enabled') { return $true }
+        if (Get-Command Get-WindowsOptionalFeature -ErrorAction SilentlyContinue) {
+            $f = Get-WindowsOptionalFeature -Online -FeatureName NetFx3 -ErrorAction Stop
+            if ($f.State -eq 'Enabled') { return $true }
+        }
+    } catch {}
+    try {
+        $o = (& (Get-DismPath) /Online /Get-FeatureInfo /FeatureName:NetFx3 2>$null | Out-String)
+        if ($o -match '(?i)(State|Estado)\s*:\s*(Enabled|Habilitad|Ativad)') { return $true }
     } catch {}
     return $false
 }
@@ -240,7 +312,7 @@ function Install-GamerNetFx3 {
     }
 
     Write-Host "##INFO Tentativa 1: ativando .NET 3.5 via DISM / Windows Update (limite 420s)..."
-    $code = Invoke-ProcessWithTimeout -FilePath "dism.exe" -ArgumentList "/Online /Enable-Feature /FeatureName:NetFx3 /All /NoRestart /Quiet" -TimeoutSeconds 420
+    $code = Invoke-ProcessWithTimeout -FilePath (Get-DismPath) -ArgumentList "/Online /Enable-Feature /FeatureName:NetFx3 /All /NoRestart /Quiet" -TimeoutSeconds 420
     if (($okCodes -contains $code) -or (Test-NetFx3Enabled)) { $global:LASTEXITCODE = 0; return }
 
     Write-Host "##INFO Tentativa 2: procurando midia do Windows (pasta sources\sxs) nas unidades..."
@@ -251,7 +323,7 @@ function Install-GamerNetFx3 {
     }
     foreach ($sxs in $sxsList) {
         Write-Host "##INFO Usando origem local: $sxs"
-        $code = Invoke-ProcessWithTimeout -FilePath "dism.exe" -ArgumentList "/Online /Enable-Feature /FeatureName:NetFx3 /All /LimitAccess /Source:`"$sxs`" /NoRestart /Quiet" -TimeoutSeconds 300
+        $code = Invoke-ProcessWithTimeout -FilePath (Get-DismPath) -ArgumentList "/Online /Enable-Feature /FeatureName:NetFx3 /All /LimitAccess /Source:`"$sxs`" /NoRestart /Quiet" -TimeoutSeconds 300
         if (($okCodes -contains $code) -or (Test-NetFx3Enabled)) { $global:LASTEXITCODE = 0; return }
     }
 
@@ -263,7 +335,7 @@ function Install-GamerNetFx3 {
         try {
             Set-ItemProperty -Path $auKey -Name UseWUServer -Value 0 -ErrorAction Stop
             Restart-Service -Name wuauserv -Force -ErrorAction SilentlyContinue
-            $code = Invoke-ProcessWithTimeout -FilePath "dism.exe" -ArgumentList "/Online /Enable-Feature /FeatureName:NetFx3 /All /NoRestart /Quiet" -TimeoutSeconds 420
+            $code = Invoke-ProcessWithTimeout -FilePath (Get-DismPath) -ArgumentList "/Online /Enable-Feature /FeatureName:NetFx3 /All /NoRestart /Quiet" -TimeoutSeconds 420
             if (($okCodes -contains $code) -or (Test-NetFx3Enabled)) { $global:LASTEXITCODE = 0; return }
         } finally {
             try { Set-ItemProperty -Path $auKey -Name UseWUServer -Value $oldWu -ErrorAction SilentlyContinue; Restart-Service -Name wuauserv -Force -ErrorAction SilentlyContinue } catch {}
@@ -540,7 +612,7 @@ function Test-AdobeReaderInstalled {
 function Install-AdobeReaderDirect {
     $global:LASTEXITCODE = 1
     if (Test-AdobeReaderInstalled) { $global:LASTEXITCODE = -1978335189; return }
-    if (-not [Environment]::Is64BitOperatingSystem) { return }
+    if (-not (Test-Os64)) { return }
     $url = 'https://ardownload2.adobe.com/pub/adobe/acrobat/win/AcrobatDC/2600322075/AcroRdrDCx642600322075_MUI.exe'
     $setup = Join-Path $env:TEMP ('AdobeReader_' + [guid]::NewGuid().ToString('N') + '.exe')
     try {
@@ -548,7 +620,7 @@ function Install-AdobeReaderDirect {
             $sig = Get-AuthenticodeSignature -FilePath $setup
             if ($sig.Status -eq 'Valid' -and $sig.SignerCertificate.Subject -match '(?i)(CN|O)=Adobe') {
                 $code = Invoke-ProcessWithTimeout -FilePath $setup -ArgumentList '-sfx_nu /sAll /rs /msi EULA_ACCEPT=YES' -TimeoutSeconds 240
-                if ($code -in @(0,3010,1641)) { $global:LASTEXITCODE = 0 }
+                if (@(0,3010,1641) -contains $code) { $global:LASTEXITCODE = 0 }
                 elseif ($code -eq 1638 -and (Test-AdobeReaderInstalled)) { $global:LASTEXITCODE = -1978335189 }
             }
         }
@@ -573,7 +645,7 @@ function Install-MenuPackageDirect {
         try {
             if (Download-FileSafe -Uri $url -OutFile $dl -TimeoutSec 180) {
                 $code = Invoke-ProcessWithTimeout -FilePath $dl -ArgumentList '-s1' -TimeoutSeconds 180
-                if ($code -in @(0,3010,1641) -and (Test-MenuPackageInstalled -Id $Id)) { $global:LASTEXITCODE = 0 }
+                if (@(0,3010,1641) -contains $code -and (Test-MenuPackageInstalled -Id $Id)) { $global:LASTEXITCODE = 0 }
             }
         } finally { Remove-Item -LiteralPath $dl -Force -ErrorAction SilentlyContinue }
     } else {
@@ -586,7 +658,7 @@ function Install-MenuPackageDirect {
                 $exe = Get-ChildItem -Path $dir -Filter "MSIAfterburnerSetup*.exe" | Select-Object -First 1
                 if ($exe) {
                     $code = Invoke-ProcessWithTimeout -FilePath $exe.FullName -ArgumentList '/S' -TimeoutSeconds 180
-                    if ($code -in @(0,3010,1641) -and (Test-MenuPackageInstalled -Id $Id)) { $global:LASTEXITCODE = 0 }
+                    if (@(0,3010,1641) -contains $code -and (Test-MenuPackageInstalled -Id $Id)) { $global:LASTEXITCODE = 0 }
                 }
             }
         } finally {
@@ -601,7 +673,7 @@ function Install-AppFallback {
     $global:LASTEXITCODE = 1
     Ensure-WinGetInstalled
 
-    if ($Id -in @('RARLab.WinRAR','Guru3D.Afterburner') -and (Test-MenuPackageInstalled -Id $Id)) {
+    if (@('RARLab.WinRAR','Guru3D.Afterburner') -contains $Id -and (Test-MenuPackageInstalled -Id $Id)) {
         $global:LASTEXITCODE = -1978335189; return
     }
     if ($Id -eq 'Adobe.Acrobat.Reader.64-bit' -and (Test-AdobeReaderInstalled)) {
@@ -630,7 +702,7 @@ function Install-AppFallback {
     }
     catch {
         if ($Id -eq 'Adobe.Acrobat.Reader.64-bit') { Install-AdobeReaderDirect; return }
-        if ($Id -in @('RARLab.WinRAR','Guru3D.Afterburner')) { Install-MenuPackageDirect -Id $Id; return }
+        if (@('RARLab.WinRAR','Guru3D.Afterburner') -contains $Id) { Install-MenuPackageDirect -Id $Id; return }
         $global:LASTEXITCODE = 1
     }
 }
@@ -638,7 +710,7 @@ function Install-AppFallback {
 function Get-OfficeInstaller {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
-    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    Set-SafeTls
     $uri = 'https://raw.githubusercontent.com/Elsonsou124/etveel/main/OFF.bat'
     $response = Invoke-WebRequest -Uri $uri -UseBasicParsing -TimeoutSec 180 -ErrorAction Stop
     $txt = [string]$response.Content
@@ -662,6 +734,171 @@ function Get-OfficeInstaller {
     }
 }
 
+function Copy-FileMulti {
+    # Copia um arquivo tentando varios metodos, do mais simples ao mais "teimoso". Nunca lanca erro.
+    param([string]$Src, [string]$DstDir)
+    $name = [IO.Path]::GetFileName($Src)
+    $dst = Join-Path $DstDir $name
+    try { if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Force -ErrorAction SilentlyContinue } } catch {}
+    $metodos = @(
+        @{ N = 'Copy-Item'; S = { Copy-Item -LiteralPath $Src -Destination $dst -Force -ErrorAction Stop } },
+        @{ N = '.NET File.Copy'; S = { [IO.File]::Copy($Src, $dst, $true) } },
+        @{ N = 'cmd copy'; S = { [void](Invoke-ProcessWithTimeout -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList ('/c copy /y "' + $Src + '" "' + $dst + '"') -TimeoutSeconds 30) } },
+        @{ N = 'robocopy'; S = { [void](Invoke-ProcessWithTimeout -FilePath (Join-Path $env:SystemRoot 'System32\robocopy.exe') -ArgumentList ('"' + (Split-Path -Parent $Src) + '" "' + $DstDir + '" "' + $name + '" /R:1 /W:1 /NJH /NJS /NP /NFL /NDL') -TimeoutSeconds 30) } },
+        @{ N = 'leitura em bytes'; S = {
+            $fi = [IO.File]::Open($Src, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+            try {
+                $fo = [IO.File]::Open($dst, [IO.FileMode]::Create, [IO.FileAccess]::Write, [IO.FileShare]::Read)
+                try {
+                    $buf = New-Object byte[] 65536
+                    while (($n = $fi.Read($buf, 0, $buf.Length)) -gt 0) { $fo.Write($buf, 0, $n) }
+                } finally { $fo.Dispose() }
+            } finally { $fi.Dispose() }
+        } },
+        @{ N = 'Shell.Application'; S = {
+            $sh = New-Object -ComObject Shell.Application
+            $sh.NameSpace($DstDir).CopyHere($Src, 0x614)
+            for ($i = 0; $i -lt 12; $i++) { if (Test-Path -LiteralPath $dst) { break }; Start-Sleep -Milliseconds 300 }
+        } },
+        @{ N = 'recriar atalho'; S = {
+            $ws = New-Object -ComObject WScript.Shell
+            $o = $ws.CreateShortcut($Src)
+            if (-not $o.TargetPath) { throw 'atalho sem destino' }
+            $nw = $ws.CreateShortcut($dst)
+            $nw.TargetPath = $o.TargetPath
+            $nw.Arguments = $o.Arguments
+            $nw.WorkingDirectory = $o.WorkingDirectory
+            $nw.IconLocation = $o.IconLocation
+            $nw.Description = $o.Description
+            $nw.Save()
+        } }
+    )
+    foreach ($x in $metodos) {
+        try { & $x.S | Out-Null } catch {}
+        if (Test-Path -LiteralPath $dst) { return $x.N }
+    }
+    return $null
+}
+
+function Copy-OfficeShortcuts {
+    # Copia os atalhos do Office (Menu Iniciar) para a pasta "Office 365" na Area de Trabalho.
+    param([int]$Tentativas = 1)
+    $global:LASTEXITCODE = 1
+    try {
+        $cands = @()
+        try { $cands += [Environment]::GetFolderPath('Desktop') } catch {}
+        if ($env:USERPROFILE) { $cands += (Join-Path $env:USERPROFILE 'Desktop'); $cands += (Join-Path $env:USERPROFILE 'OneDrive\Desktop') }
+        if ($env:PUBLIC) { $cands += (Join-Path $env:PUBLIC 'Desktop') }
+        $desktopBase = $null
+        foreach ($c in $cands) { if ($c -and (Test-Path -LiteralPath $c)) { $desktopBase = $c; break } }
+        if (-not $desktopBase) { Write-Host "##INFO Area de Trabalho nao encontrada."; return }
+
+        $desk = Join-Path $desktopBase 'Office 365'
+        if (-not (Test-Path -LiteralPath $desk)) {
+            try { New-Item -ItemType Directory -Force -Path $desk -ErrorAction Stop | Out-Null }
+            catch {
+                try { [void][IO.Directory]::CreateDirectory($desk) }
+                catch { [void](Invoke-ProcessWithTimeout -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList ('/c mkdir "' + $desk + '"') -TimeoutSeconds 15) }
+            }
+        }
+        if (-not (Test-Path -LiteralPath $desk)) { Write-Host "##INFO Nao foi possivel criar a pasta Office 365 na Area de Trabalho."; return }
+
+        $apps = @(
+            @{ N = 'Word';       P = '*Word*.lnk';       E = 'WINWORD.EXE' },
+            @{ N = 'Excel';      P = '*Excel*.lnk';      E = 'EXCEL.EXE' },
+            @{ N = 'PowerPoint'; P = '*PowerPoint*.lnk'; E = 'POWERPNT.EXE' },
+            @{ N = 'Access';     P = '*Access*.lnk';     E = 'MSACCESS.EXE' },
+            @{ N = 'Publisher';  P = '*Publisher*.lnk';  E = 'MSPUB.EXE' },
+            @{ N = 'OneNote';    P = '*OneNote*.lnk';    E = 'ONENOTE.EXE' }
+        )
+        $excluir = '(?i)Wordpad|Voice|Accessib|Acessib|Ease'
+
+        $pastas = @()
+        foreach ($p in @("$env:ProgramData\Microsoft\Windows\Start Menu\Programs", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs")) {
+            if ($p -and (Test-Path -LiteralPath $p) -and ($pastas -notcontains $p)) { $pastas += $p }
+        }
+        try {
+            foreach ($u in (Get-ChildItem -LiteralPath (Join-Path $env:SystemDrive 'Users') -Directory -ErrorAction SilentlyContinue)) {
+                $sm = Join-Path $u.FullName 'AppData\Roaming\Microsoft\Windows\Start Menu\Programs'
+                if ((Test-Path -LiteralPath $sm) -and ($pastas -notcontains $sm)) { $pastas += $sm }
+            }
+        } catch {}
+
+        $copiados = 0
+        $feitos = @{}
+        for ($t = 1; $t -le $Tentativas; $t++) {
+            foreach ($app in $apps) {
+                if ($feitos.ContainsKey($app.N)) { continue }
+                $achados = @()
+                foreach ($dir in $pastas) {
+                    $r = @()
+                    try { $r = @(Get-ChildItem -LiteralPath $dir -Filter $app.P -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch $excluir } | ForEach-Object { $_.FullName }) } catch {}
+                    if ($r.Count -eq 0) {
+                        try { $r = @([IO.Directory]::GetFiles($dir, $app.P, [IO.SearchOption]::AllDirectories) | Where-Object { ([IO.Path]::GetFileName($_)) -notmatch $excluir }) } catch {}
+                    }
+                    foreach ($f in $r) { if ($achados -notcontains $f) { $achados += $f } }
+                }
+                $vistos = @{}
+                foreach ($f in $achados) {
+                    $nomeArq = [IO.Path]::GetFileName($f)
+                    if ($vistos.ContainsKey($nomeArq)) { continue }
+                    $vistos[$nomeArq] = 1
+                    $met = Copy-FileMulti -Src $f -DstDir $desk
+                    if ($met) { $copiados++; $feitos[$app.N] = 1; Write-Host "##INFO Atalho copiado ($met): $nomeArq" }
+                    else { Write-Host "##INFO Nao foi possivel copiar: $nomeArq" }
+                }
+            }
+            if ($feitos.Count -gt 0 -or $t -ge $Tentativas) { break }
+            Write-Host "##INFO Aguardando o Office criar os atalhos ($t/$Tentativas)..."
+            Start-Sleep -Seconds 5
+        }
+
+        # Alternativa final: monta o atalho direto do executavel do Office
+        $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }
+        foreach ($app in $apps) {
+            if ($feitos.ContainsKey($app.N)) { continue }
+            $exe = $null
+            foreach ($r in $roots) {
+                foreach ($v in @('root\Office16', 'root\Office15', 'Office16', 'Office15', 'Office14')) {
+                    $cand = Join-Path $r ('Microsoft Office\' + $v + '\' + $app.E)
+                    if (Test-Path -LiteralPath $cand) { $exe = $cand; break }
+                }
+                if ($exe) { break }
+            }
+            if (-not $exe) { continue }
+            $criado = $false
+            $lnk = Join-Path $desk ($app.N + '.lnk')
+            try {
+                $ws = New-Object -ComObject WScript.Shell
+                $sc = $ws.CreateShortcut($lnk)
+                $sc.TargetPath = $exe
+                $sc.WorkingDirectory = (Split-Path -Parent $exe)
+                $sc.IconLocation = ($exe + ',0')
+                $sc.Save()
+                $criado = Test-Path -LiteralPath $lnk
+            } catch {}
+            if (-not $criado) {
+                try {
+                    $urlFile = Join-Path $desk ($app.N + '.url')
+                    [IO.File]::WriteAllText($urlFile, ("[InternetShortcut]`r`nURL=file:///" + ($exe -replace '\\', '/') + "`r`nIconFile=" + $exe + "`r`nIconIndex=0`r`n"))
+                    $criado = Test-Path -LiteralPath $urlFile
+                } catch {}
+            }
+            if ($criado) { $copiados++; $feitos[$app.N] = 1; Write-Host "##INFO Atalho criado a partir do executavel: $($app.N)" }
+        }
+
+        if ($copiados -gt 0) {
+            Write-Host "##INFO Atalhos do Office organizados: $copiados na pasta 'Office 365' da Area de Trabalho."
+            $global:LASTEXITCODE = 0
+        } else {
+            Write-Host "##INFO Nenhum atalho do Office encontrado. Instale o Office e tente de novo."
+            $global:LASTEXITCODE = 1
+        }
+    } catch {
+        Write-Host "##INFO Atalhos do Office: $($_.Exception.Message)"
+        $global:LASTEXITCODE = 1
+    }
+}
 function Install-OfficeDeployment {
 
     $exe = $null
@@ -894,41 +1131,7 @@ function Install-OfficeDeployment {
 
             Write-Host "##INFO Instalacao do Office finalizada."
 
-            $achou = $false
-            $desk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Office 365"
-
-            $pastas = @(
-                "$env:ProgramData\Microsoft\Windows\Start Menu\Programs",
-                "$env:APPDATA\Microsoft\Windows\Start Menu\Programs"
-            )
-
-            $aplicativos = @(
-                "*Word*.lnk", "*Excel*.lnk", "*PowerPoint*.lnk",
-                "*Access*.lnk", "*Publisher*.lnk", "*OneNote*.lnk"
-            )
-
-            foreach ($app in $aplicativos) {
-                foreach ($dir in $pastas) {
-                    if (-not (Test-Path -LiteralPath $dir)) { continue }
-
-                    $arquivos = @(
-                        Get-ChildItem -Path $dir -Filter $app -Recurse -ErrorAction SilentlyContinue |
-                        Where-Object { $_.Name -notmatch "Wordpad|Voice" }
-                    )
-
-                    foreach ($arq in $arquivos) {
-                        if (-not $achou) {
-                            if (-not (Test-Path -LiteralPath $desk)) {
-                                New-Item -ItemType Directory -Force -Path $desk | Out-Null
-                            }
-                            $achou = $true
-                        }
-                        Copy-Item -Path $arq.FullName -Destination $desk -Force -ErrorAction SilentlyContinue
-                    }
-                }
-            }
-
-            Write-Host "##INFO Atalhos do Office organizados."
+            Copy-OfficeShortcuts -Tentativas 4
             $global:LASTEXITCODE = 0
         }
         else {
@@ -1112,6 +1315,18 @@ public class TaskbarPinner
 }
 '@
 
+function Initialize-SafeWinForms {
+    # Evita a janela do .NET "Ocorreu uma excecao nao tratada... Continuar / Encerrar":
+    # erros dentro de eventos da interface passam a ser gravados em %TEMP%\assistente_erros.log
+    try { Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop } catch {}
+    try { [System.Windows.Forms.Application]::SetUnhandledExceptionMode([System.Windows.Forms.UnhandledExceptionMode]::CatchException) } catch {}
+    try {
+        [System.Windows.Forms.Application]::add_ThreadException({
+            param($sender, $e)
+            try { Add-Content -Path (Join-Path $env:TEMP 'assistente_erros.log') -Value ("{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $e.Exception.Message) } catch {}
+        })
+    } catch {}
+}
 function W($id) { "Install-AppFallback -Id '$id'" }
 
 
@@ -1120,6 +1335,7 @@ function W($id) { "Install-AppFallback -Id '$id'" }
 # =====================================================================
 if ($ModoExecucao -eq 'GUI') {
     Add-Type -AssemblyName System.Windows.Forms
+    Initialize-SafeWinForms
     Add-Type -AssemblyName System.Drawing
     [System.Windows.Forms.Application]::EnableVisualStyles()
 
@@ -1576,6 +1792,28 @@ if ($ModoExecucao -eq 'GUI') {
         $btn.Add_Click({ try { & $this.Tag.Acao } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
         $form.Controls.Add($lblNum); $form.Controls.Add($btn)
     }
+    # --- Botao pequeno ao lado do "Instalar Apenas o Office": so copia os atalhos
+    foreach ($ctlOff in @($form.Controls)) {
+        if (($ctlOff -is [System.Windows.Forms.Button]) -and ($ctlOff.Text -eq "Instalar Apenas o Office")) {
+            $ctlOff.Width = 262
+            $btnAtalhoOffice = New-Object System.Windows.Forms.Button
+            $btnAtalhoOffice.Text = "Atalhos"
+            $btnAtalhoOffice.Size = New-Object System.Drawing.Size(50, 38)
+            $btnAtalhoOffice.Location = New-Object System.Drawing.Point(($ctlOff.Left + 266), $ctlOff.Top)
+            $btnAtalhoOffice.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+            $btnAtalhoOffice.FlatAppearance.BorderSize = 0
+            $btnAtalhoOffice.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+            $btnAtalhoOffice.Cursor = [System.Windows.Forms.Cursors]::Hand
+            $btnAtalhoOffice.BackColor = [System.Drawing.Color]::FromArgb(45, 48, 58)
+            $btnAtalhoOffice.ForeColor = [System.Drawing.Color]::FromArgb(245, 248, 252)
+            $btnAtalhoOffice.Add_MouseEnter({ $this.BackColor = [System.Drawing.Color]::FromArgb(60, 65, 80) })
+            $btnAtalhoOffice.Add_MouseLeave({ $this.BackColor = [System.Drawing.Color]::FromArgb(45, 48, 58) })
+            $btnAtalhoOffice.Add_Click({ try { Start-Task "Atalhos do Office" (Lote @(Passo 1 1 "Atalhos Office" "Copy-OfficeShortcuts")) } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
+            $global:ttAtalhoOffice = New-Object System.Windows.Forms.ToolTip
+            $global:ttAtalhoOffice.SetToolTip($btnAtalhoOffice, "Somente copia os atalhos do Office para a pasta Office 365 na Area de Trabalho.")
+            $form.Controls.Add($btnAtalhoOffice)
+        }
+    }
 
     $modalDrag = { if ($_.Button -eq [System.Windows.Forms.MouseButtons]::Left) { $global:modalOffset = New-Object System.Drawing.Point($_.X, $_.Y) } }
 
@@ -1635,7 +1873,7 @@ if ($ModoExecucao -eq 'GUI') {
 
         $allCustomItems = [ordered]@{
             "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner")
-            "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "Microsoft Office" = "Install-OfficeDeployment"
+            "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
             "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"
             ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"
             "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"
@@ -1718,7 +1956,7 @@ if ($ModoExecucao -eq 'GUI') {
         $delta = $targetLine - $firstVisible
         if ($delta -ne 0) { [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$delta) }
     }
-    $logBox.Add_MouseWheel({ param($s, $e) [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr](if ($e.Delta -gt 0) { -3 } else { 3 })); Update-CustomScroll })
+    $logBox.Add_MouseWheel({ param($s, $e) $dl = if ($e.Delta -gt 0) { -3 } else { 3 }; [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$dl); Update-CustomScroll })
     $logBox.Add_KeyUp({ Update-CustomScroll }); $logBox.Add_TextChanged({ Update-CustomScroll })
     $customScrollThumb.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $global:scrollDragging = $true; $global:scrollDragOffsetY = $e.Y } })
     $customScrollThumb.Add_MouseMove({ if ($global:scrollDragging) { Set-LogScrollByThumbTop (($customScrollBg.PointToClient([System.Windows.Forms.Cursor]::Position)).Y - $global:scrollDragOffsetY) } })
@@ -1810,6 +2048,7 @@ if ($ModoExecucao -eq 'GUI') {
 
 } elseif ($ModoExecucao -eq 'GTA6') {
     Add-Type -AssemblyName System.Windows.Forms
+    Initialize-SafeWinForms
     Add-Type -AssemblyName System.Drawing
     [System.Windows.Forms.Application]::EnableVisualStyles()
 
@@ -2356,6 +2595,9 @@ if ($ModoExecucao -eq 'GUI') {
     Add-GtaActionCard -Parent $pEss -X 822 -Y 118 -W 252 -H 88 -Titulo "Instalar Apenas o Office" -Sub "Office + Atalhos na Área de Trabalho" -IconeTipo "CardOffice" -AccentColor $cSunsetOrg -Acao {
         Start-Task "Office e atalhos" (Lote @(Passo 1 1 "Office" "Install-OfficeDeployment"))
     }
+    Add-GtaActionCard -Parent $pEss -X 952 -Y 118 -W 122 -H 88 -Titulo "Atalhos" -Sub "do Office" -IconeTipo "CardOffice" -AccentColor $cNeonCyan -Acao {
+        Start-Task "Atalhos do Office" (Lote @(Passo 1 1 "Atalhos Office" "Copy-OfficeShortcuts"))
+    }
 
     $pPac = $tabPages["Pacotes"]
     Add-GtaActionCard -Parent $pPac -X 18 -Y 16 -W 518 -H 88 -Titulo "Kit Gamer" -Sub "Desempenho Máximo • MSI Afterburner • .NET 8 • VC++ • DirectX • GPU • .NET 3.5" -IconeTipo "TabGamer" -AccentColor $cNeonCyan -Acao {
@@ -2462,7 +2704,7 @@ if ($ModoExecucao -eq 'GUI') {
         $lblMTPC = New-Object System.Windows.Forms.Label; $lblMTPC.Text = "INSTALAÇÃO PERSONALIZADA TOTAL:"; $lblMTPC.Font = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold); $lblMTPC.ForeColor = $cNeonCyan; $lblMTPC.AutoSize = $true; $lblMTPC.Location = New-Object System.Drawing.Point(18, 14); $modalPC.Controls.Add($lblMTPC)
         $allCustomItems = [ordered]@{
             "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner")
-            "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "Microsoft Office" = "Install-OfficeDeployment"
+            "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
             "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"
             ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"
             "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"
@@ -2577,7 +2819,7 @@ if ($ModoExecucao -eq 'GUI') {
         $delta = $targetLine - $firstVisible
         if ($delta -ne 0) { [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$delta) }
     }
-    $logBox.Add_MouseWheel({ param($s, $e) [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr](if ($e.Delta -gt 0) { -3 } else { 3 })); Update-CustomScroll })
+    $logBox.Add_MouseWheel({ param($s, $e) $dl = if ($e.Delta -gt 0) { -3 } else { 3 }; [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$dl); Update-CustomScroll })
     $logBox.Add_KeyUp({ Update-CustomScroll }); $logBox.Add_TextChanged({ Update-CustomScroll })
     $customScrollThumb.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $global:scrollDragging = $true; $global:scrollDragOffsetY = $e.Y } })
     $customScrollThumb.Add_MouseMove({ if ($global:scrollDragging) { Set-LogScrollByThumbTop (($customScrollBg.PointToClient([System.Windows.Forms.Cursor]::Position)).Y - $global:scrollDragOffsetY) } })
@@ -2665,50 +2907,218 @@ if ($ModoExecucao -eq 'GUI') {
     [System.Windows.Forms.Application]::Run($form)
     $netTimer.Stop(); $netTimer.Dispose(); $animTimer.Stop(); $animTimer.Dispose(); $timer.Stop(); $timer.Dispose(); $form.Dispose()
 
-} else {
-    Invoke-Expression $appInstallHelpers
+} elseif ($ModoExecucao -eq 'COMPACT') {
+    # =================================================================
+    # MODO COMPACTO - leve para PC dual core (MODO ESCURO TOTAL)
+    #  - sem splash, sem animacoes pesadas
+    #  - barra de titulo, abas, progresso e console 100% escuros (padrao FULL)
+    #  - todas as funcoes do modo FULL
+    # =================================================================
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -AssemblyName System.Drawing
+    Initialize-SafeWinForms
+    [System.Windows.Forms.Application]::EnableVisualStyles()
+    Add-Type -MemberDefinition $winApiCode -Namespace "WinAPI" -Name "Desktop" -ErrorAction SilentlyContinue
 
-    function Invoke-TaskBatchCLI {
-        param([string]$Titulo, [array]$Passos)
-        $batchStart = Get-Date
-        Write-Host ""
-        Write-Host "========================================================================" -ForegroundColor Cyan
-        Write-Host "  INICIANDO: $Titulo" -ForegroundColor White
-        Write-Host "========================================================================" -ForegroundColor Cyan
+    $global:tasks = New-Object System.Collections.ArrayList
+    $global:appStartTime = Get-Date
+    $global:lastTaskDuration = ""
+    $global:tickN = 0
+    $global:progressMax = 100.0; $global:progressVal = 0.0; $global:progressTarget = 0.0
 
-        $ok = 0; $ja = 0; $erro = 0; $total = $Passos.Count; $i = 0
-        foreach ($p in $Passos) {
-            $i++
-            $stepStart = Get-Date
-            Write-Host "[$(Get-Date -Format 'HH:mm:ss')] [$i/$total] Processando: $($p.Nome)..." -ForegroundColor Yellow
-            $global:LASTEXITCODE = 0
-            try { & $p.Cmd } catch { $global:LASTEXITCODE = 1 }
-            $c = $global:LASTEXITCODE
-            $stepTs = (Get-Date) - $stepStart
-            $stepDur = if ($stepTs.TotalHours -ge 1) { "{0:00}h {1:00}m {2:00}s" -f [int][Math]::Floor($stepTs.TotalHours), $stepTs.Minutes, $stepTs.Seconds } else { "{0:00}m {1:00}s" -f $stepTs.Minutes, $stepTs.Seconds }
-            if ($c -eq 0) { $ok++; Write-Host "[$(Get-Date -Format 'HH:mm:ss')]   [OK]   $($p.Nome) concluido! ($stepDur)" -ForegroundColor Green }
-            elseif ($c -eq -1978335189) { $ja++; Write-Host "[$(Get-Date -Format 'HH:mm:ss')]   [JA]   $($p.Nome) ja estava instalado. ($stepDur)" -ForegroundColor Cyan }
-            else { $erro++; Write-Host "[$(Get-Date -Format 'HH:mm:ss')]   [ERRO] $($p.Nome) falhou (codigo $c). ($stepDur)" -ForegroundColor Red }
+    # Paleta Escura Total (Padrao FULL)
+    $cBgMain     = [System.Drawing.Color]::FromArgb(24, 26, 33)
+    $cBgDark     = [System.Drawing.Color]::FromArgb(15, 17, 22)
+    $cPanelDark  = [System.Drawing.Color]::FromArgb(20, 22, 28)
+    $cBtnDark    = [System.Drawing.Color]::FromArgb(45, 48, 58)
+    $cBtnHover   = [System.Drawing.Color]::FromArgb(60, 65, 80)
+    $cTextLight  = [System.Drawing.Color]::FromArgb(245, 248, 252)
+    $cTextSub    = [System.Drawing.Color]::FromArgb(215, 224, 236)
+    $cMute       = [System.Drawing.Color]::FromArgb(165, 180, 200)
+
+    $cOk         = [System.Drawing.Color]::FromArgb(0, 255, 165)
+    $cErr        = [System.Drawing.Color]::FromArgb(255, 90, 95)
+    $cInfo       = [System.Drawing.Color]::FromArgb(0, 220, 255)
+    $cWarn       = [System.Drawing.Color]::FromArgb(255, 205, 65)
+    $cBlue       = [System.Drawing.Color]::FromArgb(0, 120, 215)
+    $cBlueHover  = [System.Drawing.Color]::FromArgb(20, 140, 240)
+    $cGreen      = [System.Drawing.Color]::FromArgb(50, 140, 90)
+    $cGreenHover = [System.Drawing.Color]::FromArgb(70, 160, 110)
+    $cRed        = [System.Drawing.Color]::FromArgb(180, 50, 60)
+
+    function Format-ElapsedDuration([TimeSpan]$ts) {
+        if ($ts.TotalHours -ge 1) {
+            return "{0:00}h {1:00}m {2:00}s" -f [int][Math]::Floor($ts.TotalHours), $ts.Minutes, $ts.Seconds
         }
-        $ts = (Get-Date) - $batchStart
-        $dur = if ($ts.TotalHours -ge 1) { "{0:00}h {1:00}m {2:00}s" -f [int][Math]::Floor($ts.TotalHours), $ts.Minutes, $ts.Seconds } else { "{0:00}m {1:00}s" -f $ts.Minutes, $ts.Seconds }
-        $sessTs = (Get-Date) - $global:cliStartTime
-        $sessDur = if ($sessTs.TotalHours -ge 1) { "{0:00}h {1:00}m {2:00}s" -f [int][Math]::Floor($sessTs.TotalHours), $sessTs.Minutes, $sessTs.Seconds } else { "{0:00}m {1:00}s" -f $sessTs.Minutes, $sessTs.Seconds }
-        Write-Host "------------------------------------------------------------------------" -ForegroundColor DarkGray
-        Write-Host "  RESUMO ($Titulo): Tempo de execucao: $dur (Sessao: $sessDur) | Instalados: $ok | Ja tinha: $ja | Erros: $erro" -ForegroundColor White
-        Write-Host "========================================================================" -ForegroundColor Cyan
-        if ($global:ReiniciarAoConcluir) {
-            shutdown.exe /r /t 60 /c "Assistente de Formatacao: tarefas concluidas. Reiniciando em 60 segundos." | Out-Null
-            Write-Host "`nREINICIAR AO CONCLUIR: o computador vai reiniciar em 60 segundos!" -ForegroundColor Yellow
-            $rr = (Read-Host "Digite C e ENTER para CANCELAR, ou apenas ENTER para reiniciar agora").Trim()
-            if ($rr -match '^(?i)c') { shutdown.exe /a | Out-Null; Write-Host "Reinicio cancelado." -ForegroundColor Green; Start-Sleep -Seconds 2 }
-            else { shutdown.exe /a | Out-Null; shutdown.exe /r /t 0 | Out-Null; exit }
-        }
-        if ($global:SairAoConcluir) { Write-Host "`nSair ao concluir ativado: fechando a ferramenta em 5 segundos..." -ForegroundColor Yellow; Start-Sleep -Seconds 5; exit }
-        Read-Host "`nPressione ENTER para voltar ao menu"
+        return "{0:00}m {1:00}s" -f $ts.Minutes, $ts.Seconds
     }
 
-    function Get-NetworkLineCLI {
+    function Log($msg) {
+        try {
+            $logBox.AppendText((Get-Date -Format 'HH:mm:ss') + "  " + $msg + "`r`n")
+            $logBox.SelectionStart = $logBox.Text.Length
+            $logBox.ScrollToCaret()
+            Update-CustomScroll
+        } catch {}
+    }
+
+    function Update-CustomProgress($val) {
+        $global:progressVal = [Math]::Max(0.0, [Math]::Min([double]$val, [double]$global:progressMax))
+        if ($global:progressMax -gt 0) {
+            $progressBarFill.Width = [int](($global:progressVal / $global:progressMax) * 616)
+        }
+    }
+
+    function Start-Task($titulo, $script, $total = 1) {
+        $taskId = [guid]::NewGuid().ToString('N')
+        $out = Join-Path $env:TEMP ("inst_" + $taskId + ".txt")
+        $worker = Join-Path $env:TEMP ("inst_" + $taskId + ".ps1")
+        $escapedOut = $out.Replace("'", "''")
+        $script = "& { " + $appInstallHelpers + "`r`n" + $script + " } *> '$escapedOut'; exit `$LASTEXITCODE"
+        [IO.File]::WriteAllText($worker, $script, (New-Object System.Text.UTF8Encoding($true)))
+        try {
+            $p = Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$worker`"" -WindowStyle Hidden -PassThru -ErrorAction Stop
+        } catch {
+            Remove-Item -LiteralPath $worker -Force -ErrorAction SilentlyContinue
+            throw
+        }
+        [void]$global:tasks.Add(@{ Nome = $titulo; Proc = $p; Out = $out; Worker = $worker; Lido = 0; Ok = 0; Ja = 0; Erro = 0; Inicio = (Get-Date) })
+
+        $progressBarFill.BackColor = [System.Drawing.Color]::FromArgb(0, 150, 240)
+        if ($total -gt 1) {
+            $global:progressMax = $total
+            $global:progressVal = 0.2
+            $global:progressTarget = 0.8
+            Update-CustomProgress 0.2
+            $lblStatus.Text = "Instalando lote: $titulo (0/$total)..."
+        } else {
+            $global:progressMax = 100
+            $global:progressVal = 15
+            $global:progressTarget = 92
+            Update-CustomProgress 15
+            $qtdFila = $global:tasks.Count
+            $lblStatus.Text = if ($qtdFila -gt 1) { "Instalando: $titulo (Fila: $qtdFila tarefas)..." } else { "Instalando: $titulo..." }
+        }
+        $lblStatus.ForeColor = $cInfo
+        Log "=== Iniciando: $titulo ==="
+    }
+
+    function Passo($n, $tot, $nome, $cmd) {
+        "Write-Host '##AGORA [$n/$tot] $nome'; `$global:LASTEXITCODE = 0; $cmd; `$c = `$global:LASTEXITCODE; " +
+        "if (`$c -eq 0) { Write-Host '##OK $nome' } elseif (`$c -eq -1978335189) { Write-Host '##JA $nome' } " +
+        "else { Write-Host ('##ERRO $nome (codigo ' + `$c + ')'); `$global:falhou = 1 }"
+    }
+
+    function Lote($passos) { "`$global:falhou = 0; " + ($passos -join "; ") + "; `$global:LASTEXITCODE = [int]`$global:falhou" }
+
+    # ---------------------------------------------------------------
+    # Janela principal (sem borda branca nativa, barra escura padrao FULL)
+    # ---------------------------------------------------------------
+    $form = New-Object System.Windows.Forms.Form
+    $form.Icon = [System.Drawing.SystemIcons]::Application
+    $form.ShowIcon = $true
+    $form.Text = "Assistente de Formatação Pro - Compacto ($VersaoAtual)"
+    $form.ClientSize = New-Object System.Drawing.Size(640, 595)
+    $form.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
+    $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
+    $form.BackColor = $cBgMain
+    $form.ForeColor = $cTextLight
+    $form.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+
+    # Barra de titulo escura (padrao FULL)
+    $global:mouseOffset = $null
+    $customTitleBar = New-Object System.Windows.Forms.Panel
+    $customTitleBar.Location = New-Object System.Drawing.Point(0, 0)
+    $customTitleBar.Size = New-Object System.Drawing.Size(640, 35)
+    $customTitleBar.BackColor = $cBgDark
+    $form.Controls.Add($customTitleBar)
+
+    $customTitleBar.Add_MouseDown({ if ($_.Button -eq [System.Windows.Forms.MouseButtons]::Left) { $global:mouseOffset = New-Object System.Drawing.Point($_.X, $_.Y) } })
+    $customTitleBar.Add_MouseMove({
+        if ($_.Button -eq [System.Windows.Forms.MouseButtons]::Left -and $global:mouseOffset) {
+            $mousePos = [System.Windows.Forms.Control]::MousePosition
+            $mousePos.Offset(-$global:mouseOffset.X, -$global:mouseOffset.Y)
+            $form.Location = $mousePos
+        }
+    })
+
+    $lblWindowTitle = New-Object System.Windows.Forms.Label
+    $lblWindowTitle.Text = "  Assistente de Formatação Pro • Compacto ($VersaoAtual)"
+    $lblWindowTitle.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
+    $lblWindowTitle.ForeColor = $cTextSub
+    $lblWindowTitle.AutoSize = $true
+    $lblWindowTitle.Location = New-Object System.Drawing.Point(6, 8)
+    $customTitleBar.Controls.Add($lblWindowTitle)
+
+    $btnClose = New-Object System.Windows.Forms.Button
+    $btnClose.Text = "✕"
+    $btnClose.Size = New-Object System.Drawing.Size(45, 35)
+    $btnClose.Location = New-Object System.Drawing.Point(595, 0)
+    $btnClose.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+    $btnClose.FlatAppearance.BorderSize = 0
+    $btnClose.BackColor = $cBgDark
+    $btnClose.ForeColor = $cTextSub
+    $btnClose.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $btnClose.Add_MouseEnter({ $this.BackColor = [System.Drawing.Color]::FromArgb(232, 17, 35); $this.ForeColor = [System.Drawing.Color]::White })
+    $btnClose.Add_MouseLeave({ $this.BackColor = [System.Drawing.Color]::FromArgb(15, 17, 22); $this.ForeColor = [System.Drawing.Color]::FromArgb(215, 224, 236) })
+    $btnClose.Add_Click({ $form.Close() })
+    $customTitleBar.Controls.Add($btnClose)
+
+    $btnMinimize = New-Object System.Windows.Forms.Button
+    $btnMinimize.Text = "-"
+    $btnMinimize.Size = New-Object System.Drawing.Size(45, 35)
+    $btnMinimize.Location = New-Object System.Drawing.Point(550, 0)
+    $btnMinimize.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+    $btnMinimize.FlatAppearance.BorderSize = 0
+    $btnMinimize.BackColor = $cBgDark
+    $btnMinimize.ForeColor = $cTextSub
+    $btnMinimize.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $btnMinimize.Add_MouseEnter({ $this.BackColor = [System.Drawing.Color]::FromArgb(50, 55, 70); $this.ForeColor = [System.Drawing.Color]::White })
+    $btnMinimize.Add_MouseLeave({ $this.BackColor = [System.Drawing.Color]::FromArgb(15, 17, 22); $this.ForeColor = [System.Drawing.Color]::FromArgb(215, 224, 236) })
+    $btnMinimize.Add_Click({ $form.WindowState = [System.Windows.Forms.FormWindowState]::Minimized })
+    $customTitleBar.Controls.Add($btnMinimize)
+
+    # Tooltip escuro (padrao FULL, sem balao branco do Windows)
+    $customToolTip = New-Object System.Windows.Forms.Panel
+    $customToolTip.Size = New-Object System.Drawing.Size(310, 125)
+    $customToolTip.BackColor = [System.Drawing.Color]::FromArgb(35, 39, 46)
+    $customToolTip.Visible = $false
+    $customToolTip.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
+
+    $toolTipLabel = New-Object System.Windows.Forms.Label
+    $toolTipLabel.Location = New-Object System.Drawing.Point(8, 8)
+    $toolTipLabel.Size = New-Object System.Drawing.Size(292, 108)
+    $toolTipLabel.ForeColor = [System.Drawing.Color]::FromArgb(240, 244, 250)
+    $toolTipLabel.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+    $customToolTip.Controls.Add($toolTipLabel)
+    $form.Controls.Add($customToolTip)
+    $customToolTip.BringToFront()
+
+    # Faixa de status de rede + tempo
+    $topStrip = New-Object System.Windows.Forms.Panel
+    $topStrip.Location = New-Object System.Drawing.Point(0, 35)
+    $topStrip.Size = New-Object System.Drawing.Size(640, 30)
+    $topStrip.BackColor = $cPanelDark
+    $form.Controls.Add($topStrip)
+
+    $lblNetStatus = New-Object System.Windows.Forms.Label
+    $lblNetStatus.Text = "Verificando conexão..."
+    $lblNetStatus.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+    $lblNetStatus.ForeColor = $cMute
+    $lblNetStatus.AutoSize = $true
+    $lblNetStatus.Location = New-Object System.Drawing.Point(12, 7)
+    $topStrip.Controls.Add($lblNetStatus)
+
+    $lblRuntimeGuiFooter = New-Object System.Windows.Forms.Label
+    $lblRuntimeGuiFooter.Text = "Tempo: Tarefa 00m 00s | Total 00m 00s"
+    $lblRuntimeGuiFooter.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+    $lblRuntimeGuiFooter.ForeColor = $cInfo
+    $lblRuntimeGuiFooter.Size = New-Object System.Drawing.Size(260, 18)
+    $lblRuntimeGuiFooter.Location = New-Object System.Drawing.Point(368, 6)
+    $lblRuntimeGuiFooter.TextAlign = [System.Drawing.ContentAlignment]::MiddleRight
+    $topStrip.Controls.Add($lblRuntimeGuiFooter)
+
+    function Update-NetworkStatus {
         try {
             $nics = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object {
                 $_.OperationalStatus -eq [System.Net.NetworkInformation.OperationalStatus]::Up -and
@@ -2720,172 +3130,541 @@ if ($ModoExecucao -eq 'GUI') {
             $wifi = $nics | Where-Object { $_.NetworkInterfaceType -eq [System.Net.NetworkInformation.NetworkInterfaceType]::Wireless80211 } | Select-Object -First 1
             if ($eth) {
                 $mbps = [Math]::Round($eth.Speed / 1000000)
-                $spd = if ($mbps -ge 1000) { "$([Math]::Round($mbps / 1000, 1)) Gbps" } elseif ($mbps -gt 0) { "$mbps Mbps" } else { "Ativo" }
-                return @{ Text = "CABO ETHERNET ($spd)"; Color = "Green" }
-            } elseif ($wifi) { return @{ Text = "WI-FI ATIVO (Recomendado usar Cabo)"; Color = "Yellow" } }
-        } catch {}
-        return @{ Text = "SEM REDE / DESCONECTADO"; Color = "Red" }
+                $speedTxt = if ($mbps -ge 1000) { "$([Math]::Round($mbps / 1000, 1)) Gbps" } elseif ($mbps -gt 0) { "$mbps Mbps" } else { "Ativo" }
+                $lblNetStatus.Text = "CABO ETHERNET • $speedTxt"
+                $lblNetStatus.ForeColor = $cOk
+            } elseif ($wifi) {
+                $lblNetStatus.Text = "WI-FI ATIVO • Conecte o Cabo"
+                $lblNetStatus.ForeColor = $cWarn
+            } else {
+                $lblNetStatus.Text = "SEM REDE • Cabo Desconectado"
+                $lblNetStatus.ForeColor = $cErr
+            }
+        } catch { $lblNetStatus.Text = "Status de rede indisponível" }
     }
 
-    $global:SairAoConcluir = $false
-    $global:ReiniciarAoConcluir = $false
-    $global:cliStartTime = Get-Date
-    while ($true) {
-        Clear-Host
-        $net = Get-NetworkLineCLI
-        $cliTs = (Get-Date) - $global:cliStartTime
-        $cliTempo = if ($cliTs.TotalHours -ge 1) { "{0:00}h {1:00}m {2:00}s" -f [int][Math]::Floor($cliTs.TotalHours), $cliTs.Minutes, $cliTs.Seconds } else { "{0:00}m {1:00}s" -f $cliTs.Minutes, $cliTs.Seconds }
-        Write-Host "========================================================================" -ForegroundColor Cyan
-        Write-Host "   ASSISTENTE DE FORMATACAO LITE ($VersaoAtual - MODO CONSOLE)" -ForegroundColor White
-        Write-Host "   Desenvolvido por: Elson (Criatividade E Tudo)" -ForegroundColor DarkGray
-        Write-Host "========================================================================" -ForegroundColor Cyan
-        Write-Host "   Status da Rede: " -NoNewline -ForegroundColor Gray; Write-Host $net.Text -ForegroundColor $net.Color
-        Write-Host "   Tempo de execucao: " -NoNewline -ForegroundColor Gray; Write-Host $cliTempo -ForegroundColor Cyan
-        Write-Host "------------------------------------------------------------------------" -ForegroundColor DarkGray
-        Write-Host "   ACOES INDIVIDUAIS:" -ForegroundColor Cyan
-        Write-Host "   [1A] AtivacaoWin  | [1B] AtivacaoOff [04] Instalar MSI Afterburner" -ForegroundColor White
-        Write-Host "   [02] Instalar Google Chrome       [05] Instalar Adobe Reader" -ForegroundColor White
-        Write-Host "   [03] Instalar WinRAR              [06] Instalar Apenas o Office" -ForegroundColor White
-        Write-Host ""
-        Write-Host "   PACOTES & MANUTENCAO:" -ForegroundColor Cyan
-        Write-Host "   [07] Kit Gamer (MSI + Runtimes + GPU)   [10] INSTALAR TUDO + Office" -ForegroundColor Green
-        Write-Host "   [08] TUDO (Sem MSI e sem Office)  [11] Atualizar Windows" -ForegroundColor White
-        Write-Host "   [09] INSTALAR TUDO (Sem MSI)      [12] Atualizar Drivers" -ForegroundColor White
-        Write-Host ""
-        Write-Host "   PERSONALIZADOS:" -ForegroundColor Cyan
-        Write-Host "   [13] Lojas de Jogos (Steam, Epic, GOG, EA, Ubisoft, Battle.net)" -ForegroundColor Yellow
-        Write-Host "   [14] Instalacao Personalizada Total (Escolher itens por numero)" -ForegroundColor Yellow
-        Write-Host "------------------------------------------------------------------------" -ForegroundColor DarkGray
-        $estadoSair = if ($global:SairAoConcluir) { "[X] LIGADO" } else { "[ ] DESLIGADO" }
-        Write-Host "   [99] Sair ao concluir: $estadoSair" -ForegroundColor $(if ($global:SairAoConcluir) { "Green" } else { "DarkGray" })
-        $estadoRein = if ($global:ReiniciarAoConcluir) { "[X] LIGADO" } else { "[ ] DESLIGADO" }
-        Write-Host "   [98] Reiniciar ao concluir: $estadoRein" -ForegroundColor $(if ($global:ReiniciarAoConcluir) { "Yellow" } else { "DarkGray" })
-        Write-Host "   [00] Encerrar Ferramenta" -ForegroundColor Red
-        Write-Host "========================================================================" -ForegroundColor Cyan
-        $op = (Read-Host "`nDigite a opcao desejada e pressione ENTER").Trim()
+    # ---------------------------------------------------------------
+    # Acoes (mesmas do modo FULL)
+    # ---------------------------------------------------------------
+    $actions = [ordered]@{
+        "Instalar Google Chrome"     = { Start-Task "Chrome" (Lote @(Passo 1 1 "Chrome" (W "Google.Chrome"))) }
+        "Instalar WinRAR"            = { Start-Task "WinRAR" (Lote @(Passo 1 1 "WinRAR" (W "RARLab.WinRAR"))) }
+        "Instalar MSI Afterburner"   = { Start-Task "Afterburner" (Lote @(Passo 1 1 "MSI Afterburner" (W "Guru3D.Afterburner"))) }
+        "Instalar Adobe Reader"      = { Start-Task "Adobe Reader" (Lote @(Passo 1 1 "Adobe Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit"))) }
+        "Instalar Apenas o Office"   = { Start-Task "Office e atalhos" (Lote @(Passo 1 1 "Office" "Install-OfficeDeployment")) }
+        "Somente Atalhos do Office"  = { Start-Task "Atalhos do Office" (Lote @(Passo 1 1 "Atalhos Office" "Copy-OfficeShortcuts")) }
+        "Kit Gamer" = {
+            Start-Task "Kit Gamer" (Lote @(
+                (Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),
+                (Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),
+                (Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),
+                (Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),
+                (Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),
+                (Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),
+                (Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3")
+            )) -total 7
+        }
+        "TUDO (Sem MSI e sem Office)" = {
+            Start-Task "TUDO Sem MSI e sem Office" (Lote @(
+                (Passo 1 3 "Chrome" (W "Google.Chrome")),
+                (Passo 2 3 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),
+                (Passo 3 3 "WinRAR" (W "RARLab.WinRAR"))
+            )) -total 3
+        }
+        "INSTALAR TUDO (Sem MSI)" = {
+            Start-Task "INSTALAR TUDO (Sem MSI)" (Lote @(
+                (Passo 1 4 "Chrome" (W "Google.Chrome")),
+                (Passo 2 4 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),
+                (Passo 3 4 "WinRAR" (W "RARLab.WinRAR")),
+                (Passo 4 4 "Office" "Install-OfficeDeployment")
+            )) -total 4
+        }
+        "INSTALAR TUDO + Office" = {
+            Start-Task "TUDO com Office" (Lote @(
+                (Passo 1 5 "Chrome" (W "Google.Chrome")),
+                (Passo 2 5 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),
+                (Passo 3 5 "WinRAR" (W "RARLab.WinRAR")),
+                (Passo 4 5 "MSI Afterburner" (W "Guru3D.Afterburner")),
+                (Passo 5 5 "Office" "Install-OfficeDeployment")
+            )) -total 5
+        }
+        "Atualizar Windows" = { Start-Task "Atualizar Windows" (Lote @(Passo 1 1 "Windows Update" "Invoke-WindowsUpdate")) }
+        "Atualizar Drivers" = { Start-Task "Atualizar Drivers" (Lote @(Passo 1 1 "Drivers Update" "Invoke-DriverUpdate")) }
+        "Windows AT" = { [void](Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru) }
+        "Office AT"  = { [void](Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru) }
+        "Desempenho Maximo"    = { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
+        ".NET Framework 3.5"   = { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
+        ".NET Desktop Runtime 8" = { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
+        "Visual C++ Redist."   = { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
+        "DirectX Runtimes"     = { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
+        "App Oficial da GPU"   = { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+    }
 
-        switch -Regex ($op) {
-            '^(?i)0?1A$' {
-                 Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru
+    $packageTooltips = @{
+        "Kit Gamer"                   = "Otimização e Runtimes para Jogos:`n1. Desempenho Máximo de Energia`n2. MSI Afterburner`n3. .NET Desktop Runtime 8`n4. Visual C++ Redistributable`n5. DirectX Runtimes`n6. App Oficial da GPU`n7. .NET Framework 3.5";
+        "TUDO (Sem MSI e sem Office)" = "Instala: Google Chrome, Adobe Acrobat Reader e WinRAR";
+        "INSTALAR TUDO (Sem MSI)"     = "Instala: Google Chrome, Adobe Acrobat Reader, WinRAR e Microsoft Office (com atalhos)";
+        "INSTALAR TUDO + Office"      = "Instala: Google Chrome, Adobe Acrobat Reader, WinRAR, MSI Afterburner e Microsoft Office (com atalhos)";
+        "Somente Atalhos do Office"   = "Não instala nada: só copia os atalhos do Office para a pasta Office 365 na Área de Trabalho.";
+        "Instalar Apenas o Office"    = "Instala o Microsoft Office e copia os atalhos para a Área de Trabalho.";
+        "Atualizar Windows"           = "Baixa e instala as atualizações pendentes do Windows Update.";
+        "Atualizar Drivers"           = "Busca e instala drivers disponíveis via Windows Update."
+    }
+
+    $allCustomItems = [ordered]@{
+        "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner")
+        "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
+        "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"
+        ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"
+        "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"
+        "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy")
+        "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet")
+        "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate"
+    }
+
+    # ---------------------------------------------------------------
+    # Abas Escuras (sem TabControl nativo claro)
+    # ---------------------------------------------------------------
+    $tabHeader = New-Object System.Windows.Forms.Panel
+    $tabHeader.Location = New-Object System.Drawing.Point(12, 73)
+    $tabHeader.Size = New-Object System.Drawing.Size(616, 30)
+    $tabHeader.BackColor = $cBgMain
+    $form.Controls.Add($tabHeader)
+
+    $tabBody = New-Object System.Windows.Forms.Panel
+    $tabBody.Location = New-Object System.Drawing.Point(12, 103)
+    $tabBody.Size = New-Object System.Drawing.Size(616, 222)
+    $tabBody.BackColor = $cPanelDark
+    $form.Controls.Add($tabBody)
+
+    $compactPages = @{}
+    $compactTabBtns = @{}
+    $global:tabIndex = 0
+
+    function Select-CompactTab([string]$titulo) {
+        foreach ($k in $compactPages.Keys) {
+            $ativo = ($k -eq $titulo)
+            $compactPages[$k].Visible = $ativo
+            $bt = $compactTabBtns[$k]
+            if ($ativo) {
+                $bt.BackColor = $cBlue
+                $bt.ForeColor = [System.Drawing.Color]::White
+            } else {
+                $bt.BackColor = $cPanelDark
+                $bt.ForeColor = $cMute
             }
-            '^(?i)0?1B$' {
-                 Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru
-            }
-            '^0?2$' { Invoke-TaskBatchCLI "Google Chrome" @(@{ Nome = "Google Chrome"; Cmd = { Install-AppFallback -Id "Google.Chrome" } }) }
-            '^0?3$' { Invoke-TaskBatchCLI "WinRAR" @(@{ Nome = "WinRAR"; Cmd = { Install-AppFallback -Id "RARLab.WinRAR" } }) }
-            '^0?4$' { Invoke-TaskBatchCLI "MSI Afterburner" @(@{ Nome = "MSI Afterburner"; Cmd = { Install-AppFallback -Id "Guru3D.Afterburner" } }) }
-            '^0?5$' { Invoke-TaskBatchCLI "Adobe Acrobat Reader" @(@{ Nome = "Adobe Reader"; Cmd = { Install-AppFallback -Id "Adobe.Acrobat.Reader.64-bit" } }) }
-            '^0?6$' { Invoke-TaskBatchCLI "Microsoft Office" @(@{ Nome = "Microsoft Office + Atalhos"; Cmd = { Install-OfficeDeployment } }) }
-            '^0?7$' {
-                Invoke-TaskBatchCLI "Kit Gamer Completo" @(
-                    @{ Nome = "Plano Desempenho Maximo"; Cmd = { Install-GamerPowerPlan } },
-                    @{ Nome = "MSI Afterburner"; Cmd = { Install-AppFallback -Id "Guru3D.Afterburner" } },
-                    @{ Nome = ".NET Desktop Runtime 8"; Cmd = { Install-GamerDotNet8 } },
-                    @{ Nome = "Visual C++ Redistributable"; Cmd = { Install-GamerVCRedist } },
-                    @{ Nome = "DirectX Runtimes"; Cmd = { Install-GamerDirectX } },
-                    @{ Nome = "Aplicativo Oficial da GPU"; Cmd = { Install-GamerGPUApp } },
-                    @{ Nome = ".NET Framework 3.5"; Cmd = { Install-GamerNetFx3 } }
-                )
-            }
-            '^0?8$' {
-                Invoke-TaskBatchCLI "TUDO (Sem MSI e sem Office)" @(
-                    @{ Nome = "Google Chrome"; Cmd = { Install-AppFallback -Id "Google.Chrome" } },
-                    @{ Nome = "Adobe Reader"; Cmd = { Install-AppFallback -Id "Adobe.Acrobat.Reader.64-bit" } },
-                    @{ Nome = "WinRAR"; Cmd = { Install-AppFallback -Id "RARLab.WinRAR" } }
-                )
-            }
-            '^0?9$' {
-                Invoke-TaskBatchCLI "INSTALAR TUDO (Sem MSI)" @(
-                    @{ Nome = "Google Chrome"; Cmd = { Install-AppFallback -Id "Google.Chrome" } },
-                    @{ Nome = "Adobe Reader"; Cmd = { Install-AppFallback -Id "Adobe.Acrobat.Reader.64-bit" } },
-                    @{ Nome = "WinRAR"; Cmd = { Install-AppFallback -Id "RARLab.WinRAR" } },
-                    @{ Nome = "Microsoft Office + Atalhos"; Cmd = { Install-OfficeDeployment } }
-                )
-            }
-            '^10$' {
-                Invoke-TaskBatchCLI "INSTALAR TUDO + Office" @(
-                    @{ Nome = "Google Chrome"; Cmd = { Install-AppFallback -Id "Google.Chrome" } },
-                    @{ Nome = "Adobe Reader"; Cmd = { Install-AppFallback -Id "Adobe.Acrobat.Reader.64-bit" } },
-                    @{ Nome = "WinRAR"; Cmd = { Install-AppFallback -Id "RARLab.WinRAR" } },
-                    @{ Nome = "MSI Afterburner"; Cmd = { Install-AppFallback -Id "Guru3D.Afterburner" } },
-                    @{ Nome = "Microsoft Office + Atalhos"; Cmd = { Install-OfficeDeployment } }
-                )
-            }
-            '^11$' { Invoke-TaskBatchCLI "Atualizar Windows" @(@{ Nome = "Windows Update"; Cmd = { Invoke-WindowsUpdate } }) }
-            '^12$' { Invoke-TaskBatchCLI "Atualizar Drivers" @(@{ Nome = "Drivers Update"; Cmd = { Invoke-DriverUpdate } }) }
-            '^13$' {
-                Clear-Host
-                $lojas = @(
-                    @{ Num = 1; Nome = "Steam"; Id = "Valve.Steam" }, @{ Num = 2; Nome = "Epic Games Store"; Id = "EpicGames.EpicGamesLauncher" },
-                    @{ Num = 3; Nome = "GOG Galaxy"; Id = "GOG.Galaxy" }, @{ Num = 4; Nome = "EA App"; Id = "ElectronicArts.EAApp" },
-                    @{ Num = 5; Nome = "Ubisoft Connect"; Id = "Ubisoft.Connect" }, @{ Num = 6; Nome = "Battle.net"; Id = "Blizzard.BattleNet" }
-                )
-                Write-Host "========================================================================" -ForegroundColor Cyan
-                Write-Host "   LOJAS DE JOGOS ($VersaoAtual) - SEPARE OS NUMEROS POR VIRGULA OU ESPACO" -ForegroundColor White
-                Write-Host "========================================================================" -ForegroundColor Cyan
-                foreach ($l in $lojas) { Write-Host ("   [{0}] {1}" -f $l.Num, $l.Nome) -ForegroundColor White }
-                Write-Host "   [T] Todas as Lojas   |   [0] Voltar" -ForegroundColor Yellow
-                $sel = (Read-Host "`nEscolha (ex: 1, 2, 6)").Trim()
-                if ($sel -ne '0' -and $sel -ne '') {
-                    $fila = @()
-                    if ($sel -match '^(?i)T$') {
-                        foreach ($l in $lojas) { $idC = $l.Id; $fila += @{ Nome = $l.Nome; Cmd = { Install-AppFallback -Id $idC }.GetNewClosure() } }
-                    } else {
-                        foreach ($n in ($sel -split '[,\s;]+' | Where-Object { $_ -match '^\d+$' } | Select-Object -Unique)) {
-                            $it = $lojas | Where-Object { $_.Num -eq [int]$n } | Select-Object -First 1
-                            if ($it) { $idC = $it.Id; $fila += @{ Nome = $it.Nome; Cmd = { Install-AppFallback -Id $idC }.GetNewClosure() } }
-                        }
-                    }
-                    if ($fila.Count -gt 0) { Invoke-TaskBatchCLI "Lojas de Jogos ($($fila.Count))" $fila }
-                }
-            }
-            '^14$' {
-                Clear-Host
-                $itensPers = @(
-                    @{ Num = 1;  Nome = "Google Chrome"; Cmd = { Install-AppFallback -Id "Google.Chrome" } },
-                    @{ Num = 2;  Nome = "WinRAR"; Cmd = { Install-AppFallback -Id "RARLab.WinRAR" } },
-                    @{ Num = 3;  Nome = "MSI Afterburner"; Cmd = { Install-AppFallback -Id "Guru3D.Afterburner" } },
-                    @{ Num = 4;  Nome = "Adobe Acrobat Reader"; Cmd = { Install-AppFallback -Id "Adobe.Acrobat.Reader.64-bit" } },
-                    @{ Num = 5;  Nome = "Microsoft Office"; Cmd = { Install-OfficeDeployment } },
-                    @{ Num = 6;  Nome = "Desempenho Maximo"; Cmd = { Install-GamerPowerPlan } },
-                    @{ Num = 7;  Nome = ".NET Framework 3.5"; Cmd = { Install-GamerNetFx3 } },
-                    @{ Num = 8;  Nome = ".NET Desktop Runtime 8"; Cmd = { Install-GamerDotNet8 } },
-                    @{ Num = 9;  Nome = "Visual C++ Redist."; Cmd = { Install-GamerVCRedist } },
-                    @{ Num = 10; Nome = "DirectX Runtimes"; Cmd = { Install-GamerDirectX } },
-                    @{ Num = 11; Nome = "App Oficial da GPU"; Cmd = { Install-GamerGPUApp } },
-                    @{ Num = 12; Nome = "Steam"; Cmd = { Install-AppFallback -Id "Valve.Steam" } },
-                    @{ Num = 13; Nome = "Epic Games Store"; Cmd = { Install-AppFallback -Id "EpicGames.EpicGamesLauncher" } },
-                    @{ Num = 14; Nome = "GOG Galaxy"; Cmd = { Install-AppFallback -Id "GOG.Galaxy" } },
-                    @{ Num = 15; Nome = "EA App"; Cmd = { Install-AppFallback -Id "ElectronicArts.EAApp" } },
-                    @{ Num = 16; Nome = "Ubisoft Connect"; Cmd = { Install-AppFallback -Id "Ubisoft.Connect" } },
-                    @{ Num = 17; Nome = "Battle.net"; Cmd = { Install-AppFallback -Id "Blizzard.BattleNet" } },
-                    @{ Num = 18; Nome = "Atualizar Windows"; Cmd = { Invoke-WindowsUpdate } },
-                    @{ Num = 19; Nome = "Atualizar Drivers"; Cmd = { Invoke-DriverUpdate } }
-                )
-                Write-Host "========================================================================" -ForegroundColor Cyan
-                Write-Host "   INSTALACAO PERSONALIZADA TOTAL ($VersaoAtual)" -ForegroundColor White
-                Write-Host "========================================================================" -ForegroundColor Cyan
-                for ($idx = 0; $idx -lt 10; $idx++) {
-                    $leftStr = ("[{0:D2}] {1}" -f $itensPers[$idx].Num, $itensPers[$idx].Nome).PadRight(36)
-                    $rightStr = if (($idx + 10) -lt $itensPers.Count) { "[{0:D2}] {1}" -f $itensPers[$idx + 10].Num, $itensPers[$idx + 10].Nome } else { "" }
-                    Write-Host "   $leftStr $rightStr" -ForegroundColor White
-                }
-                Write-Host "   [00] Voltar ao Menu Principal" -ForegroundColor Red
-                $selPC = (Read-Host "`nDigite os numeros desejados (ex: 1 2 4 5)").Trim()
-                if ($selPC -ne '0' -and $selPC -ne '00' -and $selPC -ne '') {
-                    $filaP = @()
-                    foreach ($n in ($selPC -split '[,\s;]+' | Where-Object { $_ -match '^\d+$' } | Select-Object -Unique)) {
-                        $it = $itensPers | Where-Object { $_.Num -eq [int]$n } | Select-Object -First 1
-                        if ($it) { $filaP += @{ Nome = $it.Nome; Cmd = $it.Cmd } }
-                    }
-                    if ($filaP.Count -gt 0) { Invoke-TaskBatchCLI "Personalizada ($($filaP.Count) itens)" $filaP }
-                }
-            }
-            '^98$' { $global:ReiniciarAoConcluir = -not $global:ReiniciarAoConcluir }
-            '^99$' { $global:SairAoConcluir = -not $global:SairAoConcluir }
-            '^0?0$' { exit }
-            default { Write-Host "Opcao invalida!" -ForegroundColor Red; Start-Sleep -Seconds 1 }
         }
     }
+
+    function New-TabFlow($titulo) {
+        $idx = $global:tabIndex
+        $global:tabIndex++
+
+        $bt = New-Object System.Windows.Forms.Button
+        $bt.Text = $titulo
+        $bt.Size = New-Object System.Drawing.Size(101, 29)
+        $bt.Location = New-Object System.Drawing.Point(($idx * 103), 1)
+        $bt.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+        $bt.FlatAppearance.BorderSize = 0
+        $bt.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+        $bt.BackColor = $cPanelDark
+        $bt.ForeColor = $cMute
+        $bt.Cursor = [System.Windows.Forms.Cursors]::Hand
+        $bt.Tag = $titulo
+        $bt.Add_Click({ Select-CompactTab $this.Tag })
+        [void]$tabHeader.Controls.Add($bt)
+        $compactTabBtns[$titulo] = $bt
+
+        $fl = New-Object System.Windows.Forms.FlowLayoutPanel
+        $fl.Dock = [System.Windows.Forms.DockStyle]::Fill
+        $fl.FlowDirection = [System.Windows.Forms.FlowDirection]::LeftToRight
+        $fl.WrapContents = $true
+        $fl.BackColor = $cPanelDark
+        $fl.ForeColor = $cTextLight
+        $fl.Padding = New-Object System.Windows.Forms.Padding(10, 10, 0, 0)
+        $fl.Visible = ($idx -eq 0)
+        [void]$tabBody.Controls.Add($fl)
+        $compactPages[$titulo] = $fl
+        return $fl
+    }
+
+    function Add-Btn($parent, $texto, $acao, $dica, $largura = 193, $cor = $null, $corHover = $null) {
+        $b = New-Object System.Windows.Forms.Button
+        $b.Text = $texto
+        $b.Size = New-Object System.Drawing.Size($largura, 36)
+        $b.Margin = New-Object System.Windows.Forms.Padding(0, 0, 8, 8)
+        $b.Cursor = [System.Windows.Forms.Cursors]::Hand
+        $b.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+        $b.FlatAppearance.BorderSize = 0
+        $b.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+        $bg = if ($cor) { $cor } else { $cBtnDark }
+        $hv = if ($corHover) { $corHover } else { $cBtnHover }
+        $b.BackColor = $bg
+        $b.ForeColor = $cTextLight
+        $b.Tag = @{ Acao = $acao; CorNormal = $bg; CorHover = $hv; Tip = $dica }
+        if ($dica) {
+            $b.Add_MouseEnter({
+                $this.BackColor = $this.Tag.CorHover
+                $toolTipLabel.Text = $this.Tag.Tip
+                $pt = $form.PointToClient([System.Windows.Forms.Cursor]::Position)
+                $tx = [Math]::Min($form.ClientSize.Width - $customToolTip.Width - 10, $pt.X + 12)
+                $ty = [Math]::Min($form.ClientSize.Height - $customToolTip.Height - 10, $pt.Y + 14)
+                $customToolTip.Location = New-Object System.Drawing.Point($tx, $ty)
+                $customToolTip.Visible = $true; $customToolTip.BringToFront()
+            })
+            $b.Add_MouseLeave({ $this.BackColor = $this.Tag.CorNormal; $customToolTip.Visible = $false })
+        } else {
+            $b.Add_MouseEnter({ $this.BackColor = $this.Tag.CorHover })
+            $b.Add_MouseLeave({ $this.BackColor = $this.Tag.CorNormal })
+        }
+        $b.Add_Click({ try { & $this.Tag.Acao } catch { [void][System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
+        [void]$parent.Controls.Add($b)
+    }
+
+    # ---- Aba 1: Programas
+    $flProg = New-TabFlow "Programas"
+    Add-Btn $flProg "Google Chrome"        $actions["Instalar Google Chrome"]   $null
+    Add-Btn $flProg "WinRAR"               $actions["Instalar WinRAR"]          $null
+    Add-Btn $flProg "MSI Afterburner"      $actions["Instalar MSI Afterburner"] $null
+    Add-Btn $flProg "Adobe Acrobat Reader" $actions["Instalar Adobe Reader"]    $null
+    Add-Btn $flProg "Microsoft Office"     $actions["Instalar Apenas o Office"] $packageTooltips["Instalar Apenas o Office"] 137
+    Add-Btn $flProg "Atalhos"              $actions["Somente Atalhos do Office"] $packageTooltips["Somente Atalhos do Office"] 48
+
+    # ---- Aba 2: Pacotes
+    $flPac = New-TabFlow "Pacotes"
+    Add-Btn $flPac "Kit Gamer"                   $actions["Kit Gamer"]                   $packageTooltips["Kit Gamer"]                   293 $cBlue $cBlueHover
+    Add-Btn $flPac "INSTALAR TUDO + Office"      $actions["INSTALAR TUDO + Office"]      $packageTooltips["INSTALAR TUDO + Office"]      293 $cGreen $cGreenHover
+    Add-Btn $flPac "INSTALAR TUDO (Sem MSI)"     $actions["INSTALAR TUDO (Sem MSI)"]     $packageTooltips["INSTALAR TUDO (Sem MSI)"]     293 $cGreen $cGreenHover
+    Add-Btn $flPac "TUDO (Sem MSI e sem Office)" $actions["TUDO (Sem MSI e sem Office)"] $packageTooltips["TUDO (Sem MSI e sem Office)"] 293
+
+    # ---- Aba 3: Gamer
+    $flGam = New-TabFlow "Gamer"
+    Add-Btn $flGam "Desempenho Máximo"      $actions["Desempenho Maximo"]       "Ativa o plano de energia de alto desempenho."
+    Add-Btn $flGam ".NET Framework 3.5"     $actions[".NET Framework 3.5"]      "Ativa o .NET 3.5 (Windows Update ou mídia do Windows)."
+    Add-Btn $flGam ".NET Desktop Runtime 8" $actions[".NET Desktop Runtime 8"]  $null
+    Add-Btn $flGam "Visual C++ Redist."     $actions["Visual C++ Redist."]      $null
+    Add-Btn $flGam "DirectX Runtimes"       $actions["DirectX Runtimes"]        $null
+    Add-Btn $flGam "App Oficial da GPU"     $actions["App Oficial da GPU"]      "NVIDIA App, AMD Adrenalin ou Intel, conforme a placa de vídeo."
+
+    # ---- Aba 4: Lojas
+    $flLoj = New-TabFlow "Lojas"
+    $storeItems = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+    $storeChecks = @()
+    foreach ($sn in $storeItems.Keys) {
+        $cb = New-Object System.Windows.Forms.CheckBox
+        $cb.Text = $sn
+        $cb.Tag = $storeItems[$sn]
+        $cb.ForeColor = $cTextLight
+        $cb.BackColor = $cPanelDark
+        $cb.Cursor = [System.Windows.Forms.Cursors]::Hand
+        $cb.Size = New-Object System.Drawing.Size(193, 28)
+        $cb.Margin = New-Object System.Windows.Forms.Padding(0, 0, 8, 4)
+        [void]$flLoj.Controls.Add($cb)
+        $storeChecks += $cb
+    }
+    $cbAllLoj = New-Object System.Windows.Forms.CheckBox
+    $cbAllLoj.Text = "Marcar / Desmarcar todas"
+    $cbAllLoj.ForeColor = $cTextSub
+    $cbAllLoj.BackColor = $cPanelDark
+    $cbAllLoj.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $cbAllLoj.Size = New-Object System.Drawing.Size(293, 28)
+    $cbAllLoj.Margin = New-Object System.Windows.Forms.Padding(0, 8, 8, 4)
+    $cbAllLoj.Add_CheckedChanged({ foreach ($c in $storeChecks) { $c.Checked = $this.Checked } })
+    [void]$flLoj.Controls.Add($cbAllLoj)
+    Add-Btn $flLoj "Instalar lojas selecionadas" {
+        $sel = @($storeChecks | Where-Object { $_.Checked })
+        if ($sel.Count -eq 0) { [void][System.Windows.Forms.MessageBox]::Show("Nenhuma loja selecionada!"); return }
+        $passos = @(); $i = 0
+        foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text)" (W "$($c.Tag)") }
+        Start-Task "Launchers ($($sel.Count) lojas)" (Lote $passos) -total $sel.Count
+    } $null 293 $cBlue $cBlueHover
+
+    # ---- Aba 5: Sistema
+    $flSis = New-TabFlow "Sistema"
+    Add-Btn $flSis "Windows AT"        $actions["Windows AT"]        "Ativação do Windows"
+    Add-Btn $flSis "Office AT"         $actions["Office AT"]         "Ativação do Office (Ohook)"
+    Add-Btn $flSis "Atualizar Windows" $actions["Atualizar Windows"] $packageTooltips["Atualizar Windows"]
+    Add-Btn $flSis "Atualizar Drivers" $actions["Atualizar Drivers"] $packageTooltips["Atualizar Drivers"]
+
+    # ---- Aba 6: Personalizada
+    $flPer = New-TabFlow "Personalizada"
+    $clb = New-Object System.Windows.Forms.CheckedListBox
+    $clb.CheckOnClick = $true
+    $clb.MultiColumn = $true
+    $clb.ColumnWidth = 195
+    $clb.IntegralHeight = $false
+    $clb.BorderStyle = [System.Windows.Forms.BorderStyle]::None
+    $clb.BackColor = $cBgDark
+    $clb.ForeColor = $cTextLight
+    $clb.Size = New-Object System.Drawing.Size(596, 148)
+    $clb.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 8)
+    foreach ($k in $allCustomItems.Keys) { [void]$clb.Items.Add($k) }
+    [void]$flPer.Controls.Add($clb)
+    Add-Btn $flPer "Marcar / Desmarcar todos" {
+        $marcar = ($clb.CheckedItems.Count -lt $clb.Items.Count)
+        for ($i = 0; $i -lt $clb.Items.Count; $i++) { $clb.SetItemChecked($i, $marcar) }
+    } $null 293
+    Add-Btn $flPer "Instalar selecionados" {
+        $sel = @($clb.CheckedItems)
+        if ($sel.Count -eq 0) { [void][System.Windows.Forms.MessageBox]::Show("Nenhum item selecionado!"); return }
+        $passos = @(); $i = 0
+        foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$c" $allCustomItems["$c"] }
+        Start-Task "Personalizada ($($sel.Count) itens)" (Lote $passos) -total $sel.Count
+    } $null 293 $cBlue $cBlueHover
+
+    Select-CompactTab "Programas"
+
+    # ---------------------------------------------------------------
+    # Status + Barra de progresso escura (padrao FULL, nada branco) + Log escuro
+    # ---------------------------------------------------------------
+    $lblStatus = New-Object System.Windows.Forms.Label
+    $lblStatus.Text = "Aguardando ação..."
+    $lblStatus.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+    $lblStatus.ForeColor = $cTextSub
+    $lblStatus.AutoSize = $true
+    $lblStatus.Location = New-Object System.Drawing.Point(12, 333)
+    $form.Controls.Add($lblStatus)
+
+    $progressBarBg = New-Object System.Windows.Forms.Panel
+    $progressBarBg.Location = New-Object System.Drawing.Point(12, 356)
+    $progressBarBg.Size = New-Object System.Drawing.Size(616, 8)
+    $progressBarBg.BackColor = $cBgDark
+    $form.Controls.Add($progressBarBg)
+
+    $progressBarFill = New-Object System.Windows.Forms.Panel
+    $progressBarFill.Location = New-Object System.Drawing.Point(0, 0)
+    $progressBarFill.Size = New-Object System.Drawing.Size(0, 8)
+    $progressBarFill.BackColor = [System.Drawing.Color]::FromArgb(0, 150, 240)
+    $progressBarBg.Controls.Add($progressBarFill)
+
+    $logContainer = New-Object System.Windows.Forms.Panel
+    $logContainer.Location = New-Object System.Drawing.Point(12, 372)
+    $logContainer.Size = New-Object System.Drawing.Size(616, 172)
+    $logContainer.BackColor = $cBgDark
+    $form.Controls.Add($logContainer)
+
+    $logBox = New-Object System.Windows.Forms.TextBox
+    $logBox.Multiline = $true
+    $logBox.ReadOnly = $true
+    $logBox.WordWrap = $true
+    $logBox.ScrollBars = "None"
+    $logBox.MaxLength = 2000000
+    $logBox.Location = New-Object System.Drawing.Point(8, 6)
+    $logBox.Size = New-Object System.Drawing.Size(584, 160)
+    $logBox.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold)
+    $logBox.BackColor = $cBgDark
+    $logBox.ForeColor = [System.Drawing.Color]::FromArgb(235, 240, 248)
+    $logBox.BorderStyle = [System.Windows.Forms.BorderStyle]::None
+    $logContainer.Controls.Add($logBox)
+
+    $customScrollBg = New-Object System.Windows.Forms.Panel
+    $customScrollBg.Location = New-Object System.Drawing.Point(598, 0)
+    $customScrollBg.Size = New-Object System.Drawing.Size(18, 172)
+    $customScrollBg.BackColor = [System.Drawing.Color]::FromArgb(26, 30, 40)
+    $customScrollBg.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $logContainer.Controls.Add($customScrollBg)
+
+    $customScrollThumb = New-Object System.Windows.Forms.Panel
+    $customScrollThumb.Location = New-Object System.Drawing.Point(3, 2)
+    $customScrollThumb.Size = New-Object System.Drawing.Size(12, 168)
+    $customScrollThumb.BackColor = [System.Drawing.Color]::FromArgb(75, 85, 105)
+    $customScrollThumb.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $customScrollBg.Controls.Add($customScrollThumb)
+
+    $global:scrollDragging = $false; $global:scrollDragOffsetY = 0
+    function Get-LogVisibleLines { return [Math]::Max(1, [int][Math]::Floor($logBox.ClientSize.Height / [Math]::Max(13, $logBox.Font.Height))) }
+    function Update-CustomScroll {
+        if (-not $logBox.IsHandleCreated) { return }
+        $totalLines = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00BA, [IntPtr]::Zero, [IntPtr]::Zero)
+        $firstVisible = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00CE, [IntPtr]::Zero, [IntPtr]::Zero)
+        $visibleLines = Get-LogVisibleLines; $trackHeight = $customScrollBg.Height - 4
+        if ($totalLines -le $visibleLines) { $customScrollThumb.Height = $trackHeight; $customScrollThumb.Top = 2; return }
+        $thumbHeight = [Math]::Max(24, [int](($visibleLines / $totalLines) * $trackHeight)); $customScrollThumb.Height = $thumbHeight
+        $ratio = [Math]::Max(0.0, [Math]::Min(1.0, $firstVisible / [Math]::Max(1, $totalLines - $visibleLines)))
+        $customScrollThumb.Top = 2 + [int]($ratio * ($trackHeight - $thumbHeight))
+    }
+    function Set-LogScrollByThumbTop([int]$desiredTop) {
+        if (-not $logBox.IsHandleCreated) { return }
+        $totalLines = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00BA, [IntPtr]::Zero, [IntPtr]::Zero)
+        $firstVisible = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00CE, [IntPtr]::Zero, [IntPtr]::Zero)
+        $visibleLines = Get-LogVisibleLines; if ($totalLines -le $visibleLines) { return }
+        $maxThumbTop = [Math]::Max(1, ($customScrollBg.Height - 4) - $customScrollThumb.Height)
+        $clampedTop = [Math]::Max(2, [Math]::Min(2 + $maxThumbTop, $desiredTop)); $customScrollThumb.Top = $clampedTop
+        $targetLine = [int][Math]::Round((($clampedTop - 2) / $maxThumbTop) * ($totalLines - $visibleLines))
+        $delta = $targetLine - $firstVisible
+        if ($delta -ne 0) { [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$delta) }
+    }
+    $logBox.Add_MouseWheel({ param($s, $e) $dl = if ($e.Delta -gt 0) { -3 } else { 3 }; [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$dl); Update-CustomScroll })
+    $logBox.Add_KeyUp({ Update-CustomScroll }); $logBox.Add_TextChanged({ Update-CustomScroll })
+    $customScrollThumb.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $global:scrollDragging = $true; $global:scrollDragOffsetY = $e.Y } })
+    $customScrollThumb.Add_MouseMove({ if ($global:scrollDragging) { Set-LogScrollByThumbTop (($customScrollBg.PointToClient([System.Windows.Forms.Cursor]::Position)).Y - $global:scrollDragOffsetY) } })
+    $customScrollThumb.Add_MouseUp({ $global:scrollDragging = $false })
+    $customScrollBg.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { Set-LogScrollByThumbTop ($e.Y - [int]($customScrollThumb.Height / 2)) } })
+
+    # ---------------------------------------------------------------
+    # Rodape escuro (padrao FULL)
+    # ---------------------------------------------------------------
+    $footer = New-Object System.Windows.Forms.Panel
+    $footer.Location = New-Object System.Drawing.Point(0, 552)
+    $footer.Size = New-Object System.Drawing.Size(640, 43)
+    $footer.BackColor = $cBgDark
+    $form.Controls.Add($footer)
+
+    $lblAoConcluir = New-Object System.Windows.Forms.Label
+    $lblAoConcluir.Text = "Ao concluir:"
+    $lblAoConcluir.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+    $lblAoConcluir.ForeColor = $cMute
+    $lblAoConcluir.AutoSize = $true
+    $lblAoConcluir.Location = New-Object System.Drawing.Point(12, 13)
+    $footer.Controls.Add($lblAoConcluir)
+
+    $chkReiniciar = New-Object System.Windows.Forms.CheckBox
+    $chkReiniciar.Text = "Reiniciar"
+    $chkReiniciar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+    $chkReiniciar.ForeColor = [System.Drawing.Color]::FromArgb(255, 190, 90)
+    $chkReiniciar.AutoSize = $true
+    $chkReiniciar.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $chkReiniciar.Location = New-Object System.Drawing.Point(94, 11)
+    $footer.Controls.Add($chkReiniciar)
+
+    $chkDesligar = New-Object System.Windows.Forms.CheckBox
+    $chkDesligar.Text = "Desligar"
+    $chkDesligar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+    $chkDesligar.ForeColor = [System.Drawing.Color]::FromArgb(255, 110, 110)
+    $chkDesligar.AutoSize = $true
+    $chkDesligar.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $chkDesligar.Location = New-Object System.Drawing.Point(178, 11)
+    $footer.Controls.Add($chkDesligar)
+
+    $chkSair = New-Object System.Windows.Forms.CheckBox
+    $chkSair.Text = "Sair"
+    $chkSair.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+    $chkSair.ForeColor = $cTextSub
+    $chkSair.AutoSize = $true
+    $chkSair.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $chkSair.Location = New-Object System.Drawing.Point(258, 11)
+    $footer.Controls.Add($chkSair)
+
+    $chkReiniciar.Add_CheckedChanged({ if ($chkReiniciar.Checked) { $chkSair.Checked = $false; $chkDesligar.Checked = $false } })
+    $chkDesligar.Add_CheckedChanged({ if ($chkDesligar.Checked) { $chkSair.Checked = $false; $chkReiniciar.Checked = $false } })
+    $chkSair.Add_CheckedChanged({ if ($chkSair.Checked) { $chkReiniciar.Checked = $false; $chkDesligar.Checked = $false } })
+
+    $versaoLabel = New-Object System.Windows.Forms.Label
+    $versaoLabel.Text = $VersaoAtual
+    $versaoLabel.ForeColor = $cInfo
+    $versaoLabel.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+    $versaoLabel.AutoSize = $true
+    $versaoLabel.Location = New-Object System.Drawing.Point(480, 13)
+    $footer.Controls.Add($versaoLabel)
+
+    $btnSair = New-Object System.Windows.Forms.Button
+    $btnSair.Text = "Encerrar"
+    $btnSair.Size = New-Object System.Drawing.Size(90, 29)
+    $btnSair.Location = New-Object System.Drawing.Point(538, 7)
+    $btnSair.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+    $btnSair.FlatAppearance.BorderSize = 0
+    $btnSair.BackColor = $cRed
+    $btnSair.ForeColor = [System.Drawing.Color]::White
+    $btnSair.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+    $btnSair.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $btnSair.Add_Click({ $form.Close() })
+    $footer.Controls.Add($btnSair)
+
+    # ---------------------------------------------------------------
+    # Leitura das tarefas em andamento (um unico timer de 1 segundo)
+    # ---------------------------------------------------------------
+    function Ler-Novas($t) {
+        if (-not (Test-Path -LiteralPath $t.Out)) { return }
+        $linhas = @(Get-Content -LiteralPath $t.Out -ErrorAction SilentlyContinue)
+        for ($k = $t.Lido; $k -lt $linhas.Count; $k++) {
+            $l = "$($linhas[$k])".Trim()
+            if ($l -match '^##AGORA \[(\d+)/(\d+)\] (.+)$') {
+                Log ("  > Instalando agora: " + $matches[3] + " (" + $matches[1] + "/" + $matches[2] + ")")
+                $lblStatus.Text = "Instalando agora: " + $matches[3] + " (" + $matches[1] + "/" + $matches[2] + ")"
+                $atual = [double]$matches[1]; $totalEtapas = [double]$matches[2]
+                if ($totalEtapas -gt 1) {
+                    $global:progressMax = $totalEtapas
+                    $baseVal = [Math]::Max(0.2, $atual - 0.85)
+                    if ($baseVal -gt $global:progressVal) { $global:progressVal = $baseVal }
+                    $global:progressTarget = [Math]::Min($totalEtapas - 0.08, $atual - 0.05)
+                    Update-CustomProgress $global:progressVal
+                }
+            }
+            elseif ($l -match '^##OK (.+)$')   { $t.Ok++;   Log ("  [OK]   " + $matches[1] + " instalado") }
+            elseif ($l -match '^##JA (.+)$')   { $t.Ja++;   Log ("  [JA]   " + $matches[1] + " ja estava instalado") }
+            elseif ($l -match '^##ERRO (.+)$') { $t.Erro++; Log ("  [ERRO] " + $matches[1]) }
+            elseif ($l -match '^##INFO (.+)$') { Log ("         " + $matches[1]) }
+        }
+        $t.Lido = $linhas.Count
+    }
+
+    $timer = New-Object System.Windows.Forms.Timer
+    $timer.Interval = 1000
+    $timer.Add_Tick({
+        try {
+            $global:tickN++
+            $appElapsed = Format-ElapsedDuration ((Get-Date) - $global:appStartTime)
+            if ($global:tasks.Count -gt 0) {
+                $curElapsed = Format-ElapsedDuration ((Get-Date) - $global:tasks[0].Inicio)
+                $lblRuntimeGuiFooter.Text = "Tempo: Tarefa $curElapsed | Total $appElapsed"
+            } elseif ($global:lastTaskDuration) {
+                $lblRuntimeGuiFooter.Text = "Tempo: Tarefa $($global:lastTaskDuration) | Total $appElapsed"
+            } else {
+                $lblRuntimeGuiFooter.Text = "Tempo: Tarefa 00m 00s | Total $appElapsed"
+            }
+            if (($global:tickN % 5) -eq 0) { Update-NetworkStatus }
+            if ($global:tasks.Count -eq 0) { return }
+
+            if ($global:progressVal -lt $global:progressTarget) {
+                $step = [Math]::Max(0.002, ($global:progressTarget - $global:progressVal) * 0.06)
+                Update-CustomProgress ([Math]::Min($global:progressTarget, $global:progressVal + $step))
+            }
+
+            foreach ($t in @($global:tasks)) {
+                Ler-Novas $t
+                if ($t.Proc.HasExited) {
+                    Start-Sleep -Milliseconds 150; Ler-Novas $t
+                    $durStr = Format-ElapsedDuration ((Get-Date) - $t.Inicio)
+                    $global:lastTaskDuration = $durStr
+                    Log ("=== Fim: " + $t.Nome + " (" + $durStr + ") | instalados: " + $t.Ok + " | ja tinha: " + $t.Ja + " | erros: " + $t.Erro + " ===")
+                    Remove-Item -LiteralPath $t.Worker -Force -ErrorAction SilentlyContinue
+                    $global:tasks.Remove($t)
+                    if ($global:tasks.Count -gt 0) {
+                        $lblStatus.Text = "Em andamento: " + $global:tasks[0].Nome + " (" + $global:tasks.Count + " na fila)"
+                    } else {
+                        $global:progressTarget = $global:progressMax; Update-CustomProgress $global:progressMax
+                        if ($t.Erro -gt 0) { $lblStatus.Text = "Concluido com erros ($durStr) - veja o log"; $lblStatus.ForeColor = $cErr; $progressBarFill.BackColor = [System.Drawing.Color]::FromArgb(220, 65, 75) }
+                        else { $lblStatus.Text = "Concluido com sucesso em $durStr!"; $lblStatus.ForeColor = $cOk; $progressBarFill.BackColor = [System.Drawing.Color]::FromArgb(0, 210, 130) }
+                        if ($chkReiniciar.Checked) {
+                            Log "Reiniciar ao concluir marcado: o computador vai reiniciar em 60 segundos..."
+                            shutdown.exe /r /t 60 /c "Assistente de Formatacao: tarefas concluidas. Reiniciando em 60 segundos." | Out-Null
+                            $resp = [System.Windows.Forms.MessageBox]::Show("Todas as tarefas terminaram.`n`nO computador vai reiniciar em 60 segundos.`n`nOK = Reiniciar agora`nCancelar = NAO reiniciar", "Reiniciar o computador", [System.Windows.Forms.MessageBoxButtons]::OKCancel, [System.Windows.Forms.MessageBoxIcon]::Warning)
+                            if ($resp -eq [System.Windows.Forms.DialogResult]::Cancel) { shutdown.exe /a | Out-Null; Log "Reinicio cancelado pelo usuario." }
+                            else { shutdown.exe /a | Out-Null; shutdown.exe /r /t 0 | Out-Null; $form.Close() }
+                        }
+                        if ($chkDesligar.Checked) {
+                            Log "Desligar ao concluir marcado: o computador vai desligar em 60 segundos..."
+                            shutdown.exe /s /t 60 /c "Assistente de Formatacao: tarefas concluidas. Desligando em 60 segundos." | Out-Null
+                            $resp = [System.Windows.Forms.MessageBox]::Show("Todas as tarefas terminaram.`n`nO computador vai desligar em 60 segundos.`n`nOK = Desligar agora`nCancelar = NAO desligar", "Desligar o computador", [System.Windows.Forms.MessageBoxButtons]::OKCancel, [System.Windows.Forms.MessageBoxIcon]::Warning)
+                            if ($resp -eq [System.Windows.Forms.DialogResult]::Cancel) { shutdown.exe /a | Out-Null; Log "Desligamento cancelado pelo usuario." }
+                            else { shutdown.exe /a | Out-Null; shutdown.exe /s /t 0 | Out-Null; $form.Close() }
+                        }
+                        if ($chkSair.Checked) { Log "Sair ao concluir marcado: fechando a ferramenta..."; $form.Close() }
+                    }
+                }
+            }
+        } catch {
+            try { Add-Content -Path (Join-Path $env:TEMP 'assistente_erros.log') -Value ("{0:yyyy-MM-dd HH:mm:ss}  tick: {1}" -f (Get-Date), $_.Exception.Message) } catch {}
+        }
+    })
+
+    $form.Add_FormClosed({ try { $timer.Stop() } catch {} })
+    Update-NetworkStatus
+    $form.Show(); Update-CustomScroll
+    Log "Pronto. Escolha uma aba e clique no que deseja instalar."
+    $timer.Start()
+    [System.Windows.Forms.Application]::Run($form)
+    try { $timer.Dispose(); $form.Dispose() } catch {}
+
 }
 #PSEND
