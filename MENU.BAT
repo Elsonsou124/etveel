@@ -13,7 +13,7 @@ if errorlevel 1 (
 
 set "BATDRIVE=%~d0"
 set "INSTALLER_FILE=%~f0"
-set "APP_VER=v0.95"
+set "APP_VER=v0.96"
 
 :CHECA_POWERSHELL
 reg query "HKLM\SOFTWARE\Microsoft\PowerShell\3\PowerShellEngine" /v PowerShellVersion >nul 2>&1
@@ -599,6 +599,14 @@ function Get-VerifiedInstaller {
     return $path
 }
 
+function Test-SumatraInstalled {
+    $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA) | Where-Object { $_ }
+    foreach ($root in $roots) {
+        if (Test-Path -LiteralPath (Join-Path $root 'SumatraPDF\SumatraPDF.exe')) { return $true }
+    }
+    return $false
+}
+
 function Test-AdobeReaderInstalled {
     $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }
     foreach ($root in $roots) {
@@ -677,6 +685,9 @@ function Install-AppFallback {
         $global:LASTEXITCODE = -1978335189; return
     }
     if ($Id -eq 'Adobe.Acrobat.Reader.64-bit' -and (Test-AdobeReaderInstalled)) {
+        $global:LASTEXITCODE = -1978335189; return
+    }
+    if ($Id -eq 'SumatraPDF.SumatraPDF' -and (Test-SumatraInstalled)) {
         $global:LASTEXITCODE = -1978335189; return
     }
     try {
@@ -1815,6 +1826,31 @@ if ($ModoExecucao -eq 'GUI') {
         }
     }
 
+    # --- Botao ao lado do "Instalar Adobe Reader": SumatraPDF como ALTERNATIVA (leitor de PDF leve)
+    foreach ($ctlAdb in @($form.Controls)) {
+        if (($ctlAdb -is [System.Windows.Forms.Button]) -and ($ctlAdb.Text -eq "Instalar Adobe Reader")) {
+            $ctlAdb.Width = 156
+            $ctlAdb.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+            $btnSumatra = New-Object System.Windows.Forms.Button
+            $btnSumatra.Text = "Alternativa: SumatraPDF"
+            $btnSumatra.Size = New-Object System.Drawing.Size(156, 38)
+            $btnSumatra.Location = New-Object System.Drawing.Point(($ctlAdb.Left + 160), $ctlAdb.Top)
+            $btnSumatra.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+            $btnSumatra.FlatAppearance.BorderSize = 0
+            $btnSumatra.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+            $btnSumatra.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
+            $btnSumatra.Cursor = [System.Windows.Forms.Cursors]::Hand
+            $btnSumatra.BackColor = [System.Drawing.Color]::FromArgb(45, 48, 58)
+            $btnSumatra.ForeColor = [System.Drawing.Color]::FromArgb(245, 248, 252)
+            $btnSumatra.Add_MouseEnter({ $this.BackColor = [System.Drawing.Color]::FromArgb(60, 65, 80) })
+            $btnSumatra.Add_MouseLeave({ $this.BackColor = [System.Drawing.Color]::FromArgb(45, 48, 58) })
+            $btnSumatra.Add_Click({ try { Start-Task "SumatraPDF" (Lote @(Passo 1 1 "SumatraPDF" (W "SumatraPDF.SumatraPDF"))) } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
+            $global:ttSumatra = New-Object System.Windows.Forms.ToolTip
+            $global:ttSumatra.SetToolTip($btnSumatra, "ALTERNATIVA ao Adobe Reader: instala o SumatraPDF, um leitor de PDF leve e gratuito (winget install -e --id SumatraPDF.SumatraPDF).")
+            $form.Controls.Add($btnSumatra)
+        }
+    }
+
     $modalDrag = { if ($_.Button -eq [System.Windows.Forms.MouseButtons]::Left) { $global:modalOffset = New-Object System.Drawing.Point($_.X, $_.Y) } }
 
     $lblNum13 = New-Object System.Windows.Forms.Label; $lblNum13.Text = "13"; $lblNum13.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $lblNum13.ForeColor = [System.Drawing.Color]::FromArgb(150, 168, 190); $lblNum13.AutoSize = $true; $lblNum13.Location = New-Object System.Drawing.Point(24, 352); $form.Controls.Add($lblNum13)
@@ -1873,7 +1909,7 @@ if ($ModoExecucao -eq 'GUI') {
 
         $allCustomItems = [ordered]@{
             "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner")
-            "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
+            "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
             "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"
             ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"
             "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"
@@ -7828,7 +7864,12 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
         $bTab.Location = New-Object System.Drawing.Point($tm.X, 2)
         $bTab.FlatStyle = "Flat"; $bTab.FlatAppearance.BorderSize = 0
         $bTab.Font = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold)
-        $bTab.Image = New-GtaMiniImage -Tipo $tm.Icone -W 22 -H 22
+        # icone desenhado em 32x32 (tamanho para o qual foi projetado) com margem esquerda de 12px, sem cortar
+        $icoTab = New-GtaMiniImage -Tipo $tm.Icone -W 32 -H 32
+        $bmpTab = New-Object System.Drawing.Bitmap(48, 32)
+        $gTab = [System.Drawing.Graphics]::FromImage($bmpTab); $gTab.DrawImage($icoTab, 12, 0, 32, 32); $gTab.Dispose(); $icoTab.Dispose()
+        $bTab.Image = $bmpTab
+        $bTab.UseMnemonic = $false
         $bTab.ImageAlign = [System.Drawing.ContentAlignment]::MiddleLeft
         $bTab.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
         $bTab.Cursor = "Hand"
@@ -7911,19 +7952,23 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     Add-GtaActionCard -Parent $pEss -X 734 -Y 16  -W 340 -H 88 -Titulo "Instalar Google Chrome" -Sub "Navegador + Barra de Tarefas" -IconeTipo "CardChrome" -AccentColor $cNeonCyan -Acao {
         Start-Task "Chrome" (Lote @(Passo 1 1 "Chrome" (W "Google.Chrome")))
     }
-    Add-GtaActionCard -Parent $pEss -X 18  -Y 118 -W 252 -H 88 -Titulo "Instalar WinRAR" -Sub "Compactador + Chave" -IconeTipo "CardWinRAR" -AccentColor $cSunsetOrg -Acao {
+    # Linha 2 (6 cards): o SumatraPDF entra como ALTERNATIVA ao Adobe Reader
+    Add-GtaActionCard -Parent $pEss -X 18  -Y 118 -W 166 -H 88 -Titulo "WinRAR" -Sub "Compactador + Chave" -IconeTipo "CardWinRAR" -AccentColor $cSunsetOrg -Acao {
         Start-Task "WinRAR" (Lote @(Passo 1 1 "WinRAR" (W "RARLab.WinRAR")))
     }
-    Add-GtaActionCard -Parent $pEss -X 286 -Y 118 -W 252 -H 88 -Titulo "Instalar Adobe Reader" -Sub "Leitor de PDF" -IconeTipo "CardAdobe" -AccentColor $cNeonPink -Acao {
+    Add-GtaActionCard -Parent $pEss -X 196 -Y 118 -W 166 -H 88 -Titulo "Adobe Reader" -Sub "Leitor de PDF" -IconeTipo "CardAdobe" -AccentColor $cNeonPink -Acao {
         Start-Task "Adobe Reader" (Lote @(Passo 1 1 "Adobe Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")))
     }
-    Add-GtaActionCard -Parent $pEss -X 554 -Y 118 -W 252 -H 88 -Titulo "Instalar MSI Afterburner" -Sub "Monitoramento de GPU" -IconeTipo "CardAfterburner" -AccentColor $cNeonCyan -Acao {
+    Add-GtaActionCard -Parent $pEss -X 374 -Y 118 -W 166 -H 88 -Titulo "SumatraPDF" -Sub "Alternativa ao Adobe Reader" -IconeTipo "CardAdobe" -AccentColor $cNeonCyan -Acao {
+        Start-Task "SumatraPDF" (Lote @(Passo 1 1 "SumatraPDF" (W "SumatraPDF.SumatraPDF")))
+    }
+    Add-GtaActionCard -Parent $pEss -X 552 -Y 118 -W 166 -H 88 -Titulo "Afterburner" -Sub "MSI • Monitoramento de GPU" -IconeTipo "CardAfterburner" -AccentColor $cNeonCyan -Acao {
         Start-Task "Afterburner" (Lote @(Passo 1 1 "MSI Afterburner" (W "Guru3D.Afterburner")))
     }
-    Add-GtaActionCard -Parent $pEss -X 822 -Y 118 -W 252 -H 88 -Titulo "Instalar Apenas o Office" -Sub "Office + Atalhos na Área de Trabalho" -IconeTipo "CardOffice" -AccentColor $cSunsetOrg -Acao {
+    Add-GtaActionCard -Parent $pEss -X 730 -Y 118 -W 166 -H 88 -Titulo "Office" -Sub "Office + Atalhos na Área de Trabalho" -IconeTipo "CardOffice" -AccentColor $cSunsetOrg -Acao {
         Start-Task "Office e atalhos" (Lote @(Passo 1 1 "Office" "Install-OfficeDeployment"))
     }
-    Add-GtaActionCard -Parent $pEss -X 952 -Y 118 -W 122 -H 88 -Titulo "Atalhos" -Sub "do Office" -IconeTipo "CardOffice" -AccentColor $cNeonCyan -Acao {
+    Add-GtaActionCard -Parent $pEss -X 908 -Y 118 -W 166 -H 88 -Titulo "Atalhos" -Sub "do Office" -IconeTipo "CardOffice" -AccentColor $cNeonCyan -Acao {
         Start-Task "Atalhos do Office" (Lote @(Passo 1 1 "Atalhos Office" "Copy-OfficeShortcuts"))
     }
 
@@ -8032,7 +8077,7 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
         $lblMTPC = New-Object System.Windows.Forms.Label; $lblMTPC.Text = "INSTALAÇÃO PERSONALIZADA TOTAL:"; $lblMTPC.Font = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold); $lblMTPC.ForeColor = $cNeonCyan; $lblMTPC.AutoSize = $true; $lblMTPC.Location = New-Object System.Drawing.Point(18, 14); $modalPC.Controls.Add($lblMTPC)
         $allCustomItems = [ordered]@{
             "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner")
-            "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
+            "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
             "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"
             ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"
             "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"
@@ -8480,6 +8525,7 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
         "Instalar WinRAR"            = { Start-Task "WinRAR" (Lote @(Passo 1 1 "WinRAR" (W "RARLab.WinRAR"))) }
         "Instalar MSI Afterburner"   = { Start-Task "Afterburner" (Lote @(Passo 1 1 "MSI Afterburner" (W "Guru3D.Afterburner"))) }
         "Instalar Adobe Reader"      = { Start-Task "Adobe Reader" (Lote @(Passo 1 1 "Adobe Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit"))) }
+        "Instalar SumatraPDF"        = { Start-Task "SumatraPDF" (Lote @(Passo 1 1 "SumatraPDF" (W "SumatraPDF.SumatraPDF"))) }
         "Instalar Apenas o Office"   = { Start-Task "Office e atalhos" (Lote @(Passo 1 1 "Office" "Install-OfficeDeployment")) }
         "Somente Atalhos do Office"  = { Start-Task "Atalhos do Office" (Lote @(Passo 1 1 "Atalhos Office" "Copy-OfficeShortcuts")) }
         "Kit Gamer" = {
@@ -8542,7 +8588,7 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
 
     $allCustomItems = [ordered]@{
         "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner")
-        "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
+        "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
         "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"
         ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"
         "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"
@@ -8656,6 +8702,7 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     Add-Btn $flProg "WinRAR"               $actions["Instalar WinRAR"]          $null
     Add-Btn $flProg "MSI Afterburner"      $actions["Instalar MSI Afterburner"] $null
     Add-Btn $flProg "Adobe Acrobat Reader" $actions["Instalar Adobe Reader"]    $null
+    Add-Btn $flProg "SumatraPDF (alternativa)" $actions["Instalar SumatraPDF"] "ALTERNATIVA ao Adobe Reader: leitor de PDF leve e gratuito (SumatraPDF)."
     Add-Btn $flProg "Microsoft Office"     $actions["Instalar Apenas o Office"] $packageTooltips["Instalar Apenas o Office"] 137
     Add-Btn $flProg "Atalhos"              $actions["Somente Atalhos do Office"] $packageTooltips["Somente Atalhos do Office"] 48
 
