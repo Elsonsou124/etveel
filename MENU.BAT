@@ -24,7 +24,9 @@ exit /b
 :JA_ADMIN
 set "BATDRIVE=%~d0"
 set "INSTALLER_FILE=%~f0"
-set "APP_VER=v0.97"
+set "APP_VER=v0.99"
+set "ASSIST_RESUME=0"
+if /I "%~1"=="/RESUME" set "ASSIST_RESUME=1"
 
 REM =====================================================================
 REM 2. DETECTA WINDOWS 10 / WINDOWS 11 (pelo numero da build)
@@ -63,6 +65,7 @@ pause
 exit /b
 
 :ESCOLHA_MODO
+if "%ASSIST_RESUME%"=="1" goto RETOMAR_MODO
 cls
 echo  %APP_VER%  -  %WIN_NOME% (build %WIN_BUILD%)
 echo.
@@ -75,6 +78,13 @@ choice /c 123 /n /m "> "
 if errorlevel 3 goto INICIAR_GTA6
 if errorlevel 2 goto INICIAR_COMPACT
 if errorlevel 1 goto INICIAR_GUI
+
+:RETOMAR_MODO
+set "UI_MODE_SALVO=GUI"
+if exist "%ProgramData%\AssistenteFormatacao\modo.txt" set /p UI_MODE_SALVO=<"%ProgramData%\AssistenteFormatacao\modo.txt"
+if /I "%UI_MODE_SALVO%"=="GTA6" goto INICIAR_GTA6
+if /I "%UI_MODE_SALVO%"=="COMPACT" goto INICIAR_COMPACT
+goto INICIAR_GUI
 
 :INICIAR_GUI
 set "UI_MODE=GUI"
@@ -131,7 +141,8 @@ if (-not (Test-Path $photoPath)) { New-Item -Path $photoPath -Force | Out-Null }
 foreach ($ext in @('.jpg','.jpeg','.png','.bmp','.gif','.tif','.tiff')) {
     New-ItemProperty -Path $photoPath -Name $ext -Value 'PhotoViewer.FileAssoc.Tiff' -PropertyType String -Force | Out-Null
 }
-# 1.6 - Desativar Proteções do Windows Defender temporariamente
+# 1.6 - Desativar Proteções do Windows Defender temporariamente (estado original salvo e restaurado ao final)
+try { if (Get-Command Save-DefenderState -ErrorAction SilentlyContinue) { Save-DefenderState; Register-DefenderSafetyTask } } catch {}
 try {
     Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
     Set-MpPreference -DisableBehaviorMonitoring $true -ErrorAction SilentlyContinue
@@ -152,11 +163,90 @@ public static void Atualizar() { SHChangeNotify(0x08000000, 0x1000, IntPtr.Zero,
 public static extern IntPtr SendMessage(IntPtr hWnd, int Msg, IntPtr wParam, IntPtr lParam);
 '@
 
+# ---- Funcoes de sistema (Defender: salvar/restaurar) usadas pelos ajustes e ao encerrar ----
+$sysFuncCode = @'
+function Get-AssistDir {
+    # Pasta de trabalho do programa. Fica restrita a Administradores/SYSTEM: scripts guardados aqui rodam como admin.
+    $d = Join-Path $env:ProgramData 'AssistenteFormatacao'
+    try {
+        if (-not (Test-Path -LiteralPath $d)) {
+            New-Item -ItemType Directory -Force -Path $d | Out-Null
+            & icacls.exe $d /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+        }
+    } catch {}
+    return $d
+}
+
+function Save-DefenderState {
+    # Guarda o estado ORIGINAL do Defender (uma unica vez), para devolver exatamente como estava.
+    try {
+        $f = Join-Path (Get-AssistDir) 'defender_estado.json'
+        if (Test-Path -LiteralPath $f) { return }
+        $p = Get-MpPreference -ErrorAction Stop
+        $o = [ordered]@{
+            DisableRealtimeMonitoring = [bool]$p.DisableRealtimeMonitoring
+            DisableBehaviorMonitoring = [bool]$p.DisableBehaviorMonitoring
+            DisableBlockAtFirstSeen   = [bool]$p.DisableBlockAtFirstSeen
+            DisableIOAVProtection     = [bool]$p.DisableIOAVProtection
+            DisableScriptScanning     = [bool]$p.DisableScriptScanning
+            SubmitSamplesConsent      = [int]$p.SubmitSamplesConsent
+            MAPSReporting             = [int]$p.MAPSReporting
+        }
+        [IO.File]::WriteAllText($f, ($o | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
+    } catch {}
+}
+
+function Restore-DefenderProtection {
+    # Devolve o Defender ao estado salvo. Devolve $true se conseguiu (ou se nao havia o que restaurar).
+    try {
+        $f = Join-Path (Get-AssistDir) 'defender_estado.json'
+        if (-not (Test-Path -LiteralPath $f)) { return $true }
+        $o = [IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) | ConvertFrom-Json
+        try { Set-MpPreference -DisableRealtimeMonitoring ([bool]$o.DisableRealtimeMonitoring) -ErrorAction Stop } catch {}
+        try { Set-MpPreference -DisableBehaviorMonitoring ([bool]$o.DisableBehaviorMonitoring) -ErrorAction Stop } catch {}
+        try { Set-MpPreference -DisableBlockAtFirstSeen ([bool]$o.DisableBlockAtFirstSeen) -ErrorAction Stop } catch {}
+        try { Set-MpPreference -DisableIOAVProtection ([bool]$o.DisableIOAVProtection) -ErrorAction Stop } catch {}
+        try { Set-MpPreference -DisableScriptScanning ([bool]$o.DisableScriptScanning) -ErrorAction Stop } catch {}
+        try { Set-MpPreference -SubmitSamplesConsent ([int]$o.SubmitSamplesConsent) -ErrorAction Stop } catch {}
+        try { Set-MpPreference -MAPSReporting ([int]$o.MAPSReporting) -ErrorAction Stop } catch {}
+        $p = Get-MpPreference -ErrorAction Stop
+        if ([bool]$p.DisableRealtimeMonitoring -eq [bool]$o.DisableRealtimeMonitoring) {
+            Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
+            return $true
+        }
+        return $false
+    } catch { return $false }
+}
+
+function Unregister-DefenderSafetyTask {
+    try { Unregister-ScheduledTask -TaskName 'AssistenteReativarDefender' -Confirm:$false -ErrorAction SilentlyContinue } catch {}
+}
+
+function Register-DefenderSafetyTask {
+    # Rede de seguranca: se o programa for fechado a forca ou o PC reiniciar, o Defender volta no proximo boot.
+    try {
+        $dir = Get-AssistDir
+        $script = Join-Path $dir 'reativar_defender.ps1'
+        $code = ''
+        foreach ($n in 'Get-AssistDir', 'Restore-DefenderProtection', 'Unregister-DefenderSafetyTask') {
+            $code += "function $n {`r`n" + (Get-Command $n -CommandType Function).ScriptBlock.ToString() + "`r`n}`r`n"
+        }
+        $code += "[void](Restore-DefenderProtection)`r`nUnregister-DefenderSafetyTask`r`n"
+        [IO.File]::WriteAllText($script, $code, (New-Object System.Text.UTF8Encoding($true)))
+        $act = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $script + '"')
+        $trg = New-ScheduledTaskTrigger -AtStartup
+        $pri = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+        Register-ScheduledTask -TaskName 'AssistenteReativarDefender' -Action $act -Trigger $trg -Principal $pri -Force | Out-Null
+    } catch {}
+}
+'@
+Invoke-Expression $sysFuncCode
+
 # No modo Compacto os ajustes (energia, Defender, icones) rodam em segundo plano para a janela abrir rapido
 if ($ModoExecucao -eq 'COMPACT') {
     try {
         $childFile = Join-Path $env:TEMP ('tweaks_' + [guid]::NewGuid().ToString('N') + '.ps1')
-        $childCode = "`$winApiCode = @'`r`n" + $winApiCode + "`r`n'@`r`n" + $tweaksCode +
+        $childCode = "`$winApiCode = @'`r`n" + $winApiCode + "`r`n'@`r`n" + $sysFuncCode + "`r`n" + $tweaksCode +
             "`r`nAdd-Type -MemberDefinition `$winApiCode -Namespace 'WinAPI' -Name 'Desktop' -ErrorAction SilentlyContinue`r`n[WinAPI.Desktop]::Atualizar()`r`n" +
             "Remove-Item -LiteralPath `$MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue"
         [IO.File]::WriteAllText($childFile, $childCode, (New-Object System.Text.UTF8Encoding($true)))
@@ -199,6 +289,7 @@ $ErroCatalogo = @{
     18 = @{ Nome = 'DISCO_CHEIO';            Desc = 'Espaco em disco insuficiente';                            Causa = 'O disco de destino esta sem espaco.';                                                                            Acao = 'Libere espaco e tente de novo.' }
     19 = @{ Nome = 'ERRO_INESPERADO';        Desc = 'Erro inesperado (sem codigo conhecido)';                  Causa = 'Falha nao catalogada. Veja o codigo bruto no log.';                                                              Acao = 'Mande o LOG_DE_ERROS.txt para analise.' }
     20 = @{ Nome = 'OUTRA_INSTALACAO';       Desc = 'Outra instalacao em andamento (MSI 1618)';                Causa = 'O Windows ja esta instalando outra coisa.';                                                                      Acao = 'Espere terminar (ou reinicie) e tente de novo.' }
+    22 = @{ Nome = 'BACKUP_DRIVERS';         Desc = 'Backup de drivers falhou ou nao exportou nenhum driver'; Causa = 'O DISM nao conseguiu exportar, falta espaco no destino ou falta permissao.';                                 Acao = 'Escolha outro disco ou pendrive com espaco livre e tente de novo.' }
     21 = @{ Nome = 'INSTALADOR_ERRO';        Desc = 'O instalador terminou com erro';                          Causa = 'O instalador (MSI/EXE) retornou codigo de falha.';                                                               Acao = 'Veja o codigo bruto no log e tente instalar manualmente.' }
 }
 
@@ -552,7 +643,107 @@ function Invoke-WingetSafe {
         $null = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList 'source update --disable-interactivity' -TimeoutSeconds 90
         $code = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList $wgArgs -TimeoutSeconds $TimeoutSeconds
     }
+    # falha de rede: tenta de novo (ate 3 vezes no total)
+    $tent = 1
+    while ((@(-2147012889, -2147012894, -2147012867, -1978335224) -contains $code) -and $tent -lt 3) {
+        $tent++
+        Write-Host "##INFO Falha de rede no WinGet (codigo $code). Tentativa $tent de 3 em 8s..."
+        Start-Sleep -Seconds 8
+        $code = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList $wgArgs -TimeoutSeconds $TimeoutSeconds
+    }
     return $code
+}
+
+function Test-RebootPending {
+    foreach ($k in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')) {
+        if (Test-Path -LiteralPath $k) { return $true }
+    }
+    try {
+        $v = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name PendingFileRenameOperations -ErrorAction Stop).PendingFileRenameOperations
+        if ($v) { return $true }
+    } catch {}
+    return $false
+}
+
+function Invoke-PreCheck {
+    # Checagem previa (somente leitura): internet, disco, reinicio pendente, WinGet e versao do Windows
+    $cod = 0
+    Write-Host "##INFO Checagem previa do computador..."
+    Write-Host ("##INFO [OK] Windows: " + $env:WIN_NOME + " (build " + $env:WIN_BUILD + ")")
+    if (Test-Internet) { Write-Host "##INFO [OK] Internet conectada." }
+    else { Write-Host "##INFO [X] Sem internet (ERRO 2). Sem rede os programas nao serao baixados."; Write-ErroLog "ERRO 2 (SEM_INTERNET): checagem previa"; if (-not $cod) { $cod = 2 } }
+    try {
+        $dr = New-Object System.IO.DriveInfo($env:SystemDrive)
+        $gb = [Math]::Round($dr.AvailableFreeSpace / 1GB, 1)
+        if ($gb -lt 10) { Write-Host ("##INFO [X] Disco " + $env:SystemDrive + " com so " + $gb + " GB livres (ERRO 18). Libere pelo menos 10 GB."); Write-ErroLog "ERRO 18 (DISCO_CHEIO): checagem previa, $gb GB livres"; if (-not $cod) { $cod = 18 } }
+        else { Write-Host ("##INFO [OK] Disco " + $env:SystemDrive + ": " + $gb + " GB livres.") }
+    } catch {}
+    if (Test-RebootPending) { Write-Host "##INFO [!] Reinicio pendente no Windows (ERRO 16). Recomendo reiniciar antes de instalar." }
+    else { Write-Host "##INFO [OK] Nenhum reinicio pendente." }
+    if (Get-WingetExecutable) { Write-Host "##INFO [OK] WinGet encontrado." }
+    else { Write-Host "##INFO [!] WinGet ausente: sera instalado automaticamente antes do primeiro programa (ERRO 3 se falhar)." }
+    if ($cod -ne 0) { Set-Falha $cod "checagem previa" } else { $global:LASTEXITCODE = 0 }
+}
+
+function Backup-Drivers {
+    # Exporta todos os drivers de terceiros instalados (DISM). Destino: mesma unidade do MENU.BAT (pendrive/HD).
+    $drive = $env:BATDRIVE
+    if (-not $drive) { $drive = $env:SystemDrive }
+    $dest = ("{0}\Backup_Drivers\{1}_{2:yyyyMMdd_HHmm}" -f $drive, $env:COMPUTERNAME, (Get-Date))
+    if ($drive -ieq $env:SystemDrive) {
+        Write-Host "##INFO AVISO: o backup esta indo para o mesmo disco do Windows. Antes de formatar, copie a pasta para um pendrive ou HD externo."
+    }
+    try { New-Item -ItemType Directory -Force -Path $dest | Out-Null }
+    catch { Set-Falha 22 ("nao foi possivel criar " + $dest); return }
+    Write-Host "##INFO Exportando drivers para: $dest (pode demorar alguns minutos)..."
+    $code = Invoke-ProcessWithTimeout -FilePath (Get-DismPath) -ArgumentList ("/Online /Export-Driver /Destination:`"$dest`"") -TimeoutSeconds 900
+    $qtd = @(Get-ChildItem -LiteralPath $dest -Recurse -Filter *.inf -ErrorAction SilentlyContinue).Count
+    if ($code -eq 0 -and $qtd -gt 0) {
+        Write-Host "##INFO Backup concluido: $qtd drivers salvos em $dest"
+        $global:LASTEXITCODE = 0
+    } elseif ($code -eq 1460) {
+        Set-Falha 7 "backup de drivers"
+    } elseif ($code -eq 0) {
+        Set-Falha 22 "nenhum driver de terceiros foi encontrado para exportar"
+    } else {
+        $e = Convert-RawToErr $code
+        if ($e -eq 19) { $e = 22 }
+        Set-Falha $e ("backup de drivers (codigo $code)")
+    }
+}
+
+function Invoke-SimulacaoTeste {
+    # Modo teste: mostra o que seria feito, sem instalar nada
+    param([string]$Cmd)
+    $global:LASTEXITCODE = 0
+    Write-Host "##INFO [TESTE] Nada sera instalado. Comando: $Cmd"
+    if ($Cmd -match "^Install-AppFallback -Id '([^']+)'") {
+        $id = $Matches[1]
+        $tab = Get-ProgramTable
+        $e = $null
+        if ($tab.ContainsKey($id)) { $e = $tab[$id] }
+        if (Test-AppDetectado -Id $id) { Write-Host "##INFO [TESTE] Ja instalado: seria ignorado (JA)."; return }
+        if (Get-WingetExecutable) { Write-Host "##INFO [TESTE] WinGet pronto: tentaria o ID $id." }
+        else { Write-Host "##INFO [TESTE] WinGet ausente: instalaria o WinGet primeiro (3 metodos)." }
+        if ($e -and $e.Alt -and @($e.Alt).Count -gt 0) { Write-Host ("##INFO [TESTE] IDs alternativos: " + (@($e.Alt) -join ', ')) }
+        if ($e -and $e.Url) { Write-Host ("##INFO [TESTE] Plano B (download direto): " + $e.Url) }
+        elseif ($e -and $e.Especial) { Write-Host "##INFO [TESTE] Plano B: instalador direto especial." }
+        else { Write-Host "##INFO [TESTE] Sem link direto na tabela (se o WinGet falhar: ERRO 14)." }
+    }
+}
+
+function Download-FileSafe {
+    # Tenta ate 3 vezes (com espera) antes de desistir: ajuda em falha passageira de rede
+    param([string]$Uri, [string]$OutFile, [int]$TimeoutSec = 120, [int]$MinBytes = 500000, [int]$Tentativas = 3)
+    for ($i = 1; $i -le $Tentativas; $i++) {
+        if (Download-FileOnce -Uri $Uri -OutFile $OutFile -TimeoutSec $TimeoutSec -MinBytes $MinBytes) { return $true }
+        if ($i -lt $Tentativas) {
+            $espera = 4 * $i
+            Write-Host "##INFO Download falhou (tentativa $i de $Tentativas). Nova tentativa em $espera s..."
+            Start-Sleep -Seconds $espera
+        }
+    }
+    return $false
 }
 
 function Set-FalhaDownload {
@@ -560,7 +751,7 @@ function Set-FalhaDownload {
     if (Test-Internet) { Set-Falha 8 $Detalhe } else { Set-Falha 2 $Detalhe }
 }
 
-function Download-FileSafe {
+function Download-FileOnce {
     param([string]$Uri, [string]$OutFile, [int]$TimeoutSec = 120, [int]$MinBytes = 500000)
     try {
         Invoke-WebRequest -Uri $Uri -OutFile $OutFile -UseBasicParsing -TimeoutSec $TimeoutSec -ErrorAction Stop
@@ -1791,6 +1982,438 @@ function W($id) { "Install-AppFallback -Id '$id'" }
 # =====================================================================
 # SEÇÃO 3: ROTEAMENTO DE INTERFACE (CARREGA APENAS O MODO ESCOLHIDO)
 # =====================================================================
+# =====================================================================
+# SEÇÃO 2.5: MOTOR COMPARTILHADO DOS 3 MODOS (FULL, COMPACTO e GTA 6)
+# Tudo que era igual nos 3 modos mora aqui, em um lugar so. Cada modo
+# apenas desenha a tela e preenche $UI (cores e tamanhos).
+# =====================================================================
+$global:tasks = New-Object System.Collections.ArrayList
+$global:totalEtapas = 0
+$global:etapaAtual = 0
+$global:isBatchTask = $false
+$global:appStartTime = Get-Date
+$global:lastTaskDuration = ""
+$global:tickN = 0
+$global:progressVal = 0
+$global:progressMax = 100
+$global:progressTarget = 0
+$global:RelItens = New-Object System.Collections.ArrayList
+$global:RetomadaRegistrada = $false
+$UI = @{ ProgressWidth = 1072; LogLineMin = 14; ThumbMin = 26 }
+
+function Format-ElapsedDuration([TimeSpan]$ts) {
+    if ($ts.TotalHours -ge 1) {
+        return "{0:00}h {1:00}m {2:00}s" -f [int][Math]::Floor($ts.TotalHours), $ts.Minutes, $ts.Seconds
+    }
+    return "{0:00}m {1:00}s" -f $ts.Minutes, $ts.Seconds
+}
+
+function Log($msg) {
+    try {
+        $logBox.AppendText((Get-Date -Format 'HH:mm:ss') + "  " + $msg + "`r`n")
+        $logBox.SelectionStart = $logBox.Text.Length
+        $logBox.ScrollToCaret()
+        Update-CustomScroll
+    } catch {}
+}
+
+function Update-CustomProgress($val) {
+    $global:progressVal = [Math]::Max(0.0, [Math]::Min([double]$val, [double]$global:progressMax))
+    if ($global:progressMax -gt 0) { $progressBarFill.Width = [int](($global:progressVal / $global:progressMax) * $UI.ProgressWidth) }
+}
+
+function Get-LogVisibleLines { return [Math]::Max(1, [int][Math]::Floor($logBox.ClientSize.Height / [Math]::Max($UI.LogLineMin, $logBox.Font.Height))) }
+
+function Update-CustomScroll {
+    if (-not $logBox.IsHandleCreated) { return }
+    $totalLines = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00BA, [IntPtr]::Zero, [IntPtr]::Zero)
+    $firstVisible = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00CE, [IntPtr]::Zero, [IntPtr]::Zero)
+    $visibleLines = Get-LogVisibleLines; $trackHeight = $customScrollBg.Height - 4
+    if ($totalLines -le $visibleLines) { $customScrollThumb.Height = $trackHeight; $customScrollThumb.Top = 2; return }
+    $thumbHeight = [Math]::Max($UI.ThumbMin, [int](($visibleLines / $totalLines) * $trackHeight)); $customScrollThumb.Height = $thumbHeight
+    $ratio = [Math]::Max(0.0, [Math]::Min(1.0, $firstVisible / [Math]::Max(1, $totalLines - $visibleLines)))
+    $customScrollThumb.Top = 2 + [int]($ratio * ($trackHeight - $thumbHeight))
+}
+
+function Set-LogScrollByThumbTop([int]$desiredTop) {
+    if (-not $logBox.IsHandleCreated) { return }
+    $totalLines = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00BA, [IntPtr]::Zero, [IntPtr]::Zero)
+    $firstVisible = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00CE, [IntPtr]::Zero, [IntPtr]::Zero)
+    $visibleLines = Get-LogVisibleLines; if ($totalLines -le $visibleLines) { return }
+    $maxThumbTop = [Math]::Max(1, ($customScrollBg.Height - 4) - $customScrollThumb.Height)
+    $clampedTop = [Math]::Max(2, [Math]::Min(2 + $maxThumbTop, $desiredTop)); $customScrollThumb.Top = $clampedTop
+    $targetLine = [int][Math]::Round((($clampedTop - 2) / $maxThumbTop) * ($totalLines - $visibleLines))
+    $delta = $targetLine - $firstVisible
+    if ($delta -ne 0) { [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$delta) }
+}
+
+function Passo($n, $tot, $nome, $cmd, $real = $false) {
+    $teste = $false
+    try { if ((-not $real) -and $chkTeste -and $chkTeste.Checked) { $teste = $true } } catch {}
+    if ($teste) {
+        $cmdSeguro = ([string]$cmd).Replace("'", "''")
+        return "Write-Host '##AGORA [$n/$tot] $nome'; `$global:LASTEXITCODE = 0; Invoke-SimulacaoTeste -Cmd '$cmdSeguro'; Write-Host '##TESTE $nome'"
+    }
+    "Write-Host '##AGORA [$n/$tot] $nome'; `$global:LASTEXITCODE = 0; `$global:ErrCode = 0; `$global:ErrDet = ''; $cmd; `$c = `$global:LASTEXITCODE; " +
+    "if (`$c -eq 0) { Write-Host '##OK $nome' } elseif (`$c -eq -1978335189) { Write-Host '##JA $nome' } " +
+    "else { Write-Host (Format-ErroLinha '$nome' `$c); `$global:falhou = 1 }"
+}
+
+function Lote($passos) { "`$global:falhou = 0; " + ($passos -join "; ") + "; `$global:LASTEXITCODE = [int]`$global:falhou" }
+
+# ---------------------------------------------------------------------
+# Fila persistente: se o PC reiniciar no meio, o programa volta sozinho e retoma
+# ---------------------------------------------------------------------
+function Get-FilaPath { Join-Path (Get-AssistDir) 'fila.json' }
+
+function Read-Fila {
+    try {
+        $p = Get-FilaPath
+        if (Test-Path -LiteralPath $p) {
+            $j = [IO.File]::ReadAllText($p, [Text.Encoding]::UTF8) | ConvertFrom-Json
+            if ($j.itens) { return @($j.itens) }
+        }
+    } catch {}
+    return @()
+}
+
+function Write-Fila($itens) {
+    try {
+        $o = @{ modo = "$ModoExecucao"; itens = @($itens) }
+        [IO.File]::WriteAllText((Get-FilaPath), ($o | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))
+        [IO.File]::WriteAllText((Join-Path (Get-AssistDir) 'modo.txt'), "$ModoExecucao", (New-Object System.Text.UTF8Encoding($false)))
+    } catch {}
+}
+
+function Register-RetomadaTask {
+    try {
+        $usr = "$env:USERDOMAIN\$env:USERNAME"
+        $act = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/c ""' + $env:INSTALLER_FILE + '" /RESUME"')
+        $trg = New-ScheduledTaskTrigger -AtLogOn -User $usr
+        try { $trg.Delay = 'PT30S' } catch {}
+        $pri = New-ScheduledTaskPrincipal -UserId $usr -LogonType Interactive -RunLevel Highest
+        Register-ScheduledTask -TaskName 'AssistenteRetomar' -Action $act -Trigger $trg -Principal $pri -Force | Out-Null
+    } catch {}
+}
+
+function Unregister-RetomadaTask {
+    $global:RetomadaRegistrada = $false
+    try { Unregister-ScheduledTask -TaskName 'AssistenteRetomar' -Confirm:$false -ErrorAction SilentlyContinue } catch {}
+}
+
+function Save-FilaItem($Id, $Nome, $Script, $Total) {
+    try {
+        $itens = @(Read-Fila)
+        $itens += [pscustomobject]@{ Id = "$Id"; Nome = "$Nome"; Script = "$Script"; Total = [int]$Total }
+        Write-Fila $itens
+        if (-not $global:RetomadaRegistrada) { Register-RetomadaTask; $global:RetomadaRegistrada = $true }
+    } catch {}
+}
+
+function Remove-FilaItem($Id) {
+    try {
+        $itens = @(Read-Fila | Where-Object { $_.Id -ne $Id })
+        Write-Fila $itens
+        if ($itens.Count -eq 0) { Unregister-RetomadaTask }
+    } catch {}
+}
+
+function Clear-Fila { Write-Fila @() }
+
+function Invoke-RetomarFila {
+    $itens = @(Read-Fila)
+    if ($itens.Count -eq 0) { return }
+    $auto = ($env:ASSIST_RESUME -eq '1')
+    if (-not $auto) {
+        $resp = [System.Windows.Forms.MessageBox]::Show("Foram encontradas $($itens.Count) tarefa(s) interrompidas (o computador reiniciou ou o programa foi fechado no meio).`n`nSim = retomar agora`nNao = descartar", "Retomar tarefas", [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question)
+        if ($resp -ne [System.Windows.Forms.DialogResult]::Yes) { Clear-Fila; Unregister-RetomadaTask; Log "Tarefas interrompidas descartadas."; return }
+    }
+    Log "Retomando $($itens.Count) tarefa(s) interrompida(s)..."
+    Clear-Fila
+    foreach ($i in $itens) { Start-Task $i.Nome $i.Script -total ([int]$i.Total) }
+}
+
+function Invoke-ChecagemInicial {
+    try {
+        Invoke-RetomarFila
+        Start-Task "Checagem previa" (Lote @((Passo 1 1 "Checagem previa" "Invoke-PreCheck" $true))) -Silencioso -SemPersistir
+    } catch {}
+}
+
+function Start-DefenderRestoreWatcher {
+    param([int[]]$Pids)
+    try {
+        $code = ''
+        foreach ($n in 'Get-AssistDir', 'Restore-DefenderProtection', 'Unregister-DefenderSafetyTask') {
+            $code += "function $n {`r`n" + (Get-Command $n -CommandType Function).ScriptBlock.ToString() + "`r`n}`r`n"
+        }
+        $code += "foreach (`$i in @(" + ($Pids -join ',') + ")) { try { Wait-Process -Id `$i -ErrorAction SilentlyContinue } catch {} }`r`n[void](Restore-DefenderProtection)`r`nUnregister-DefenderSafetyTask`r`n"
+        $f = Join-Path (Get-AssistDir) 'restaurar_defender_apos_tarefas.ps1'
+        [IO.File]::WriteAllText($f, $code, (New-Object System.Text.UTF8Encoding($true)))
+        Start-Process powershell -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $f + '"') -WindowStyle Hidden | Out-Null
+    } catch {}
+}
+
+function Invoke-AoEncerrar {
+    # Chamado quando a janela fecha: devolve o Defender e limpa a fila (retomada e so para interrupcoes)
+    try {
+        $vivos = @($global:tasks | Where-Object { -not $_.Proc.HasExited })
+        Clear-Fila
+        Unregister-RetomadaTask
+        if ($vivos.Count -eq 0) { [void](Restore-DefenderProtection); Unregister-DefenderSafetyTask }
+        else { Start-DefenderRestoreWatcher -Pids @($vivos | ForEach-Object { $_.Proc.Id }) }
+    } catch {}
+}
+
+# ---------------------------------------------------------------------
+# Tarefas
+# ---------------------------------------------------------------------
+function Start-Task($titulo, $script, $total = 1, [switch]$Silencioso, [switch]$SemPersistir) {
+    $taskId = [guid]::NewGuid().ToString('N')
+    $out = Join-Path $env:TEMP ("inst_" + $taskId + ".txt")
+    $worker = Join-Path $env:TEMP ("inst_" + $taskId + ".ps1")
+    $escapedOut = $out.Replace("'", "''")
+    $scriptOriginal = $script
+    $script = "& { " + $appInstallHelpers + "`r`n" + $script + " } *> '$escapedOut'; exit `$LASTEXITCODE"
+    [IO.File]::WriteAllText($worker, $script, (New-Object System.Text.UTF8Encoding($true)))
+    try {
+        $p = Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$worker`"" -WindowStyle Hidden -PassThru -ErrorAction Stop
+    } catch {
+        Remove-Item -LiteralPath $worker -Force -ErrorAction SilentlyContinue
+        throw
+    }
+    $idFila = $null
+    if (-not $SemPersistir) { $idFila = $taskId }
+    [void]$global:tasks.Add(@{ Nome = $titulo; Proc = $p; Out = $out; Worker = $worker; Lido = 0; Ok = 0; Ja = 0; Erro = 0; Teste = 0; Inicio = (Get-Date); Id = $idFila; Silencioso = [bool]$Silencioso })
+    if (-not $SemPersistir) { Save-FilaItem $taskId $titulo $scriptOriginal $total }
+
+    if ($Silencioso) { Log "=== Iniciando: $titulo ==="; return }
+
+    $global:totalEtapas = $total
+    $global:etapaAtual = 0
+    $progressBarFill.BackColor = $UI.BarStart
+    if ($progressPulse) { $progressPulse.Visible = $true }
+
+    if ($total -gt 1) {
+        $global:isBatchTask = $true
+        $global:progressMax = $total
+        $global:progressVal = 0.2
+        $global:progressTarget = 0.8
+        Update-CustomProgress 0.2
+        $lblStatus.Text = "Instalando lote: $titulo (0/$total)..."
+        $lblStatus.ForeColor = $UI.StatusBatch
+    } else {
+        $global:isBatchTask = $false
+        $global:progressMax = 100
+        $global:progressVal = 15
+        $global:progressTarget = 92
+        Update-CustomProgress 15
+        $qtdFila = @($global:tasks | Where-Object { -not $_.Silencioso }).Count
+        $lblStatus.Text = if ($qtdFila -gt 1) { "Instalando: $titulo (Fila: $qtdFila tarefas)..." } else { "Instalando: $titulo..." }
+        $lblStatus.ForeColor = $UI.StatusSingle
+    }
+    Log "=== Iniciando: $titulo ==="
+}
+
+function Add-RelItem($t, $status, $item, $detalhe) {
+    if ($t.Silencioso) { return }
+    [void]$global:RelItens.Add([pscustomobject]@{ Hora = (Get-Date -Format 'HH:mm:ss'); Tarefa = $t.Nome; Status = $status; Item = $item; Detalhe = $detalhe })
+}
+
+function Ler-Novas($t) {
+    if (-not (Test-Path -LiteralPath $t.Out)) { return }
+    $linhas = @(Get-Content -LiteralPath $t.Out -ErrorAction SilentlyContinue)
+    for ($k = $t.Lido; $k -lt $linhas.Count; $k++) {
+        $l = "$($linhas[$k])".Trim()
+        if ($l -match '^##AGORA \[(\d+)/(\d+)\] (.+)$') {
+            if (-not $t.Silencioso) {
+                Log ("  > Instalando agora: " + $matches[3] + " (" + $matches[1] + "/" + $matches[2] + ")")
+                $lblStatus.Text = "Instalando agora: " + $matches[3] + " (" + $matches[1] + "/" + $matches[2] + ")"
+                $atual = [double]$matches[1]; $totalEtapas = [double]$matches[2]
+                if ($totalEtapas -gt 1) {
+                    $global:progressMax = $totalEtapas
+                    $baseVal = [Math]::Max(0.2, $atual - 0.85)
+                    if ($baseVal -gt $global:progressVal) { $global:progressVal = $baseVal }
+                    $global:progressTarget = [Math]::Min($totalEtapas - 0.08, $atual - 0.05)
+                    Update-CustomProgress $global:progressVal
+                }
+            }
+        }
+        elseif ($l -match '^##OK (.+)$') {
+            $t.Ok++; Add-RelItem $t 'OK' $matches[1] ''
+            if ($t.Silencioso) { Log ("  [OK]   " + $matches[1]) } else { Log ("  [OK]   " + $matches[1] + " instalado") }
+        }
+        elseif ($l -match '^##JA (.+)$') { $t.Ja++; Add-RelItem $t 'JA' $matches[1] 'ja estava instalado'; Log ("  [JA]   " + $matches[1] + " ja estava instalado") }
+        elseif ($l -match '^##TESTE (.+)$') { $t.Teste++; Add-RelItem $t 'TESTE' $matches[1] 'simulado, nada foi instalado'; Log ("  [TESTE] " + $matches[1] + " (simulado, nada foi instalado)") }
+        elseif ($l -match '^##ERRO (.+)$') {
+            $t.Erro++
+            $txt = $matches[1]; $item = $txt; $det = ''
+            if ($txt -match '^(.*?) \| (ERRO \d+ .*)$') { $item = $matches[1]; $det = $matches[2] }
+            Add-RelItem $t 'ERRO' $item $det
+            Log ("  [ERRO] " + $txt)
+        }
+        elseif ($l -match '^##INFO (.+)$') { Log ("         " + $matches[1]) }
+    }
+    $t.Lido = $linhas.Count
+}
+
+# ---------------------------------------------------------------------
+# Relatorio final (HTML) - so e gerado se a caixa "Gerar relatorio" estiver marcada
+# ---------------------------------------------------------------------
+function New-Relatorio {
+    param([string]$Duracao)
+    $enc = { param($x) [System.Net.WebUtility]::HtmlEncode([string]$x) }
+    $agora = Get-Date
+    $pc = $env:COMPUTERNAME
+    $so = ''; $cpu = ''; $ram = ''; $gpu = ''; $discos = @()
+    try { $o = Get-CimInstance Win32_OperatingSystem; $so = "$($o.Caption) (build $($o.BuildNumber))" } catch {}
+    try { $cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name.Trim() } catch {}
+    try { $ram = ("{0} GB" -f [Math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)) } catch {}
+    try { $gpu = (@(Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name }) -join ' | ') } catch {}
+    try { $discos = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object { "{0} - {1} GB livres de {2} GB" -f $_.DeviceID, [Math]::Round($_.FreeSpace / 1GB), [Math]::Round($_.Size / 1GB) }) } catch {}
+
+    $itens = @($global:RelItens)
+    $nOk = @($itens | Where-Object { $_.Status -eq 'OK' }).Count
+    $nJa = @($itens | Where-Object { $_.Status -eq 'JA' }).Count
+    $nEr = @($itens | Where-Object { $_.Status -eq 'ERRO' }).Count
+    $nTe = @($itens | Where-Object { $_.Status -eq 'TESTE' }).Count
+
+    $h = New-Object System.Text.StringBuilder
+    [void]$h.AppendLine('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatorio - ' + (& $enc $pc) + '</title>')
+    [void]$h.AppendLine('<style>body{font-family:Segoe UI,Arial,sans-serif;margin:32px;color:#1d2330;background:#f5f7fb}h1{margin:0 0 4px}h2{margin-top:28px}table{border-collapse:collapse;width:100%;background:#fff}th,td{border:1px solid #d9dfeb;padding:7px 10px;text-align:left;font-size:14px}th{background:#e8edf7}.ok{color:#0a7a3d;font-weight:600}.ja{color:#555}.erro{color:#c0182b;font-weight:600}.teste{color:#8a5a00;font-weight:600}.box{background:#fff;border:1px solid #d9dfeb;padding:12px 16px}</style></head><body>')
+    [void]$h.AppendLine('<h1>Relatorio de formatacao</h1>')
+    [void]$h.AppendLine('<div>' + (& $enc ("{0:dd/MM/yyyy HH:mm}" -f $agora)) + ' &middot; Assistente de Formatacao ' + (& $enc $VersaoAtual) + '</div>')
+    [void]$h.AppendLine('<h2>Computador</h2><div class="box">')
+    [void]$h.AppendLine('<b>Nome:</b> ' + (& $enc $pc) + '<br><b>Windows:</b> ' + (& $enc $so) + '<br><b>Processador:</b> ' + (& $enc $cpu) + '<br><b>Memoria:</b> ' + (& $enc $ram) + '<br><b>Video:</b> ' + (& $enc $gpu))
+    foreach ($d in $discos) { [void]$h.AppendLine('<br><b>Disco:</b> ' + (& $enc $d)) }
+    [void]$h.AppendLine('</div>')
+    [void]$h.AppendLine('<h2>Resumo</h2><div class="box">Instalados: <b class="ok">' + $nOk + '</b> &middot; Ja estavam: <b>' + $nJa + '</b> &middot; Erros: <b class="erro">' + $nEr + '</b>')
+    if ($nTe -gt 0) { [void]$h.AppendLine(' &middot; Simulados (modo teste): <b class="teste">' + $nTe + '</b>') }
+    [void]$h.AppendLine(' &middot; Tempo da ultima tarefa: ' + (& $enc $Duracao) + '</div>')
+    [void]$h.AppendLine('<h2>Detalhes</h2><table><tr><th>Hora</th><th>Tarefa</th><th>Item</th><th>Resultado</th><th>Detalhe</th></tr>')
+    foreach ($i in $itens) {
+        $cls = $i.Status.ToLower()
+        [void]$h.AppendLine('<tr><td>' + (& $enc $i.Hora) + '</td><td>' + (& $enc $i.Tarefa) + '</td><td>' + (& $enc $i.Item) + '</td><td class="' + $cls + '">' + (& $enc $i.Status) + '</td><td>' + (& $enc $i.Detalhe) + '</td></tr>')
+    }
+    [void]$h.AppendLine('</table>')
+    $codigos = @()
+    foreach ($i in $itens) { if ($i.Status -eq 'ERRO' -and $i.Detalhe -match 'ERRO (\d+)') { $codigos += [int]$Matches[1] } }
+    $codigos = @($codigos | Sort-Object -Unique)
+    if ($codigos.Count -gt 0) {
+        [void]$h.AppendLine('<h2>O que fazer com os erros</h2><table><tr><th>Codigo</th><th>Problema</th><th>O que fazer</th></tr>')
+        foreach ($c in $codigos) {
+            $inf = $ErroCatalogo[$c]
+            if ($inf) { [void]$h.AppendLine('<tr><td>ERRO ' + $c + '</td><td>' + (& $enc $inf.Desc) + '</td><td>' + (& $enc $inf.Acao) + '</td></tr>') }
+        }
+        [void]$h.AppendLine('</table>')
+    }
+    [void]$h.AppendLine('</body></html>')
+
+    $nome = ("Relatorio_{0}_{1:yyyyMMdd_HHmm}.html" -f $pc, $agora)
+    $bom = New-Object System.Text.UTF8Encoding($true)
+    $arq = Join-Path (Split-Path -Parent $env:INSTALLER_FILE) $nome
+    try { [IO.File]::WriteAllText($arq, $h.ToString(), $bom) }
+    catch {
+        $arq = Join-Path ([Environment]::GetFolderPath('Desktop')) $nome
+        [IO.File]::WriteAllText($arq, $h.ToString(), $bom)
+    }
+    return $arq
+}
+
+# ---------------------------------------------------------------------
+# Fim da fila: status, relatorio, e reiniciar / desligar / sair
+# ---------------------------------------------------------------------
+function Invoke-AoConcluir($t, $durStr) {
+    $global:progressTarget = $global:progressMax
+    Update-CustomProgress $global:progressMax
+    if ($progressPulse) { $progressPulse.Visible = $false }
+    if ($t.Erro -gt 0) {
+        $lblStatus.Text = "Concluido com erros ($durStr) - veja o log"
+        $lblStatus.ForeColor = $UI.StatusErr
+        $progressBarFill.BackColor = $UI.BarErr
+    } elseif ($t.Teste -gt 0) {
+        $lblStatus.Text = "Teste concluido em $durStr - nada foi instalado"
+        $lblStatus.ForeColor = $UI.StatusOk
+        $progressBarFill.BackColor = $UI.BarOk
+    } else {
+        $lblStatus.Text = "Concluido com sucesso em $durStr!"
+        $lblStatus.ForeColor = $UI.StatusOk
+        $progressBarFill.BackColor = $UI.BarOk
+    }
+
+    $relArq = $null
+    if ($chkRelatorio -and $chkRelatorio.Checked) {
+        try { $relArq = New-Relatorio -Duracao $durStr; Log ("Relatorio salvo em: " + $relArq) }
+        catch { Log ("Nao foi possivel gerar o relatorio: " + $_.Exception.Message) }
+    }
+
+    if ($chkReiniciar.Checked) {
+        Log "Reiniciar ao concluir marcado: o computador vai reiniciar em 60 segundos..."
+        [void](Restore-DefenderProtection); Unregister-DefenderSafetyTask
+        shutdown.exe /r /t 60 /c "Assistente de Formatacao: tarefas concluidas. Reiniciando em 60 segundos." | Out-Null
+        $resp = [System.Windows.Forms.MessageBox]::Show("Todas as tarefas terminaram.`n`nO computador vai reiniciar em 60 segundos.`n`nOK = Reiniciar agora`nCancelar = NAO reiniciar", "Reiniciar o computador", [System.Windows.Forms.MessageBoxButtons]::OKCancel, [System.Windows.Forms.MessageBoxIcon]::Warning)
+        if ($resp -eq [System.Windows.Forms.DialogResult]::Cancel) { shutdown.exe /a | Out-Null; Log "Reinicio cancelado pelo usuario." }
+        else { shutdown.exe /a | Out-Null; shutdown.exe /r /t 0 | Out-Null; $form.Close() }
+    }
+    if ($chkDesligar.Checked) {
+        Log "Desligar ao concluir marcado: o computador vai desligar em 60 segundos..."
+        [void](Restore-DefenderProtection); Unregister-DefenderSafetyTask
+        shutdown.exe /s /t 60 /c "Assistente de Formatacao: tarefas concluidas. Desligando em 60 segundos." | Out-Null
+        $resp = [System.Windows.Forms.MessageBox]::Show("Todas as tarefas terminaram.`n`nO computador vai desligar em 60 segundos.`n`nOK = Desligar agora`nCancelar = NAO desligar", "Desligar o computador", [System.Windows.Forms.MessageBoxButtons]::OKCancel, [System.Windows.Forms.MessageBoxIcon]::Warning)
+        if ($resp -eq [System.Windows.Forms.DialogResult]::Cancel) { shutdown.exe /a | Out-Null; Log "Desligamento cancelado pelo usuario." }
+        else { shutdown.exe /a | Out-Null; shutdown.exe /s /t 0 | Out-Null; $form.Close() }
+    }
+    if ($chkSair.Checked) { Log "Sair ao concluir marcado: fechando a ferramenta..."; $form.Close() }
+    elseif ($relArq -and -not $chkReiniciar.Checked -and -not $chkDesligar.Checked) { try { Start-Process $relArq } catch {} }
+}
+
+function Invoke-TickTarefas {
+    try {
+        $global:tickN++
+        $appElapsed = Format-ElapsedDuration ((Get-Date) - $global:appStartTime)
+        $ativas = @($global:tasks | Where-Object { -not $_.Silencioso })
+        if ($ativas.Count -gt 0) {
+            $curElapsed = Format-ElapsedDuration ((Get-Date) - $ativas[0].Inicio)
+            $lblRuntime.Text = "Tempo: Tarefa $curElapsed | Total $appElapsed"
+        } elseif ($global:lastTaskDuration) {
+            $lblRuntime.Text = "Tempo: Tarefa $($global:lastTaskDuration) | Total $appElapsed"
+        } else {
+            $lblRuntime.Text = "Tempo: Tarefa 00m 00s | Total $appElapsed"
+        }
+        if ((-not $netTimer) -and (($global:tickN % 5) -eq 0)) { Update-NetworkStatus }
+        if ($global:tasks.Count -eq 0) { return }
+
+        if ($ativas.Count -gt 0 -and $global:progressVal -lt $global:progressTarget) {
+            $step = [Math]::Max(0.002, ($global:progressTarget - $global:progressVal) * 0.06)
+            Update-CustomProgress ([Math]::Min($global:progressTarget, $global:progressVal + $step))
+        }
+
+        foreach ($t in @($global:tasks)) {
+            Ler-Novas $t
+            if ($t.Proc.HasExited) {
+                Start-Sleep -Milliseconds 150; Ler-Novas $t
+                $durStr = Format-ElapsedDuration ((Get-Date) - $t.Inicio)
+                if (-not $t.Silencioso) { $global:lastTaskDuration = $durStr }
+                $sim = ''
+                if ($t.Teste -gt 0) { $sim = " | simulados: " + $t.Teste }
+                Log ("=== Fim: " + $t.Nome + " (" + $durStr + ") | instalados: " + $t.Ok + " | ja tinha: " + $t.Ja + " | erros: " + $t.Erro + $sim + " ===")
+                Remove-Item -LiteralPath $t.Worker -Force -ErrorAction SilentlyContinue
+                $global:tasks.Remove($t)
+                if ($t.Id) { Remove-FilaItem $t.Id }
+                if ($t.Silencioso) { continue }
+                $restantes = @($global:tasks | Where-Object { -not $_.Silencioso })
+                if ($restantes.Count -gt 0) {
+                    $lblStatus.Text = "Em andamento: " + $restantes[0].Nome + " (" + $restantes.Count + " na fila)"
+                } else {
+                    Invoke-AoConcluir $t $durStr
+                }
+            }
+        }
+    } catch {
+        try { Add-Content -Path (Join-Path $env:TEMP 'assistente_erros.log') -Value ("{0:yyyy-MM-dd HH:mm:ss}  tick: {1}" -f (Get-Date), $_.Exception.Message) } catch {}
+    }
+}
+
 if ($ModoExecucao -eq 'GUI') {
     Add-Type -AssemblyName System.Windows.Forms
     Initialize-SafeWinForms
@@ -1803,69 +2426,6 @@ if ($ModoExecucao -eq 'GUI') {
     $global:isBatchTask = $false
     $global:appStartTime = Get-Date
     $global:lastTaskDuration = ""
-
-    function Format-ElapsedDuration([TimeSpan]$ts) {
-        if ($ts.TotalHours -ge 1) {
-            return "{0:00}h {1:00}m {2:00}s" -f [int][Math]::Floor($ts.TotalHours), $ts.Minutes, $ts.Seconds
-        }
-        return "{0:00}m {1:00}s" -f $ts.Minutes, $ts.Seconds
-    }
-
-    function Log($msg) { 
-        $logBox.AppendText((Get-Date -Format 'HH:mm:ss') + "  " + $msg + "`r`n") 
-        $logBox.SelectionStart = $logBox.Text.Length
-        $logBox.ScrollToCaret()
-        Update-CustomScroll
-    }
-
-    function Start-Task($titulo, $script, $total = 1) {
-        $taskId = [guid]::NewGuid().ToString('N')
-        $out = Join-Path $env:TEMP ("inst_" + $taskId + ".txt")
-        $worker = Join-Path $env:TEMP ("inst_" + $taskId + ".ps1")
-        $escapedOut = $out.Replace("'", "''")
-        $script = "& { " + $appInstallHelpers + "`r`n" + $script + " } *> '$escapedOut'; exit `$LASTEXITCODE"
-        [IO.File]::WriteAllText($worker, $script, (New-Object System.Text.UTF8Encoding($true)))
-        try {
-            $p = Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$worker`"" -WindowStyle Hidden -PassThru -ErrorAction Stop
-        } catch {
-            Remove-Item -LiteralPath $worker -Force -ErrorAction SilentlyContinue
-            throw
-        }
-        [void]$global:tasks.Add(@{ Nome = $titulo; Proc = $p; Out = $out; Worker = $worker; Lido = 0; Ok = 0; Ja = 0; Erro = 0; Inicio = (Get-Date) })
-
-        $global:totalEtapas = $total
-        $global:etapaAtual = 0
-        $progressBarFill.BackColor = [System.Drawing.Color]::FromArgb(0, 150, 240)
-        $progressPulse.Visible = $true
-
-        if ($total -gt 1) {
-            $global:isBatchTask = $true
-            $global:progressMax = $total
-            $global:progressVal = 0.2
-            $global:progressTarget = 0.8
-            Update-CustomProgress 0.2
-            $lblStatus.Text = "Instalando lote: $titulo (0/$total)..."
-            $lblStatus.ForeColor = [System.Drawing.Color]::FromArgb(0, 255, 180)
-        } else {
-            $global:isBatchTask = $false
-            $global:progressMax = 100
-            $global:progressVal = 15
-            $global:progressTarget = 92
-            Update-CustomProgress 15
-            $qtdFila = $global:tasks.Count
-            $lblStatus.Text = if ($qtdFila -gt 1) { "Instalando: $titulo (Fila: $qtdFila tarefas)..." } else { "Instalando: $titulo..." }
-            $lblStatus.ForeColor = [System.Drawing.Color]::FromArgb(0, 230, 255)
-        }
-        Log "=== Iniciando: $titulo ==="
-    }
-
-    function Passo($n, $tot, $nome, $cmd) {
-        "Write-Host '##AGORA [$n/$tot] $nome'; `$global:LASTEXITCODE = 0; `$global:ErrCode = 0; `$global:ErrDet = ''; $cmd; `$c = `$global:LASTEXITCODE; " +
-        "if (`$c -eq 0) { Write-Host '##OK $nome' } elseif (`$c -eq -1978335189) { Write-Host '##JA $nome' } " +
-        "else { Write-Host (Format-ErroLinha '$nome' `$c); `$global:falhou = 1 }"
-    }
-
-    function Lote($passos) { "`$global:falhou = 0; " + ($passos -join "; ") + "; `$global:LASTEXITCODE = [int]`$global:falhou" }
 
     $splash = New-Object System.Windows.Forms.Form
     $splash.ClientSize = New-Object System.Drawing.Size(460, 220)
@@ -2250,6 +2810,16 @@ if ($ModoExecucao -eq 'GUI') {
         $btn.Add_Click({ try { & $this.Tag.Acao } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
         $form.Controls.Add($lblNum); $form.Controls.Add($btn)
     }
+    $lblNum15 = New-Object System.Windows.Forms.Label; $lblNum15.Text = "15"; $lblNum15.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $lblNum15.ForeColor = [System.Drawing.Color]::FromArgb(150, 168, 190); $lblNum15.AutoSize = $true; $lblNum15.Location = New-Object System.Drawing.Point(752, 352); $form.Controls.Add($lblNum15)
+    $btnBackupDrv = New-Object System.Windows.Forms.Button
+    $btnBackupDrv.Text = "Backup de Drivers"; $btnBackupDrv.Size = New-Object System.Drawing.Size(316, 38); $btnBackupDrv.Location = New-Object System.Drawing.Point(776, 342)
+    $btnBackupDrv.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat; $btnBackupDrv.FlatAppearance.BorderSize = 0
+    $btnBackupDrv.BackColor = [System.Drawing.Color]::FromArgb(45, 48, 58); $btnBackupDrv.ForeColor = [System.Drawing.Color]::FromArgb(245, 248, 252)
+    $btnBackupDrv.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold); $btnBackupDrv.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $btnBackupDrv.Add_MouseEnter({ $this.BackColor = [System.Drawing.Color]::FromArgb(60, 65, 80) })
+    $btnBackupDrv.Add_MouseLeave({ $this.BackColor = [System.Drawing.Color]::FromArgb(45, 48, 58) })
+    $btnBackupDrv.Add_Click({ try { Start-Task "Backup de Drivers" (Lote @(Passo 1 1 "Backup de Drivers" "Backup-Drivers")) } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
+    $form.Controls.Add($btnBackupDrv)
     # --- Botao pequeno ao lado do "Instalar Apenas o Office": so copia os atalhos
     foreach ($ctlOff in @($form.Controls)) {
         if (($ctlOff -is [System.Windows.Forms.Button]) -and ($ctlOff.Text -eq "Instalar Apenas o Office")) {
@@ -2390,11 +2960,6 @@ if ($ModoExecucao -eq 'GUI') {
     $progressPulse = New-Object System.Windows.Forms.Panel; $progressPulse.Location = New-Object System.Drawing.Point(-150, 0); $progressPulse.Size = New-Object System.Drawing.Size(150, 8); $progressPulse.BackColor = [System.Drawing.Color]::FromArgb(110, 235, 255); $progressPulse.Visible = $false; $progressBarBg.Controls.Add($progressPulse); $progressPulse.BringToFront()
 
     $global:progressMax = 100.0; $global:progressVal = 0.0; $global:progressTarget = 0.0; $global:pulsePos = -150
-    function Update-CustomProgress($val) {
-        $global:progressVal = [Math]::Max(0.0, [Math]::Min([double]$val, [double]$global:progressMax))
-        if ($global:progressMax -gt 0) { $progressBarFill.Width = [int](($global:progressVal / $global:progressMax) * 1072) }
-    }
-
     $animTimer = New-Object System.Windows.Forms.Timer; $animTimer.Interval = 35
     $animTimer.Add_Tick({
         if ($global:tasks.Count -gt 0) {
@@ -2417,28 +2982,6 @@ if ($ModoExecucao -eq 'GUI') {
     $customScrollThumb = New-Object System.Windows.Forms.Panel; $customScrollThumb.Location = New-Object System.Drawing.Point(3, 2); $customScrollThumb.Size = New-Object System.Drawing.Size(12, 180); $customScrollThumb.BackColor = [System.Drawing.Color]::FromArgb(75, 85, 105); $customScrollThumb.Cursor = [System.Windows.Forms.Cursors]::Hand; $customScrollBg.Controls.Add($customScrollThumb)
 
     $global:scrollDragging = $false; $global:scrollDragOffsetY = 0
-    function Get-LogVisibleLines { return [Math]::Max(1, [int][Math]::Floor($logBox.ClientSize.Height / [Math]::Max(14, $logBox.Font.Height))) }
-    function Update-CustomScroll {
-        if (-not $logBox.IsHandleCreated) { return }
-        $totalLines = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00BA, [IntPtr]::Zero, [IntPtr]::Zero)
-        $firstVisible = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00CE, [IntPtr]::Zero, [IntPtr]::Zero)
-        $visibleLines = Get-LogVisibleLines; $trackHeight = $customScrollBg.Height - 4
-        if ($totalLines -le $visibleLines) { $customScrollThumb.Height = $trackHeight; $customScrollThumb.Top = 2; return }
-        $thumbHeight = [Math]::Max(26, [int](($visibleLines / $totalLines) * $trackHeight)); $customScrollThumb.Height = $thumbHeight
-        $ratio = [Math]::Max(0.0, [Math]::Min(1.0, $firstVisible / [Math]::Max(1, $totalLines - $visibleLines)))
-        $customScrollThumb.Top = 2 + [int]($ratio * ($trackHeight - $thumbHeight))
-    }
-    function Set-LogScrollByThumbTop([int]$desiredTop) {
-        if (-not $logBox.IsHandleCreated) { return }
-        $totalLines = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00BA, [IntPtr]::Zero, [IntPtr]::Zero)
-        $firstVisible = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00CE, [IntPtr]::Zero, [IntPtr]::Zero)
-        $visibleLines = Get-LogVisibleLines; if ($totalLines -le $visibleLines) { return }
-        $maxThumbTop = [Math]::Max(1, ($customScrollBg.Height - 4) - $customScrollThumb.Height)
-        $clampedTop = [Math]::Max(2, [Math]::Min(2 + $maxThumbTop, $desiredTop)); $customScrollThumb.Top = $clampedTop
-        $targetLine = [int][Math]::Round((($clampedTop - 2) / $maxThumbTop) * ($totalLines - $visibleLines))
-        $delta = $targetLine - $firstVisible
-        if ($delta -ne 0) { [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$delta) }
-    }
     $logBox.Add_MouseWheel({ param($s, $e) $dl = if ($e.Delta -gt 0) { -3 } else { 3 }; [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$dl); Update-CustomScroll })
     $logBox.Add_KeyUp({ Update-CustomScroll }); $logBox.Add_TextChanged({ Update-CustomScroll })
     $customScrollThumb.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $global:scrollDragging = $true; $global:scrollDragOffsetY = $e.Y } })
@@ -2447,86 +2990,28 @@ if ($ModoExecucao -eq 'GUI') {
     $customScrollBg.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { Set-LogScrollByThumbTop ($e.Y - [int]($customScrollThumb.Height / 2)) } })
 
     $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 800
-    function Ler-Novas($t) {
-        if (-not (Test-Path $t.Out)) { return }
-        $linhas = @(Get-Content $t.Out -ErrorAction SilentlyContinue)
-        for ($k = $t.Lido; $k -lt $linhas.Count; $k++) {
-            $l = "$($linhas[$k])".Trim()
-            if ($l -match '^##AGORA \[(\d+)/(\d+)\] (.+)$') {
-                Log ("  > Instalando agora: " + $matches[3] + " (" + $matches[1] + "/" + $matches[2] + ")")
-                $lblStatus.Text = "Instalando agora: " + $matches[3] + " (" + $matches[1] + "/" + $matches[2] + ")"
-                $atual = [double]$matches[1]; $totalEtapas = [double]$matches[2]
-                if ($totalEtapas -gt 1) {
-                    $global:progressMax = $totalEtapas
-                    $baseVal = [Math]::Max(0.2, $atual - 0.85)
-                    if ($baseVal -gt $global:progressVal) { $global:progressVal = $baseVal }
-                    $global:progressTarget = [Math]::Min($totalEtapas - 0.08, $atual - 0.05)
-                    Update-CustomProgress $global:progressVal
-                }
-            }
-            elseif ($l -match '^##OK (.+)$')   { $t.Ok++;   Log ("  [OK]   " + $matches[1] + " instalado") }
-            elseif ($l -match '^##JA (.+)$')   { $t.Ja++;   Log ("  [JA]   " + $matches[1] + " ja estava instalado") }
-            elseif ($l -match '^##ERRO (.+)$') { $t.Erro++; Log ("  [ERRO] " + $matches[1]) }
-            elseif ($l -match '^##INFO (.+)$') { Log ("         " + $matches[1]) }
-        }
-        $t.Lido = $linhas.Count
-    }
-    $timer.Add_Tick({
-        $appElapsed = Format-ElapsedDuration ((Get-Date) - $global:appStartTime)
-        if ($global:tasks.Count -gt 0) {
-            $curElapsed = Format-ElapsedDuration ((Get-Date) - $global:tasks[0].Inicio)
-            $lblRuntimeGuiFooter.Text = "Tempo: Tarefa $curElapsed | Total $appElapsed"
-        } elseif ($global:lastTaskDuration) {
-            $lblRuntimeGuiFooter.Text = "Tempo: Tarefa $($global:lastTaskDuration) | Total $appElapsed"
-        } else {
-            $lblRuntimeGuiFooter.Text = "Tempo: Tarefa 00m 00s | Total $appElapsed"
-        }
-
-        foreach ($t in @($global:tasks)) {
-            Ler-Novas $t
-            if ($t.Proc.HasExited) {
-                Start-Sleep -Milliseconds 200; Ler-Novas $t
-                $durStr = Format-ElapsedDuration ((Get-Date) - $t.Inicio)
-                $global:lastTaskDuration = $durStr
-                Log ("=== Fim: " + $t.Nome + " (" + $durStr + ") | instalados: " + $t.Ok + " | ja tinha: " + $t.Ja + " | erros: " + $t.Erro + " ===")
-                Remove-Item -LiteralPath $t.Worker -Force -ErrorAction SilentlyContinue
-                $global:tasks.Remove($t)
-                if ($global:tasks.Count -gt 0) { $lblStatus.Text = "Em andamento: " + $global:tasks[0].Nome + " (" + $global:tasks.Count + " na fila)" }
-                else {
-                    $progressPulse.Visible = $false; $global:progressTarget = $global:progressMax; Update-CustomProgress $global:progressMax
-                    if ($t.Erro -gt 0) { $lblStatus.Text = "Concluido com erros ($durStr) - veja o log"; $lblStatus.ForeColor = [System.Drawing.Color]::FromArgb(255, 90, 90); $progressBarFill.BackColor = [System.Drawing.Color]::FromArgb(220, 65, 75) }
-                    else { $lblStatus.Text = "Concluido com sucesso em $durStr!"; $lblStatus.ForeColor = [System.Drawing.Color]::FromArgb(0, 255, 160); $progressBarFill.BackColor = [System.Drawing.Color]::FromArgb(0, 210, 130) }
-                    if ($chkReiniciar.Checked) {
-                        Log "Reiniciar ao concluir marcado: o computador vai reiniciar em 60 segundos..."
-                        shutdown.exe /r /t 60 /c "Assistente de Formatacao: tarefas concluidas. Reiniciando em 60 segundos." | Out-Null
-                        $resp = [System.Windows.Forms.MessageBox]::Show("Todas as tarefas terminaram.`n`nO computador vai reiniciar em 60 segundos.`n`nOK = Reiniciar agora`nCancelar = NAO reiniciar", "Reiniciar o computador", [System.Windows.Forms.MessageBoxButtons]::OKCancel, [System.Windows.Forms.MessageBoxIcon]::Warning)
-                        if ($resp -eq [System.Windows.Forms.DialogResult]::Cancel) { shutdown.exe /a | Out-Null; Log "Reinicio cancelado pelo usuario." }
-                        else { shutdown.exe /a | Out-Null; shutdown.exe /r /t 0 | Out-Null; $form.Close() }
-                    }
-                    if ($chkDesligar.Checked) {
-                        Log "Desligar ao concluir marcado: o computador vai desligar em 60 segundos..."
-                        shutdown.exe /s /t 60 /c "Assistente de Formatacao: tarefas concluidas. Desligando em 60 segundos." | Out-Null
-                        $resp = [System.Windows.Forms.MessageBox]::Show("Todas as tarefas terminaram.`n`nO computador vai desligar em 60 segundos.`n`nOK = Desligar agora`nCancelar = NAO desligar", "Desligar o computador", [System.Windows.Forms.MessageBoxButtons]::OKCancel, [System.Windows.Forms.MessageBoxIcon]::Warning)
-                        if ($resp -eq [System.Windows.Forms.DialogResult]::Cancel) { shutdown.exe /a | Out-Null; Log "Desligamento cancelado pelo usuario." }
-                        else { shutdown.exe /a | Out-Null; shutdown.exe /s /t 0 | Out-Null; $form.Close() }
-                    }
-                    if ($chkSair.Checked) { Log "Sair ao concluir marcado: fechando a ferramenta..."; $form.Close() }
-                }
-            }
-        }
-    })
+    $timer.Add_Tick({ Invoke-TickTarefas })
     $timer.Start()
 
     $sair = New-Object System.Windows.Forms.Button; $sair.Text = "Encerrar Ferramenta"; $sair.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold); $sair.Size = New-Object System.Drawing.Size(170, 38); $sair.Location = New-Object System.Drawing.Point(24, 634); $sair.FlatStyle = "Flat"; $sair.FlatAppearance.BorderSize = 0; $sair.BackColor = [System.Drawing.Color]::FromArgb(180, 50, 60); $sair.ForeColor = [System.Drawing.Color]::White; $sair.Cursor = "Hand"; $sair.Add_Click({ $form.Close() }); $form.Controls.Add($sair)
     $chkSair = New-Object System.Windows.Forms.CheckBox; $chkSair.Text = "Sair ao concluir"; $chkSair.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkSair.AutoSize = $true; $chkSair.Location = New-Object System.Drawing.Point(210, 655); $chkSair.ForeColor = [System.Drawing.Color]::FromArgb(225, 232, 242); $chkSair.Cursor = "Hand"; $chkSair.Add_CheckedChanged({ if ($chkSair.Checked) { $chkReiniciar.Checked = $false; $chkDesligar.Checked = $false } }); $form.Controls.Add($chkSair)
     $chkReiniciar = New-Object System.Windows.Forms.CheckBox; $chkReiniciar.Text = "Reiniciar ao concluir"; $chkReiniciar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkReiniciar.AutoSize = $true; $chkReiniciar.Location = New-Object System.Drawing.Point(210, 633); $chkReiniciar.ForeColor = [System.Drawing.Color]::FromArgb(255, 190, 90); $chkReiniciar.Cursor = "Hand"; $chkReiniciar.Add_CheckedChanged({ if ($chkReiniciar.Checked) { $chkSair.Checked = $false; $chkDesligar.Checked = $false } }); $form.Controls.Add($chkReiniciar)
     $chkDesligar = New-Object System.Windows.Forms.CheckBox; $chkDesligar.Text = "Desligar ao concluir"; $chkDesligar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkDesligar.AutoSize = $true; $chkDesligar.Location = New-Object System.Drawing.Point(370, 633); $chkDesligar.ForeColor = [System.Drawing.Color]::FromArgb(255, 110, 110); $chkDesligar.Cursor = "Hand"; $chkDesligar.Add_CheckedChanged({ if ($chkDesligar.Checked) { $chkSair.Checked = $false; $chkReiniciar.Checked = $false } }); $form.Controls.Add($chkDesligar)
+    $chkRelatorio = New-Object System.Windows.Forms.CheckBox; $chkRelatorio.Text = "Gerar relatório"; $chkRelatorio.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkRelatorio.AutoSize = $true; $chkRelatorio.Location = New-Object System.Drawing.Point(322, 655); $chkRelatorio.ForeColor = [System.Drawing.Color]::FromArgb(120, 195, 255); $chkRelatorio.Cursor = "Hand"; $form.Controls.Add($chkRelatorio)
+    $chkTeste = New-Object System.Windows.Forms.CheckBox; $chkTeste.Text = "Modo teste"; $chkTeste.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkTeste.AutoSize = $true; $chkTeste.Location = New-Object System.Drawing.Point(427, 655); $chkTeste.ForeColor = [System.Drawing.Color]::FromArgb(255, 205, 65); $chkTeste.Cursor = "Hand"; $form.Controls.Add($chkTeste)
     $watermark = New-Object System.Windows.Forms.Label; $watermark.Text = "Desenvolvido por: Elson (Criatividade E Tudo)"; $watermark.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $watermark.ForeColor = [System.Drawing.Color]::FromArgb(185, 198, 215); $watermark.AutoSize = $true; $watermark.Location = New-Object System.Drawing.Point(495, 645); $form.Controls.Add($watermark)
     $lblRuntimeGuiFooter = New-Object System.Windows.Forms.Label; $lblRuntimeGuiFooter.Text = "Tempo: Tarefa 00m 00s | Total 00m 00s"; $lblRuntimeGuiFooter.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $lblRuntimeGuiFooter.ForeColor = [System.Drawing.Color]::FromArgb(0, 220, 255); $lblRuntimeGuiFooter.AutoSize = $true; $lblRuntimeGuiFooter.Location = New-Object System.Drawing.Point(775, 645); $form.Controls.Add($lblRuntimeGuiFooter)
     $versaoLabel = New-Object System.Windows.Forms.Label; $versaoLabel.Text = $VersaoAtual; $versaoLabel.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $versaoLabel.ForeColor = [System.Drawing.Color]::FromArgb(0, 200, 255); $versaoLabel.AutoSize = $true; $versaoLabel.Location = New-Object System.Drawing.Point(1055, 645); $form.Controls.Add($versaoLabel)
 
+    $UI = @{ ProgressWidth = 1072; LogLineMin = 14; ThumbMin = 26
+        BarStart = [System.Drawing.Color]::FromArgb(0, 150, 240); StatusBatch = [System.Drawing.Color]::FromArgb(0, 255, 180); StatusSingle = [System.Drawing.Color]::FromArgb(0, 230, 255)
+        StatusOk = [System.Drawing.Color]::FromArgb(0, 255, 160); StatusErr = [System.Drawing.Color]::FromArgb(255, 90, 90)
+        BarOk = [System.Drawing.Color]::FromArgb(0, 210, 130); BarErr = [System.Drawing.Color]::FromArgb(220, 65, 75) }
+    $lblRuntime = $lblRuntimeGuiFooter
     $form.Show(); Update-CustomScroll
+    Invoke-ChecagemInicial
     [System.Windows.Forms.Application]::Run($form)
+    Invoke-AoEncerrar
     $netTimer.Stop(); $netTimer.Dispose(); $animTimer.Stop(); $animTimer.Dispose(); $timer.Stop(); $timer.Dispose(); $form.Dispose()
 
 } elseif ($ModoExecucao -eq 'GTA6') {
@@ -8062,69 +8547,6 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     $global:appStartTime = Get-Date
     $global:lastTaskDuration = ""
 
-    function Format-ElapsedDuration([TimeSpan]$ts) {
-        if ($ts.TotalHours -ge 1) {
-            return "{0:00}h {1:00}m {2:00}s" -f [int][Math]::Floor($ts.TotalHours), $ts.Minutes, $ts.Seconds
-        }
-        return "{0:00}m {1:00}s" -f $ts.Minutes, $ts.Seconds
-    }
-
-    function Log($msg) { 
-        $logBox.AppendText((Get-Date -Format 'HH:mm:ss') + "  " + $msg + "`r`n") 
-        $logBox.SelectionStart = $logBox.Text.Length
-        $logBox.ScrollToCaret()
-        Update-CustomScroll
-    }
-
-    function Start-Task($titulo, $script, $total = 1) {
-        $taskId = [guid]::NewGuid().ToString('N')
-        $out = Join-Path $env:TEMP ("inst_" + $taskId + ".txt")
-        $worker = Join-Path $env:TEMP ("inst_" + $taskId + ".ps1")
-        $escapedOut = $out.Replace("'", "''")
-        $script = "& { " + $appInstallHelpers + "`r`n" + $script + " } *> '$escapedOut'; exit `$LASTEXITCODE"
-        [IO.File]::WriteAllText($worker, $script, (New-Object System.Text.UTF8Encoding($true)))
-        try {
-            $p = Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$worker`"" -WindowStyle Hidden -PassThru -ErrorAction Stop
-        } catch {
-            Remove-Item -LiteralPath $worker -Force -ErrorAction SilentlyContinue
-            throw
-        }
-        [void]$global:tasks.Add(@{ Nome = $titulo; Proc = $p; Out = $out; Worker = $worker; Lido = 0; Ok = 0; Ja = 0; Erro = 0; Inicio = (Get-Date) })
-
-        $global:totalEtapas = $total
-        $global:etapaAtual = 0
-        $progressBarFill.BackColor = $cNeonPink
-        $progressPulse.Visible = $true
-
-        if ($total -gt 1) {
-            $global:isBatchTask = $true
-            $global:progressMax = $total
-            $global:progressVal = 0.2
-            $global:progressTarget = 0.8
-            Update-CustomProgress 0.2
-            $lblStatus.Text = "Instalando lote: $titulo (0/$total)..."
-            $lblStatus.ForeColor = $cNeonCyan
-        } else {
-            $global:isBatchTask = $false
-            $global:progressMax = 100
-            $global:progressVal = 15
-            $global:progressTarget = 92
-            Update-CustomProgress 15
-            $qtdFila = $global:tasks.Count
-            $lblStatus.Text = if ($qtdFila -gt 1) { "Instalando: $titulo (Fila: $qtdFila)..." } else { "Instalando: $titulo..." }
-            $lblStatus.ForeColor = $cNeonCyan
-        }
-        Log "=== Iniciando: $titulo ==="
-    }
-
-    function Passo($n, $tot, $nome, $cmd) {
-        "Write-Host '##AGORA [$n/$tot] $nome'; `$global:LASTEXITCODE = 0; `$global:ErrCode = 0; `$global:ErrDet = ''; $cmd; `$c = `$global:LASTEXITCODE; " +
-        "if (`$c -eq 0) { Write-Host '##OK $nome' } elseif (`$c -eq -1978335189) { Write-Host '##JA $nome' } " +
-        "else { Write-Host (Format-ErroLinha '$nome' `$c); `$global:falhou = 1 }"
-    }
-
-    function Lote($passos) { "`$global:falhou = 0; " + ($passos -join "; ") + "; `$global:LASTEXITCODE = [int]`$global:falhou" }
-
     $form = New-Object System.Windows.Forms.Form
     $form.Icon = [System.Drawing.SystemIcons]::Application
     $form.Text = "Assistente de Formatação Pro - GTA VI ($VersaoAtual)"
@@ -8573,11 +8995,14 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     $posterBox.Controls.Add($lblPosterTxt)
 
     $pSis = $tabPages["Sistema"]
-    Add-GtaActionCard -Parent $pSis -X 18 -Y 24 -W 518 -H 172 -Titulo "Atualizar Windows" -Sub "Varre, baixa e instala atualizações do Windows Update." -IconeTipo "TabSistema" -AccentColor $cNeonCyan -Acao {
+    Add-GtaActionCard -Parent $pSis -X 18 -Y 24 -W 340 -H 172 -Titulo "Atualizar Windows" -Sub "Varre, baixa e instala atualizações do Windows Update." -IconeTipo "TabSistema" -AccentColor $cNeonCyan -Acao {
         Start-Task "Atualizar Windows" (Lote @(Passo 1 1 "Windows Update" "Invoke-WindowsUpdate"))
     }
-    Add-GtaActionCard -Parent $pSis -X 556 -Y 24 -W 518 -H 172 -Titulo "Atualizar Drivers" -Sub "Busca e instala drivers oficiais via Windows Update." -IconeTipo "CardAfterburner" -AccentColor $cNeonPink -Acao {
+    Add-GtaActionCard -Parent $pSis -X 374 -Y 24 -W 340 -H 172 -Titulo "Atualizar Drivers" -Sub "Busca e instala drivers oficiais via Windows Update." -IconeTipo "CardAfterburner" -AccentColor $cNeonPink -Acao {
         Start-Task "Atualizar Drivers" (Lote @(Passo 1 1 "Drivers Update" "Invoke-DriverUpdate"))
+    }
+    Add-GtaActionCard -Parent $pSis -X 730 -Y 24 -W 344 -H 172 -Titulo "Backup de Drivers" -Sub "Exporta os drivers instalados para guardar antes de formatar." -IconeTipo "TabSistema" -AccentColor $cNeonCyan -Acao {
+        Start-Task "Backup de Drivers" (Lote @(Passo 1 1 "Backup de Drivers" "Backup-Drivers"))
     }
 
     Select-GtaTab "Essenciais"
@@ -8590,11 +9015,6 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     $progressPulse = New-Object System.Windows.Forms.Panel; $progressPulse.Location = New-Object System.Drawing.Point(-150, 0); $progressPulse.Size = New-Object System.Drawing.Size(150, 8); $progressPulse.BackColor = $cNeonCyan; $progressPulse.Visible = $false; $progressBarBg.Controls.Add($progressPulse); $progressPulse.BringToFront()
 
     $global:progressMax = 100.0; $global:progressVal = 0.0; $global:progressTarget = 0.0; $global:pulsePos = -150
-    function Update-CustomProgress($val) {
-        $global:progressVal = [Math]::Max(0.0, [Math]::Min([double]$val, [double]$global:progressMax))
-        if ($global:progressMax -gt 0) { $progressBarFill.Width = [int](($global:progressVal / $global:progressMax) * 1092) }
-    }
-
     $animTimer = New-Object System.Windows.Forms.Timer; $animTimer.Interval = 35
     $animTimer.Add_Tick({
         if ($global:tasks.Count -gt 0) {
@@ -8617,28 +9037,6 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     $customScrollThumb = New-Object System.Windows.Forms.Panel; $customScrollThumb.Location = New-Object System.Drawing.Point(3, 2); $customScrollThumb.Size = New-Object System.Drawing.Size(12, 184); $customScrollThumb.BackColor = $cNeonCyan; $customScrollThumb.Cursor = "Hand"; $customScrollBg.Controls.Add($customScrollThumb)
 
     $global:scrollDragging = $false; $global:scrollDragOffsetY = 0
-    function Get-LogVisibleLines { return [Math]::Max(1, [int][Math]::Floor($logBox.ClientSize.Height / [Math]::Max(14, $logBox.Font.Height))) }
-    function Update-CustomScroll {
-        if (-not $logBox.IsHandleCreated) { return }
-        $totalLines = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00BA, [IntPtr]::Zero, [IntPtr]::Zero)
-        $firstVisible = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00CE, [IntPtr]::Zero, [IntPtr]::Zero)
-        $visibleLines = Get-LogVisibleLines; $trackHeight = $customScrollBg.Height - 4
-        if ($totalLines -le $visibleLines) { $customScrollThumb.Height = $trackHeight; $customScrollThumb.Top = 2; return }
-        $thumbHeight = [Math]::Max(26, [int](($visibleLines / $totalLines) * $trackHeight)); $customScrollThumb.Height = $thumbHeight
-        $ratio = [Math]::Max(0.0, [Math]::Min(1.0, $firstVisible / [Math]::Max(1, $totalLines - $visibleLines)))
-        $customScrollThumb.Top = 2 + [int]($ratio * ($trackHeight - $thumbHeight))
-    }
-    function Set-LogScrollByThumbTop([int]$desiredTop) {
-        if (-not $logBox.IsHandleCreated) { return }
-        $totalLines = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00BA, [IntPtr]::Zero, [IntPtr]::Zero)
-        $firstVisible = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00CE, [IntPtr]::Zero, [IntPtr]::Zero)
-        $visibleLines = Get-LogVisibleLines; if ($totalLines -le $visibleLines) { return }
-        $maxThumbTop = [Math]::Max(1, ($customScrollBg.Height - 4) - $customScrollThumb.Height)
-        $clampedTop = [Math]::Max(2, [Math]::Min(2 + $maxThumbTop, $desiredTop)); $customScrollThumb.Top = $clampedTop
-        $targetLine = [int][Math]::Round((($clampedTop - 2) / $maxThumbTop) * ($totalLines - $visibleLines))
-        $delta = $targetLine - $firstVisible
-        if ($delta -ne 0) { [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$delta) }
-    }
     $logBox.Add_MouseWheel({ param($s, $e) $dl = if ($e.Delta -gt 0) { -3 } else { 3 }; [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$dl); Update-CustomScroll })
     $logBox.Add_KeyUp({ Update-CustomScroll }); $logBox.Add_TextChanged({ Update-CustomScroll })
     $customScrollThumb.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $global:scrollDragging = $true; $global:scrollDragOffsetY = $e.Y } })
@@ -8647,85 +9045,28 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     $customScrollBg.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { Set-LogScrollByThumbTop ($e.Y - [int]($customScrollThumb.Height / 2)) } })
 
     $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 800
-    function Ler-Novas($t) {
-        if (-not (Test-Path $t.Out)) { return }
-        $linhas = @(Get-Content $t.Out -ErrorAction SilentlyContinue)
-        for ($k = $t.Lido; $k -lt $linhas.Count; $k++) {
-            $l = "$($linhas[$k])".Trim()
-            if ($l -match '^##AGORA \[(\d+)/(\d+)\] (.+)$') {
-                Log ("  > Instalando agora: " + $matches[3] + " (" + $matches[1] + "/" + $matches[2] + ")")
-                $lblStatus.Text = "Instalando agora: " + $matches[3] + " (" + $matches[1] + "/" + $matches[2] + ")"
-                $atual = [double]$matches[1]; $totalEtapas = [double]$matches[2]
-                if ($totalEtapas -gt 1) {
-                    $global:progressMax = $totalEtapas
-                    $baseVal = [Math]::Max(0.2, $atual - 0.85)
-                    if ($baseVal -gt $global:progressVal) { $global:progressVal = $baseVal }
-                    $global:progressTarget = [Math]::Min($totalEtapas - 0.08, $atual - 0.05)
-                    Update-CustomProgress $global:progressVal
-                }
-            }
-            elseif ($l -match '^##OK (.+)$')   { $t.Ok++;   Log ("  [OK]   " + $matches[1] + " instalado") }
-            elseif ($l -match '^##JA (.+)$')   { $t.Ja++;   Log ("  [JA]   " + $matches[1] + " ja estava instalado") }
-            elseif ($l -match '^##ERRO (.+)$') { $t.Erro++; Log ("  [ERRO] " + $matches[1]) }
-            elseif ($l -match '^##INFO (.+)$') { Log ("         " + $matches[1]) }
-        }
-        $t.Lido = $linhas.Count
-    }
-    $timer.Add_Tick({
-        $appElapsed = Format-ElapsedDuration ((Get-Date) - $global:appStartTime)
-        if ($global:tasks.Count -gt 0) {
-            $curElapsed = Format-ElapsedDuration ((Get-Date) - $global:tasks[0].Inicio)
-            $lblRuntimeGtaFooter.Text = "Tempo: Tarefa $curElapsed | Total $appElapsed"
-        } elseif ($global:lastTaskDuration) {
-            $lblRuntimeGtaFooter.Text = "Tempo: Tarefa $($global:lastTaskDuration) | Total $appElapsed"
-        } else {
-            $lblRuntimeGtaFooter.Text = "Tempo: Tarefa 00m 00s | Total $appElapsed"
-        }
-
-        foreach ($t in @($global:tasks)) {
-            Ler-Novas $t
-            if ($t.Proc.HasExited) {
-                Start-Sleep -Milliseconds 200; Ler-Novas $t
-                $durStr = Format-ElapsedDuration ((Get-Date) - $t.Inicio)
-                $global:lastTaskDuration = $durStr
-                Log ("=== Fim: " + $t.Nome + " (" + $durStr + ") | instalados: " + $t.Ok + " | ja tinha: " + $t.Ja + " | erros: " + $t.Erro + " ===")
-                Remove-Item -LiteralPath $t.Worker -Force -ErrorAction SilentlyContinue
-                $global:tasks.Remove($t)
-                if ($global:tasks.Count -gt 0) { $lblStatus.Text = "Em andamento: " + $global:tasks[0].Nome + " (" + $global:tasks.Count + " na fila)" }
-                else {
-                    $progressPulse.Visible = $false; $global:progressTarget = $global:progressMax; Update-CustomProgress $global:progressMax
-                    if ($t.Erro -gt 0) { $lblStatus.Text = "Concluido com erros ($durStr) - veja o log"; $lblStatus.ForeColor = $cNeonPink; $progressBarFill.BackColor = $cNeonPink }
-                    else { $lblStatus.Text = "Concluido com sucesso em $durStr!"; $lblStatus.ForeColor = $cNeonCyan; $progressBarFill.BackColor = $cNeonCyan }
-                    if ($chkReiniciar.Checked) {
-                        shutdown.exe /r /t 60 /c "Assistente de Formatacao: tarefas concluidas. Reiniciando em 60 segundos." | Out-Null
-                        $resp = [System.Windows.Forms.MessageBox]::Show("Todas as tarefas terminaram.`n`nO computador vai reiniciar em 60 segundos.`n`nOK = Reiniciar agora`nCancelar = NAO reiniciar", "Reiniciar o computador", [System.Windows.Forms.MessageBoxButtons]::OKCancel, [System.Windows.Forms.MessageBoxIcon]::Warning)
-                        if ($resp -eq [System.Windows.Forms.DialogResult]::Cancel) { shutdown.exe /a | Out-Null; Log "Reinicio cancelado pelo usuario." }
-                        else { shutdown.exe /a | Out-Null; shutdown.exe /r /t 0 | Out-Null; $form.Close() }
-                    }
-                    if ($chkDesligar.Checked) {
-                        shutdown.exe /s /t 60 /c "Assistente de Formatacao: tarefas concluidas. Desligando em 60 segundos." | Out-Null
-                        $resp = [System.Windows.Forms.MessageBox]::Show("Todas as tarefas terminaram.`n`nO computador vai desligar em 60 segundos.`n`nOK = Desligar agora`nCancelar = NAO desligar", "Desligar o computador", [System.Windows.Forms.MessageBoxButtons]::OKCancel, [System.Windows.Forms.MessageBoxIcon]::Warning)
-                        if ($resp -eq [System.Windows.Forms.DialogResult]::Cancel) { shutdown.exe /a | Out-Null; Log "Desligamento cancelado pelo usuario." }
-                        else { shutdown.exe /a | Out-Null; shutdown.exe /s /t 0 | Out-Null; $form.Close() }
-                    }
-                    if ($chkSair.Checked) { Log "Sair ao concluir marcado: fechando a ferramenta..."; $form.Close() }
-                }
-            }
-        }
-    })
+    $timer.Add_Tick({ Invoke-TickTarefas })
     $timer.Start()
 
     $sair = New-Object System.Windows.Forms.Button; $sair.Text = "Encerrar Ferramenta"; $sair.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold); $sair.Size = New-Object System.Drawing.Size(170, 38); $sair.Location = New-Object System.Drawing.Point(24, 644); $sair.FlatStyle = "Flat"; $sair.FlatAppearance.BorderSize = 0; $sair.BackColor = $cNeonPink; $sair.ForeColor = $cTextLight; $sair.Cursor = "Hand"; $sair.Add_Click({ $form.Close() }); $form.Controls.Add($sair)
     $chkSair = New-Object System.Windows.Forms.CheckBox; $chkSair.Text = "Sair ao concluir"; $chkSair.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkSair.AutoSize = $true; $chkSair.Location = New-Object System.Drawing.Point(210, 665); $chkSair.ForeColor = $cTextMuted; $chkSair.Cursor = "Hand"; $chkSair.Add_CheckedChanged({ if ($chkSair.Checked) { $chkReiniciar.Checked = $false; $chkDesligar.Checked = $false } }); $form.Controls.Add($chkSair)
     $chkReiniciar = New-Object System.Windows.Forms.CheckBox; $chkReiniciar.Text = "Reiniciar ao concluir"; $chkReiniciar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkReiniciar.AutoSize = $true; $chkReiniciar.Location = New-Object System.Drawing.Point(210, 643); $chkReiniciar.ForeColor = $cSunsetOrg; $chkReiniciar.Cursor = "Hand"; $chkReiniciar.Add_CheckedChanged({ if ($chkReiniciar.Checked) { $chkSair.Checked = $false; $chkDesligar.Checked = $false } }); $form.Controls.Add($chkReiniciar)
     $chkDesligar = New-Object System.Windows.Forms.CheckBox; $chkDesligar.Text = "Desligar ao concluir"; $chkDesligar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkDesligar.AutoSize = $true; $chkDesligar.Location = New-Object System.Drawing.Point(370, 643); $chkDesligar.ForeColor = $cNeonPink; $chkDesligar.Cursor = "Hand"; $chkDesligar.Add_CheckedChanged({ if ($chkDesligar.Checked) { $chkSair.Checked = $false; $chkReiniciar.Checked = $false } }); $form.Controls.Add($chkDesligar)
+    $chkRelatorio = New-Object System.Windows.Forms.CheckBox; $chkRelatorio.Text = "Gerar relatório"; $chkRelatorio.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkRelatorio.AutoSize = $true; $chkRelatorio.Location = New-Object System.Drawing.Point(322, 665); $chkRelatorio.ForeColor = $cNeonCyan; $chkRelatorio.Cursor = "Hand"; $form.Controls.Add($chkRelatorio)
+    $chkTeste = New-Object System.Windows.Forms.CheckBox; $chkTeste.Text = "Modo teste"; $chkTeste.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkTeste.AutoSize = $true; $chkTeste.Location = New-Object System.Drawing.Point(427, 665); $chkTeste.ForeColor = $cNeonCyan; $chkTeste.Cursor = "Hand"; $form.Controls.Add($chkTeste)
     $watermark = New-Object System.Windows.Forms.Label; $watermark.Text = "Desenvolvido por: Elson (Criatividade E Tudo)"; $watermark.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $watermark.ForeColor = $cTextMuted; $watermark.AutoSize = $true; $watermark.Location = New-Object System.Drawing.Point(510, 655); $form.Controls.Add($watermark)
     $lblRuntimeGtaFooter = New-Object System.Windows.Forms.Label; $lblRuntimeGtaFooter.Text = "Tempo: Tarefa 00m 00s | Total 00m 00s"; $lblRuntimeGtaFooter.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $lblRuntimeGtaFooter.ForeColor = $cSunsetOrg; $lblRuntimeGtaFooter.AutoSize = $true; $lblRuntimeGtaFooter.Location = New-Object System.Drawing.Point(785, 655); $form.Controls.Add($lblRuntimeGtaFooter)
     $versaoLabel = New-Object System.Windows.Forms.Label; $versaoLabel.Text = "$VersaoAtual • GTA 6"; $versaoLabel.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $versaoLabel.ForeColor = $cNeonCyan; $versaoLabel.AutoSize = $true; $versaoLabel.Location = New-Object System.Drawing.Point(1045, 655); $form.Controls.Add($versaoLabel)
 
+    $UI = @{ ProgressWidth = 1092; LogLineMin = 14; ThumbMin = 26
+        BarStart = $cNeonPink; StatusBatch = $cNeonCyan; StatusSingle = $cNeonCyan
+        StatusOk = $cNeonCyan; StatusErr = $cNeonPink; BarOk = $cNeonCyan; BarErr = $cNeonPink }
+    $lblRuntime = $lblRuntimeGtaFooter
     $form.Show(); Update-CustomScroll
+    Invoke-ChecagemInicial
     Log "[GTA 6] Papel de parede oficial (Lucia & Jason - 1920x1080) aplicado na Area de Trabalho!"
     [System.Windows.Forms.Application]::Run($form)
+    Invoke-AoEncerrar
     $netTimer.Stop(); $netTimer.Dispose(); $animTimer.Stop(); $animTimer.Dispose(); $timer.Stop(); $timer.Dispose(); $form.Dispose()
 
 } elseif ($ModoExecucao -eq 'COMPACT') {
@@ -8766,71 +9107,6 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     $cGreen      = [System.Drawing.Color]::FromArgb(50, 140, 90)
     $cGreenHover = [System.Drawing.Color]::FromArgb(70, 160, 110)
     $cRed        = [System.Drawing.Color]::FromArgb(180, 50, 60)
-
-    function Format-ElapsedDuration([TimeSpan]$ts) {
-        if ($ts.TotalHours -ge 1) {
-            return "{0:00}h {1:00}m {2:00}s" -f [int][Math]::Floor($ts.TotalHours), $ts.Minutes, $ts.Seconds
-        }
-        return "{0:00}m {1:00}s" -f $ts.Minutes, $ts.Seconds
-    }
-
-    function Log($msg) {
-        try {
-            $logBox.AppendText((Get-Date -Format 'HH:mm:ss') + "  " + $msg + "`r`n")
-            $logBox.SelectionStart = $logBox.Text.Length
-            $logBox.ScrollToCaret()
-            Update-CustomScroll
-        } catch {}
-    }
-
-    function Update-CustomProgress($val) {
-        $global:progressVal = [Math]::Max(0.0, [Math]::Min([double]$val, [double]$global:progressMax))
-        if ($global:progressMax -gt 0) {
-            $progressBarFill.Width = [int](($global:progressVal / $global:progressMax) * 616)
-        }
-    }
-
-    function Start-Task($titulo, $script, $total = 1) {
-        $taskId = [guid]::NewGuid().ToString('N')
-        $out = Join-Path $env:TEMP ("inst_" + $taskId + ".txt")
-        $worker = Join-Path $env:TEMP ("inst_" + $taskId + ".ps1")
-        $escapedOut = $out.Replace("'", "''")
-        $script = "& { " + $appInstallHelpers + "`r`n" + $script + " } *> '$escapedOut'; exit `$LASTEXITCODE"
-        [IO.File]::WriteAllText($worker, $script, (New-Object System.Text.UTF8Encoding($true)))
-        try {
-            $p = Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$worker`"" -WindowStyle Hidden -PassThru -ErrorAction Stop
-        } catch {
-            Remove-Item -LiteralPath $worker -Force -ErrorAction SilentlyContinue
-            throw
-        }
-        [void]$global:tasks.Add(@{ Nome = $titulo; Proc = $p; Out = $out; Worker = $worker; Lido = 0; Ok = 0; Ja = 0; Erro = 0; Inicio = (Get-Date) })
-
-        $progressBarFill.BackColor = [System.Drawing.Color]::FromArgb(0, 150, 240)
-        if ($total -gt 1) {
-            $global:progressMax = $total
-            $global:progressVal = 0.2
-            $global:progressTarget = 0.8
-            Update-CustomProgress 0.2
-            $lblStatus.Text = "Instalando lote: $titulo (0/$total)..."
-        } else {
-            $global:progressMax = 100
-            $global:progressVal = 15
-            $global:progressTarget = 92
-            Update-CustomProgress 15
-            $qtdFila = $global:tasks.Count
-            $lblStatus.Text = if ($qtdFila -gt 1) { "Instalando: $titulo (Fila: $qtdFila tarefas)..." } else { "Instalando: $titulo..." }
-        }
-        $lblStatus.ForeColor = $cInfo
-        Log "=== Iniciando: $titulo ==="
-    }
-
-    function Passo($n, $tot, $nome, $cmd) {
-        "Write-Host '##AGORA [$n/$tot] $nome'; `$global:LASTEXITCODE = 0; `$global:ErrCode = 0; `$global:ErrDet = ''; $cmd; `$c = `$global:LASTEXITCODE; " +
-        "if (`$c -eq 0) { Write-Host '##OK $nome' } elseif (`$c -eq -1978335189) { Write-Host '##JA $nome' } " +
-        "else { Write-Host (Format-ErroLinha '$nome' `$c); `$global:falhou = 1 }"
-    }
-
-    function Lote($passos) { "`$global:falhou = 0; " + ($passos -join "; ") + "; `$global:LASTEXITCODE = [int]`$global:falhou" }
 
     # ---------------------------------------------------------------
     # Janela principal (sem borda branca nativa, barra escura padrao FULL)
@@ -9012,6 +9288,7 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
         }
         "Atualizar Windows" = { Start-Task "Atualizar Windows" (Lote @(Passo 1 1 "Windows Update" "Invoke-WindowsUpdate")) }
         "Atualizar Drivers" = { Start-Task "Atualizar Drivers" (Lote @(Passo 1 1 "Drivers Update" "Invoke-DriverUpdate")) }
+        "Backup de Drivers" = { Start-Task "Backup de Drivers" (Lote @(Passo 1 1 "Backup de Drivers" "Backup-Drivers")) }
         "Windows AT" = { [void](Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru) }
         "Office AT"  = { [void](Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru) }
         "Desempenho Maximo"    = { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
@@ -9030,7 +9307,8 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
         "Somente Atalhos do Office"   = "Não instala nada: só copia os atalhos do Office para a pasta Office 365 na Área de Trabalho.";
         "Instalar Apenas o Office"    = "Instala o Microsoft Office e copia os atalhos para a Área de Trabalho.";
         "Atualizar Windows"           = "Baixa e instala as atualizações pendentes do Windows Update.";
-        "Atualizar Drivers"           = "Busca e instala drivers disponíveis via Windows Update."
+        "Atualizar Drivers"           = "Busca e instala drivers disponíveis via Windows Update.";
+        "Backup de Drivers"           = "Exporta os drivers instalados para uma pasta (no pendrive do MENU.BAT) antes de formatar."
     }
 
     $allCustomItems = [ordered]@{
@@ -9208,6 +9486,7 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     Add-Btn $flSis "Office AT"         $actions["Office AT"]         "Ativação do Office (Ohook)"
     Add-Btn $flSis "Atualizar Windows" $actions["Atualizar Windows"] $packageTooltips["Atualizar Windows"]
     Add-Btn $flSis "Atualizar Drivers" $actions["Atualizar Drivers"] $packageTooltips["Atualizar Drivers"]
+    Add-Btn $flSis "Backup de Drivers" $actions["Backup de Drivers"] $packageTooltips["Backup de Drivers"]
 
     # ---- Aba 6: Personalizada
     $flPer = New-TabFlow "Personalizada"
@@ -9295,28 +9574,6 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     $customScrollBg.Controls.Add($customScrollThumb)
 
     $global:scrollDragging = $false; $global:scrollDragOffsetY = 0
-    function Get-LogVisibleLines { return [Math]::Max(1, [int][Math]::Floor($logBox.ClientSize.Height / [Math]::Max(13, $logBox.Font.Height))) }
-    function Update-CustomScroll {
-        if (-not $logBox.IsHandleCreated) { return }
-        $totalLines = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00BA, [IntPtr]::Zero, [IntPtr]::Zero)
-        $firstVisible = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00CE, [IntPtr]::Zero, [IntPtr]::Zero)
-        $visibleLines = Get-LogVisibleLines; $trackHeight = $customScrollBg.Height - 4
-        if ($totalLines -le $visibleLines) { $customScrollThumb.Height = $trackHeight; $customScrollThumb.Top = 2; return }
-        $thumbHeight = [Math]::Max(24, [int](($visibleLines / $totalLines) * $trackHeight)); $customScrollThumb.Height = $thumbHeight
-        $ratio = [Math]::Max(0.0, [Math]::Min(1.0, $firstVisible / [Math]::Max(1, $totalLines - $visibleLines)))
-        $customScrollThumb.Top = 2 + [int]($ratio * ($trackHeight - $thumbHeight))
-    }
-    function Set-LogScrollByThumbTop([int]$desiredTop) {
-        if (-not $logBox.IsHandleCreated) { return }
-        $totalLines = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00BA, [IntPtr]::Zero, [IntPtr]::Zero)
-        $firstVisible = [int][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00CE, [IntPtr]::Zero, [IntPtr]::Zero)
-        $visibleLines = Get-LogVisibleLines; if ($totalLines -le $visibleLines) { return }
-        $maxThumbTop = [Math]::Max(1, ($customScrollBg.Height - 4) - $customScrollThumb.Height)
-        $clampedTop = [Math]::Max(2, [Math]::Min(2 + $maxThumbTop, $desiredTop)); $customScrollThumb.Top = $clampedTop
-        $targetLine = [int][Math]::Round((($clampedTop - 2) / $maxThumbTop) * ($totalLines - $visibleLines))
-        $delta = $targetLine - $firstVisible
-        if ($delta -ne 0) { [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$delta) }
-    }
     $logBox.Add_MouseWheel({ param($s, $e) $dl = if ($e.Delta -gt 0) { -3 } else { 3 }; [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$dl); Update-CustomScroll })
     $logBox.Add_KeyUp({ Update-CustomScroll }); $logBox.Add_TextChanged({ Update-CustomScroll })
     $customScrollThumb.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $global:scrollDragging = $true; $global:scrollDragOffsetY = $e.Y } })
@@ -9368,6 +9625,24 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     $chkSair.Location = New-Object System.Drawing.Point(258, 11)
     $footer.Controls.Add($chkSair)
 
+    $chkRelatorio = New-Object System.Windows.Forms.CheckBox
+    $chkRelatorio.Text = "Relatório"
+    $chkRelatorio.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+    $chkRelatorio.ForeColor = $cTextSub
+    $chkRelatorio.AutoSize = $true
+    $chkRelatorio.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $chkRelatorio.Location = New-Object System.Drawing.Point(305, 11)
+    $footer.Controls.Add($chkRelatorio)
+
+    $chkTeste = New-Object System.Windows.Forms.CheckBox
+    $chkTeste.Text = "Teste"
+    $chkTeste.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+    $chkTeste.ForeColor = $cTextSub
+    $chkTeste.AutoSize = $true
+    $chkTeste.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $chkTeste.Location = New-Object System.Drawing.Point(388, 11)
+    $footer.Controls.Add($chkTeste)
+
     $chkReiniciar.Add_CheckedChanged({ if ($chkReiniciar.Checked) { $chkSair.Checked = $false; $chkDesligar.Checked = $false } })
     $chkDesligar.Add_CheckedChanged({ if ($chkDesligar.Checked) { $chkSair.Checked = $false; $chkReiniciar.Checked = $false } })
     $chkSair.Add_CheckedChanged({ if ($chkSair.Checked) { $chkReiniciar.Checked = $false; $chkDesligar.Checked = $false } })
@@ -9396,97 +9671,21 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     # ---------------------------------------------------------------
     # Leitura das tarefas em andamento (um unico timer de 1 segundo)
     # ---------------------------------------------------------------
-    function Ler-Novas($t) {
-        if (-not (Test-Path -LiteralPath $t.Out)) { return }
-        $linhas = @(Get-Content -LiteralPath $t.Out -ErrorAction SilentlyContinue)
-        for ($k = $t.Lido; $k -lt $linhas.Count; $k++) {
-            $l = "$($linhas[$k])".Trim()
-            if ($l -match '^##AGORA \[(\d+)/(\d+)\] (.+)$') {
-                Log ("  > Instalando agora: " + $matches[3] + " (" + $matches[1] + "/" + $matches[2] + ")")
-                $lblStatus.Text = "Instalando agora: " + $matches[3] + " (" + $matches[1] + "/" + $matches[2] + ")"
-                $atual = [double]$matches[1]; $totalEtapas = [double]$matches[2]
-                if ($totalEtapas -gt 1) {
-                    $global:progressMax = $totalEtapas
-                    $baseVal = [Math]::Max(0.2, $atual - 0.85)
-                    if ($baseVal -gt $global:progressVal) { $global:progressVal = $baseVal }
-                    $global:progressTarget = [Math]::Min($totalEtapas - 0.08, $atual - 0.05)
-                    Update-CustomProgress $global:progressVal
-                }
-            }
-            elseif ($l -match '^##OK (.+)$')   { $t.Ok++;   Log ("  [OK]   " + $matches[1] + " instalado") }
-            elseif ($l -match '^##JA (.+)$')   { $t.Ja++;   Log ("  [JA]   " + $matches[1] + " ja estava instalado") }
-            elseif ($l -match '^##ERRO (.+)$') { $t.Erro++; Log ("  [ERRO] " + $matches[1]) }
-            elseif ($l -match '^##INFO (.+)$') { Log ("         " + $matches[1]) }
-        }
-        $t.Lido = $linhas.Count
-    }
-
-    $timer = New-Object System.Windows.Forms.Timer
-    $timer.Interval = 1000
-    $timer.Add_Tick({
-        try {
-            $global:tickN++
-            $appElapsed = Format-ElapsedDuration ((Get-Date) - $global:appStartTime)
-            if ($global:tasks.Count -gt 0) {
-                $curElapsed = Format-ElapsedDuration ((Get-Date) - $global:tasks[0].Inicio)
-                $lblRuntimeGuiFooter.Text = "Tempo: Tarefa $curElapsed | Total $appElapsed"
-            } elseif ($global:lastTaskDuration) {
-                $lblRuntimeGuiFooter.Text = "Tempo: Tarefa $($global:lastTaskDuration) | Total $appElapsed"
-            } else {
-                $lblRuntimeGuiFooter.Text = "Tempo: Tarefa 00m 00s | Total $appElapsed"
-            }
-            if (($global:tickN % 5) -eq 0) { Update-NetworkStatus }
-            if ($global:tasks.Count -eq 0) { return }
-
-            if ($global:progressVal -lt $global:progressTarget) {
-                $step = [Math]::Max(0.002, ($global:progressTarget - $global:progressVal) * 0.06)
-                Update-CustomProgress ([Math]::Min($global:progressTarget, $global:progressVal + $step))
-            }
-
-            foreach ($t in @($global:tasks)) {
-                Ler-Novas $t
-                if ($t.Proc.HasExited) {
-                    Start-Sleep -Milliseconds 150; Ler-Novas $t
-                    $durStr = Format-ElapsedDuration ((Get-Date) - $t.Inicio)
-                    $global:lastTaskDuration = $durStr
-                    Log ("=== Fim: " + $t.Nome + " (" + $durStr + ") | instalados: " + $t.Ok + " | ja tinha: " + $t.Ja + " | erros: " + $t.Erro + " ===")
-                    Remove-Item -LiteralPath $t.Worker -Force -ErrorAction SilentlyContinue
-                    $global:tasks.Remove($t)
-                    if ($global:tasks.Count -gt 0) {
-                        $lblStatus.Text = "Em andamento: " + $global:tasks[0].Nome + " (" + $global:tasks.Count + " na fila)"
-                    } else {
-                        $global:progressTarget = $global:progressMax; Update-CustomProgress $global:progressMax
-                        if ($t.Erro -gt 0) { $lblStatus.Text = "Concluido com erros ($durStr) - veja o log"; $lblStatus.ForeColor = $cErr; $progressBarFill.BackColor = [System.Drawing.Color]::FromArgb(220, 65, 75) }
-                        else { $lblStatus.Text = "Concluido com sucesso em $durStr!"; $lblStatus.ForeColor = $cOk; $progressBarFill.BackColor = [System.Drawing.Color]::FromArgb(0, 210, 130) }
-                        if ($chkReiniciar.Checked) {
-                            Log "Reiniciar ao concluir marcado: o computador vai reiniciar em 60 segundos..."
-                            shutdown.exe /r /t 60 /c "Assistente de Formatacao: tarefas concluidas. Reiniciando em 60 segundos." | Out-Null
-                            $resp = [System.Windows.Forms.MessageBox]::Show("Todas as tarefas terminaram.`n`nO computador vai reiniciar em 60 segundos.`n`nOK = Reiniciar agora`nCancelar = NAO reiniciar", "Reiniciar o computador", [System.Windows.Forms.MessageBoxButtons]::OKCancel, [System.Windows.Forms.MessageBoxIcon]::Warning)
-                            if ($resp -eq [System.Windows.Forms.DialogResult]::Cancel) { shutdown.exe /a | Out-Null; Log "Reinicio cancelado pelo usuario." }
-                            else { shutdown.exe /a | Out-Null; shutdown.exe /r /t 0 | Out-Null; $form.Close() }
-                        }
-                        if ($chkDesligar.Checked) {
-                            Log "Desligar ao concluir marcado: o computador vai desligar em 60 segundos..."
-                            shutdown.exe /s /t 60 /c "Assistente de Formatacao: tarefas concluidas. Desligando em 60 segundos." | Out-Null
-                            $resp = [System.Windows.Forms.MessageBox]::Show("Todas as tarefas terminaram.`n`nO computador vai desligar em 60 segundos.`n`nOK = Desligar agora`nCancelar = NAO desligar", "Desligar o computador", [System.Windows.Forms.MessageBoxButtons]::OKCancel, [System.Windows.Forms.MessageBoxIcon]::Warning)
-                            if ($resp -eq [System.Windows.Forms.DialogResult]::Cancel) { shutdown.exe /a | Out-Null; Log "Desligamento cancelado pelo usuario." }
-                            else { shutdown.exe /a | Out-Null; shutdown.exe /s /t 0 | Out-Null; $form.Close() }
-                        }
-                        if ($chkSair.Checked) { Log "Sair ao concluir marcado: fechando a ferramenta..."; $form.Close() }
-                    }
-                }
-            }
-        } catch {
-            try { Add-Content -Path (Join-Path $env:TEMP 'assistente_erros.log') -Value ("{0:yyyy-MM-dd HH:mm:ss}  tick: {1}" -f (Get-Date), $_.Exception.Message) } catch {}
-        }
-    })
+    $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 1000
+    $timer.Add_Tick({ Invoke-TickTarefas })
 
     $form.Add_FormClosed({ try { $timer.Stop() } catch {} })
     Update-NetworkStatus
+    $UI = @{ ProgressWidth = 616; LogLineMin = 13; ThumbMin = 24
+        BarStart = [System.Drawing.Color]::FromArgb(0, 150, 240); StatusBatch = $cInfo; StatusSingle = $cInfo
+        StatusOk = $cOk; StatusErr = $cErr; BarOk = [System.Drawing.Color]::FromArgb(0, 210, 130); BarErr = [System.Drawing.Color]::FromArgb(220, 65, 75) }
+    $lblRuntime = $lblRuntimeGuiFooter
     $form.Show(); Update-CustomScroll
+    Invoke-ChecagemInicial
     Log "Pronto. Escolha uma aba e clique no que deseja instalar."
     $timer.Start()
     [System.Windows.Forms.Application]::Run($form)
+    Invoke-AoEncerrar
     try { $timer.Dispose(); $form.Dispose() } catch {}
 
 }
