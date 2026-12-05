@@ -285,6 +285,7 @@ $ErroCatalogo = @{
     18 = @{ Nome = 'DISCO_CHEIO';            Desc = 'Espaco em disco insuficiente';                            Causa = 'O disco de destino esta sem espaco.';                                                                            Acao = 'Libere espaco e tente de novo.' }
     19 = @{ Nome = 'ERRO_INESPERADO';        Desc = 'Erro inesperado (sem codigo conhecido)';                  Causa = 'Falha nao catalogada. Veja o codigo bruto no log.';                                                              Acao = 'Mande o LOG_DE_ERROS.txt para analise.' }
     20 = @{ Nome = 'OUTRA_INSTALACAO';       Desc = 'Outra instalacao em andamento (MSI 1618)';                Causa = 'O Windows ja esta instalando outra coisa.';                                                                      Acao = 'Espere terminar (ou reinicie) e tente de novo.' }
+    23 = @{ Nome = 'RESTAURAR_DRIVERS';      Desc = 'Restauracao de drivers falhou ou nao achou backup';       Causa = 'Nao existe pasta Backup_Drivers com drivers, ou o pnputil recusou algum driver.';                                  Acao = 'Conecte o pendrive/HD com a pasta Backup_Drivers e tente de novo. Drivers incompativeis com este PC sao ignorados.' }
     22 = @{ Nome = 'BACKUP_DRIVERS';         Desc = 'Backup de drivers falhou ou nao exportou nenhum driver'; Causa = 'O DISM nao conseguiu exportar, falta espaco no destino ou falta permissao.';                                 Acao = 'Escolha outro disco ou pendrive com espaco livre e tente de novo.' }
     21 = @{ Nome = 'INSTALADOR_ERRO';        Desc = 'O instalador terminou com erro';                          Causa = 'O instalador (MSI/EXE) retornou codigo de falha.';                                                               Acao = 'Veja o codigo bruto no log e tente instalar manualmente.' }
 }
@@ -681,11 +682,17 @@ function Invoke-PreCheck {
 }
 
 function Backup-Drivers {
-    # Exporta todos os drivers de terceiros instalados (DISM). Destino: mesma unidade do MENU.BAT (pendrive/HD).
-    $drive = $env:BATDRIVE
-    if (-not $drive) { $drive = $env:SystemDrive }
-    $dest = ("{0}\Backup_Drivers\{1}_{2:yyyyMMdd_HHmm}" -f $drive, $env:COMPUTERNAME, (Get-Date))
-    if ($drive -ieq $env:SystemDrive) {
+    # Exporta os drivers de terceiros instalados (DISM) para a pasta que o usuario escolheu
+    param([string]$Destino = '')
+    if ($Destino) {
+        $drive = [IO.Path]::GetPathRoot($Destino)
+        $dest = ("{0}\Drivers_{1}_{2:yyyyMMdd_HHmm}" -f $Destino.TrimEnd('\'), $env:COMPUTERNAME, (Get-Date))
+    } else {
+        $drive = $env:BATDRIVE
+        if (-not $drive) { $drive = $env:SystemDrive }
+        $dest = ("{0}\Backup_Drivers\{1}_{2:yyyyMMdd_HHmm}" -f $drive, $env:COMPUTERNAME, (Get-Date))
+    }
+    if ($drive -and ($drive.TrimEnd('\') -ieq $env:SystemDrive)) {
         Write-Host "##INFO AVISO: o backup esta indo para o mesmo disco do Windows. Antes de formatar, copie a pasta para um pendrive ou HD externo."
     }
     try { New-Item -ItemType Directory -Force -Path $dest | Out-Null }
@@ -694,6 +701,7 @@ function Backup-Drivers {
     $code = Invoke-ProcessWithTimeout -FilePath (Get-DismPath) -ArgumentList ("/Online /Export-Driver /Destination:`"$dest`"") -TimeoutSeconds 900
     $qtd = @(Get-ChildItem -LiteralPath $dest -Recurse -Filter *.inf -ErrorAction SilentlyContinue).Count
     if ($code -eq 0 -and $qtd -gt 0) {
+        try { Set-Content -LiteralPath (Join-Path $dest '_BACKUP_DRIVERS.txt') -Value @("Backup de drivers - Assistente de Formatacao", "PC: $env:COMPUTERNAME", ("Data: {0:dd/MM/yyyy HH:mm}" -f (Get-Date)), "Drivers: $qtd") -Encoding UTF8 } catch {}
         Write-Host "##INFO Backup concluido: $qtd drivers salvos em $dest"
         $global:LASTEXITCODE = 0
     } elseif ($code -eq 1460) {
@@ -704,6 +712,56 @@ function Backup-Drivers {
         $e = Convert-RawToErr $code
         if ($e -eq 19) { $e = 22 }
         Set-Falha $e ("backup de drivers (codigo $code)")
+    }
+}
+
+function Restore-Drivers {
+    # Reinstala os drivers de um backup (pnputil). Se nenhuma pasta for informada, usa o backup mais recente encontrado.
+    param([string]$Origem = '')
+    $marca = '_BACKUP_DRIVERS.txt'
+    $fonte = $null
+    if ($Origem) {
+        if (-not (Test-Path -LiteralPath $Origem)) { Set-Falha 23 "pasta nao encontrada: $Origem"; return }
+        if (Test-Path -LiteralPath (Join-Path $Origem $marca)) { $fonte = $Origem }
+        else {
+            $subs = @(Get-ChildItem -LiteralPath $Origem -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName $marca) } | Sort-Object LastWriteTime -Descending)
+            if ($subs.Count -gt 0) {
+                $fonte = $subs[0].FullName
+                Write-Host "##INFO A pasta escolhida tem varios backups. Usando o mais recente: $fonte"
+            } elseif (@(Get-ChildItem -LiteralPath $Origem -Recurse -Filter *.inf -ErrorAction SilentlyContinue).Count -gt 0) {
+                $fonte = $Origem
+            } else {
+                Set-Falha 23 "a pasta escolhida nao tem drivers (.inf): $Origem"; return
+            }
+        }
+    } else {
+        $raizes = @()
+        if ($env:BATDRIVE) { $raizes += ($env:BATDRIVE + '\Backup_Drivers') }
+        foreach ($d in @(Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue)) {
+            $p = Join-Path $d.Root 'Backup_Drivers'
+            if ($raizes -notcontains $p) { $raizes += $p }
+        }
+        $pastas = @()
+        foreach ($r in $raizes) {
+            if (Test-Path -LiteralPath $r) { $pastas += @(Get-ChildItem -LiteralPath $r -Directory -ErrorAction SilentlyContinue) }
+        }
+        $pastas = @($pastas | Where-Object { @(Get-ChildItem -LiteralPath $_.FullName -Recurse -Filter *.inf -ErrorAction SilentlyContinue).Count -gt 0 } | Sort-Object LastWriteTime -Descending)
+        if ($pastas.Count -eq 0) { Set-Falha 23 "nenhuma pasta Backup_Drivers com drivers foi encontrada"; return }
+        $fonte = $pastas[0].FullName
+    }
+    Write-Host "##INFO Restaurando drivers de: $fonte (pode demorar alguns minutos)..."
+    $pnp = Join-Path $env:SystemRoot 'System32\pnputil.exe'
+    $code = Invoke-ProcessWithTimeout -FilePath $pnp -ArgumentList ("/add-driver `"$fonte\*.inf`" /subdirs /install") -TimeoutSeconds 1800
+    if ($code -eq 0) {
+        Write-Host "##INFO Drivers restaurados com sucesso."
+        $global:LASTEXITCODE = 0
+    } elseif ($code -eq 3010) {
+        Write-Host "##INFO Drivers instalados. Reinicie o computador para concluir."
+        $global:LASTEXITCODE = 0
+    } elseif ($code -eq 1460) {
+        Set-Falha 7 "restauracao de drivers"
+    } else {
+        Set-Falha 23 ("pnputil retornou codigo $code (alguns drivers podem nao ser compativeis com este PC)")
     }
 }
 
@@ -2107,6 +2165,43 @@ function Invoke-RetomarFila {
     foreach ($i in $itens) { Start-Task $i.Nome $i.Script -total ([int]$i.Total) }
 }
 
+function Select-PastaDrivers {
+    param([string]$Modo)
+    $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
+    if ($Modo -eq 'Backup') {
+        $dlg.Description = "Escolha ONDE salvar o backup dos drivers (de preferencia um pendrive ou HD externo). Sera criada uma subpasta com o nome do PC e a data."
+        $dlg.ShowNewFolderButton = $true
+    } else {
+        $dlg.Description = "Escolha a pasta do backup de drivers que sera restaurado (a pasta do backup, ou a pasta que guarda varios backups)."
+        $dlg.ShowNewFolderButton = $false
+    }
+    try {
+        $ini = $env:BATDRIVE + '\'
+        if (Test-Path -LiteralPath ($env:BATDRIVE + '\Backup_Drivers')) { $ini = $env:BATDRIVE + '\Backup_Drivers' }
+        $dlg.SelectedPath = $ini
+    } catch {}
+    if ($dlg.ShowDialog($form) -eq [System.Windows.Forms.DialogResult]::OK) { return $dlg.SelectedPath }
+    return $null
+}
+
+function Start-DriversBackup {
+    try {
+        $pasta = Select-PastaDrivers 'Backup'
+        if (-not $pasta) { Log "Backup de drivers cancelado: nenhuma pasta foi escolhida."; return }
+        Log ("Backup de drivers: destino escolhido = " + $pasta)
+        Start-Task "Backup de Drivers" (Lote @(Passo 1 1 "Backup de Drivers" ("Backup-Drivers -Destino '" + $pasta.Replace("'", "''") + "'")))
+    } catch { Log ("Nao foi possivel iniciar o backup de drivers: " + $_.Exception.Message) }
+}
+
+function Start-DriversRestore {
+    try {
+        $pasta = Select-PastaDrivers 'Restaurar'
+        if (-not $pasta) { Log "Restauracao de drivers cancelada: nenhuma pasta foi escolhida."; return }
+        Log ("Restauracao de drivers: origem escolhida = " + $pasta)
+        Start-Task "Restaurar Drivers" (Lote @(Passo 1 1 "Restaurar Drivers" ("Restore-Drivers -Origem '" + $pasta.Replace("'", "''") + "'")))
+    } catch { Log ("Nao foi possivel iniciar a restauracao de drivers: " + $_.Exception.Message) }
+}
+
 function Open-TabelaDeErros([int]$Destaque = 0) {
     try {
         $arq = Write-TabelaDeErros -Destaque $Destaque
@@ -2814,14 +2909,23 @@ if ($ModoExecucao -eq 'GUI') {
     }
     $lblNum15 = New-Object System.Windows.Forms.Label; $lblNum15.Text = "15"; $lblNum15.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $lblNum15.ForeColor = [System.Drawing.Color]::FromArgb(150, 168, 190); $lblNum15.AutoSize = $true; $lblNum15.Location = New-Object System.Drawing.Point(752, 352); $form.Controls.Add($lblNum15)
     $btnBackupDrv = New-Object System.Windows.Forms.Button
-    $btnBackupDrv.Text = "Backup de Drivers"; $btnBackupDrv.Size = New-Object System.Drawing.Size(316, 38); $btnBackupDrv.Location = New-Object System.Drawing.Point(776, 342)
+    $btnBackupDrv.Text = "Backup de Drivers"; $btnBackupDrv.Size = New-Object System.Drawing.Size(154, 38); $btnBackupDrv.Location = New-Object System.Drawing.Point(776, 342)
     $btnBackupDrv.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat; $btnBackupDrv.FlatAppearance.BorderSize = 0
     $btnBackupDrv.BackColor = [System.Drawing.Color]::FromArgb(45, 48, 58); $btnBackupDrv.ForeColor = [System.Drawing.Color]::FromArgb(245, 248, 252)
-    $btnBackupDrv.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold); $btnBackupDrv.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $btnBackupDrv.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $btnBackupDrv.Cursor = [System.Windows.Forms.Cursors]::Hand
     $btnBackupDrv.Add_MouseEnter({ $this.BackColor = [System.Drawing.Color]::FromArgb(60, 65, 80) })
     $btnBackupDrv.Add_MouseLeave({ $this.BackColor = [System.Drawing.Color]::FromArgb(45, 48, 58) })
-    $btnBackupDrv.Add_Click({ try { Start-Task "Backup de Drivers" (Lote @(Passo 1 1 "Backup de Drivers" "Backup-Drivers")) } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
+    $btnBackupDrv.Add_Click({ try { Start-DriversBackup } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
     $form.Controls.Add($btnBackupDrv)
+    $btnRestoreDrv = New-Object System.Windows.Forms.Button
+    $btnRestoreDrv.Text = "Restaurar Drivers"; $btnRestoreDrv.Size = New-Object System.Drawing.Size(156, 38); $btnRestoreDrv.Location = New-Object System.Drawing.Point(936, 342)
+    $btnRestoreDrv.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat; $btnRestoreDrv.FlatAppearance.BorderSize = 0
+    $btnRestoreDrv.BackColor = [System.Drawing.Color]::FromArgb(45, 48, 58); $btnRestoreDrv.ForeColor = [System.Drawing.Color]::FromArgb(245, 248, 252)
+    $btnRestoreDrv.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $btnRestoreDrv.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $btnRestoreDrv.Add_MouseEnter({ $this.BackColor = [System.Drawing.Color]::FromArgb(60, 65, 80) })
+    $btnRestoreDrv.Add_MouseLeave({ $this.BackColor = [System.Drawing.Color]::FromArgb(45, 48, 58) })
+    $btnRestoreDrv.Add_Click({ try { Start-DriversRestore } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
+    $form.Controls.Add($btnRestoreDrv)
     # --- Botao pequeno ao lado do "Instalar Apenas o Office": so copia os atalhos
     foreach ($ctlOff in @($form.Controls)) {
         if (($ctlOff -is [System.Windows.Forms.Button]) -and ($ctlOff.Text -eq "Instalar Apenas o Office")) {
@@ -8997,14 +9101,17 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     $posterBox.Controls.Add($lblPosterTxt)
 
     $pSis = $tabPages["Sistema"]
-    Add-GtaActionCard -Parent $pSis -X 18 -Y 24 -W 340 -H 172 -Titulo "Atualizar Windows" -Sub "Varre, baixa e instala atualizações do Windows Update." -IconeTipo "TabSistema" -AccentColor $cNeonCyan -Acao {
+    Add-GtaActionCard -Parent $pSis -X 18 -Y 24 -W 264 -H 172 -Titulo "Atualizar Windows" -Sub "Varre, baixa e instala atualizações do Windows Update." -IconeTipo "TabSistema" -AccentColor $cNeonCyan -Acao {
         Start-Task "Atualizar Windows" (Lote @(Passo 1 1 "Windows Update" "Invoke-WindowsUpdate"))
     }
-    Add-GtaActionCard -Parent $pSis -X 374 -Y 24 -W 340 -H 172 -Titulo "Atualizar Drivers" -Sub "Busca e instala drivers oficiais via Windows Update." -IconeTipo "CardAfterburner" -AccentColor $cNeonPink -Acao {
+    Add-GtaActionCard -Parent $pSis -X 294 -Y 24 -W 264 -H 172 -Titulo "Atualizar Drivers" -Sub "Busca e instala drivers oficiais via Windows Update." -IconeTipo "CardAfterburner" -AccentColor $cNeonPink -Acao {
         Start-Task "Atualizar Drivers" (Lote @(Passo 1 1 "Drivers Update" "Invoke-DriverUpdate"))
     }
-    Add-GtaActionCard -Parent $pSis -X 730 -Y 24 -W 344 -H 172 -Titulo "Backup de Drivers" -Sub "Exporta os drivers instalados para guardar antes de formatar." -IconeTipo "TabSistema" -AccentColor $cNeonCyan -Acao {
-        Start-Task "Backup de Drivers" (Lote @(Passo 1 1 "Backup de Drivers" "Backup-Drivers"))
+    Add-GtaActionCard -Parent $pSis -X 570 -Y 24 -W 264 -H 172 -Titulo "Backup de Drivers" -Sub "Exporta os drivers instalados para guardar antes de formatar." -IconeTipo "TabSistema" -AccentColor $cNeonCyan -Acao {
+        Start-DriversBackup
+    }
+    Add-GtaActionCard -Parent $pSis -X 846 -Y 24 -W 264 -H 172 -Titulo "Restaurar Drivers" -Sub "Reinstala os drivers do backup mais recente." -IconeTipo "TabSistema" -AccentColor $cNeonCyan -Acao {
+        Start-DriversRestore
     }
 
     Select-GtaTab "Essenciais"
@@ -9290,7 +9397,8 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
         }
         "Atualizar Windows" = { Start-Task "Atualizar Windows" (Lote @(Passo 1 1 "Windows Update" "Invoke-WindowsUpdate")) }
         "Atualizar Drivers" = { Start-Task "Atualizar Drivers" (Lote @(Passo 1 1 "Drivers Update" "Invoke-DriverUpdate")) }
-        "Backup de Drivers" = { Start-Task "Backup de Drivers" (Lote @(Passo 1 1 "Backup de Drivers" "Backup-Drivers")) }
+        "Backup de Drivers" = { Start-DriversBackup }
+        "Restaurar Drivers" = { Start-DriversRestore }
         "Windows AT" = { [void](Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru) }
         "Office AT"  = { [void](Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru) }
         "Desempenho Maximo"    = { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
@@ -9310,7 +9418,8 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
         "Instalar Apenas o Office"    = "Instala o Microsoft Office e copia os atalhos para a Área de Trabalho.";
         "Atualizar Windows"           = "Baixa e instala as atualizações pendentes do Windows Update.";
         "Atualizar Drivers"           = "Busca e instala drivers disponíveis via Windows Update.";
-        "Backup de Drivers"           = "Exporta os drivers instalados para uma pasta (no pendrive do MENU.BAT) antes de formatar."
+        "Backup de Drivers"           = "Exporta os drivers instalados para uma pasta (no pendrive do MENU.BAT) antes de formatar.";
+        "Restaurar Drivers"           = "Reinstala os drivers do backup mais recente (pasta Backup_Drivers)."
     }
 
     $allCustomItems = [ordered]@{
@@ -9489,6 +9598,7 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     Add-Btn $flSis "Atualizar Windows" $actions["Atualizar Windows"] $packageTooltips["Atualizar Windows"]
     Add-Btn $flSis "Atualizar Drivers" $actions["Atualizar Drivers"] $packageTooltips["Atualizar Drivers"]
     Add-Btn $flSis "Backup de Drivers" $actions["Backup de Drivers"] $packageTooltips["Backup de Drivers"]
+    Add-Btn $flSis "Restaurar Drivers" $actions["Restaurar Drivers"] $packageTooltips["Restaurar Drivers"]
 
     # ---- Aba 6: Personalizada
     $flPer = New-TabFlow "Personalizada"
