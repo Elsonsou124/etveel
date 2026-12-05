@@ -23,7 +23,7 @@ exit /b
 :JA_ADMIN
 set "BATDRIVE=%~d0"
 set "INSTALLER_FILE=%~f0"
-set "APP_VER=v0.99"
+set "APP_VER=v1.00"
 set "ASSIST_RESUME=0"
 if /I "%~1"=="/RESUME" set "ASSIST_RESUME=1"
 
