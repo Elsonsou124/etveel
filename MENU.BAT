@@ -16,7 +16,6 @@ cls
 echo.
 echo  ERRO 11 - Sem permissao de administrador.
 echo  Abra o MENU.BAT de novo e clique em SIM na janela do Windows.
-echo  Veja a lista completa em TABELA_DE_ERROS.txt
 echo.
 pause
 exit /b
@@ -45,7 +44,6 @@ cls
 echo.
 echo  ERRO 12 - Windows nao suportado (build %WIN_BUILD%).
 echo  Este programa funciona no Windows 10 e no Windows 11.
-echo  Veja a lista completa em TABELA_DE_ERROS.txt
 echo.
 pause
 exit /b
@@ -59,7 +57,6 @@ goto ESCOLHA_MODO
 echo.
 echo  ERRO 13 - Este programa precisa do Windows PowerShell 3.0 ou superior e do .NET Framework 4.0 ou superior.
 echo  Instale o Windows Management Framework 5.1 e abra novamente.
-echo  Veja a lista completa em TABELA_DE_ERROS.txt
 echo.
 pause
 exit /b
@@ -273,19 +270,18 @@ $ErroCatalogo = @{
     2  = @{ Nome = 'SEM_INTERNET';           Desc = 'Sem internet ou site bloqueado';                         Causa = 'O computador nao consegue acessar a internet, ou proxy/firewall/antivirus bloqueou o site.';                      Acao = 'Confira o cabo/Wi-Fi, desative VPN/proxy e tente de novo.' }
     3  = @{ Nome = 'WINGET_AUSENTE';         Desc = 'WinGet nao esta instalado e nao foi possivel instala-lo'; Causa = 'App Installer ausente e as 3 tentativas de instalacao automatica falharam.';                                       Acao = 'Instale o App Installer pela Microsoft Store e rode de novo. O programa tenta download direto quando existe link na tabela.' }
     4  = @{ Nome = 'WINGET_FONTES';          Desc = 'Catalogo (fontes) do WinGet com problema';                Causa = 'A lista de programas do WinGet esta corrompida ou nao atualizou.';                                                Acao = 'Abra o CMD como administrador e rode: winget source reset --force' }
-    5  = @{ Nome = 'PACOTE_NAO_ENCONTRADO';  Desc = 'ID do programa nao existe no WinGet (ID pode ter mudado)'; Causa = 'O publicador trocou o ID do pacote ou removeu do catalogo.';                                              Acao = 'Atualize o ID na PROGRAMAS.json (campos Id/Alt). Rode: winget search NomeDoPrograma' }
+    5  = @{ Nome = 'PACOTE_NAO_ENCONTRADO';  Desc = 'ID do programa nao existe no WinGet (ID pode ter mudado)'; Causa = 'O publicador trocou o ID do pacote ou removeu do catalogo.';                                              Acao = 'O ID desse programa mudou no WinGet. Atualize o ID na tabela de programas do codigo. Para achar o novo, rode: winget search NomeDoPrograma' }
     6  = @{ Nome = 'WINGET_INSTALACAO';      Desc = 'WinGet achou o programa mas a instalacao falhou';         Causa = 'Instalador do programa retornou erro, nao ha instalador para esta arquitetura, ou outra instalacao esta rodando.'; Acao = 'Veja o codigo bruto no log, feche outros instaladores, reinicie e tente de novo.' }
     7  = @{ Nome = 'TEMPO_LIMITE';           Desc = 'A instalacao passou do tempo limite e foi encerrada';     Causa = 'Internet lenta ou instalador travado.';                                                                          Acao = 'Tente de novo com internet melhor. Se repetir, instale manualmente.' }
-    8  = @{ Nome = 'INSTALACAO_DIRETA';      Desc = 'Download/instalacao direta falhou';                       Causa = 'Link fora do ar, bloqueado, ou o instalador direto retornou erro.';                                               Acao = 'Atualize o link (campo Url) na PROGRAMAS.json ou instale pela pagina oficial.' }
+    8  = @{ Nome = 'INSTALACAO_DIRETA';      Desc = 'Download/instalacao direta falhou';                       Causa = 'Link fora do ar, bloqueado, ou o instalador direto retornou erro.';                                               Acao = 'Atualize o link na tabela de programas do codigo ou instale pela pagina oficial.' }
     9  = @{ Nome = 'ARQUIVO_INVALIDO';       Desc = 'Arquivo baixado corrompido ou assinatura digital invalida'; Causa = 'Download incompleto, hash diferente ou o arquivo nao e do publicador esperado.';                              Acao = 'Tente de novo. Se repetir, baixe pela pagina oficial.' }
     10 = @{ Nome = 'NAO_DETECTADO';          Desc = 'Instalador terminou sem erro, mas o programa nao foi encontrado'; Causa = 'Instalou em outra pasta, ou precisa reiniciar para concluir.';                                           Acao = 'Reinicie o computador e confira se o programa abre.' }
     11 = @{ Nome = 'SEM_ADMIN';              Desc = 'Sem permissao de administrador';                          Causa = 'A janela do UAC (Controle de Conta) foi recusada.';                                                              Acao = 'Abra o MENU.BAT de novo e clique em SIM.' }
     12 = @{ Nome = 'WINDOWS_NAO_SUPORTADO';  Desc = 'Windows abaixo do Windows 10';                            Causa = 'Este programa suporta Windows 10 (build 10240+) e Windows 11.';                                                  Acao = 'Use Windows 10 ou 11.' }
     13 = @{ Nome = 'POWERSHELL_ANTIGO';      Desc = 'PowerShell 3.0+ / .NET 4.0+ ausente';                     Causa = 'Versao do PowerShell/.NET antiga demais.';                                                                       Acao = 'Instale o Windows Management Framework 5.1.' }
-    14 = @{ Nome = 'SEM_FONTE_ALTERNATIVA';  Desc = 'WinGet falhou e nao ha link direto na tabela de programas'; Causa = 'O programa nao tem Url nem instalador especial cadastrado.';                                           Acao = 'Adicione o programa na PROGRAMAS.json (campo Url) ou instale manualmente.' }
+    14 = @{ Nome = 'SEM_FONTE_ALTERNATIVA';  Desc = 'WinGet falhou e nao ha link direto na tabela de programas'; Causa = 'O programa nao tem Url nem instalador especial cadastrado.';                                           Acao = 'Adicione o link direto do programa na tabela de programas do codigo ou instale manualmente.' }
     15 = @{ Nome = 'NETFX3_FALHOU';          Desc = '.NET Framework 3.5 nao foi ativado';                      Causa = 'Windows Update/WSUS bloqueado e nao ha midia do Windows (pasta sources\sxs).';                                    Acao = 'Monte a ISO do Windows (ou plugue o pendrive de instalacao) e rode de novo.' }
     16 = @{ Nome = 'REINICIO_PENDENTE';      Desc = 'Windows pede reinicializacao para concluir';              Causa = 'Instalador terminou com codigo 3010/1641.';                                                                      Acao = 'Reinicie o computador.' }
-    17 = @{ Nome = 'TABELA_INVALIDA';        Desc = 'PROGRAMAS.json invalido (usando a tabela interna)';       Causa = 'Erro de sintaxe no arquivo PROGRAMAS.json.';                                                                     Acao = 'Corrija o JSON ou apague o arquivo para recriar o padrao.' }
     18 = @{ Nome = 'DISCO_CHEIO';            Desc = 'Espaco em disco insuficiente';                            Causa = 'O disco de destino esta sem espaco.';                                                                            Acao = 'Libere espaco e tente de novo.' }
     19 = @{ Nome = 'ERRO_INESPERADO';        Desc = 'Erro inesperado (sem codigo conhecido)';                  Causa = 'Falha nao catalogada. Veja o codigo bruto no log.';                                                              Acao = 'Mande o LOG_DE_ERROS.txt para analise.' }
     20 = @{ Nome = 'OUTRA_INSTALACAO';       Desc = 'Outra instalacao em andamento (MSI 1618)';                Causa = 'O Windows ja esta instalando outra coisa.';                                                                      Acao = 'Espere terminar (ou reinicie) e tente de novo.' }
@@ -326,7 +322,8 @@ function Write-ErroLog {
     param([string]$Texto)
     $linha = ("{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $Texto)
     try {
-        $dir = Split-Path -Parent $env:INSTALLER_FILE
+        $dir = Join-Path $env:TEMP 'AssistenteFormatacao'
+        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
         Add-Content -LiteralPath (Join-Path $dir 'LOG_DE_ERROS.txt') -Value $linha -Encoding UTF8 -ErrorAction Stop
     } catch {
         try { Add-Content -LiteralPath (Join-Path $env:TEMP 'assistente_erros.log') -Value $linha -ErrorAction SilentlyContinue } catch {}
@@ -377,51 +374,49 @@ function Get-ProgramTableDefault {
 Invoke-Expression $errCatalogCode
 Invoke-Expression $progTableCode
 
-function Write-ArquivosDeApoio {
-    # Recria TABELA_DE_ERROS.txt/.csv a cada abertura (sempre igual ao codigo) e cria PROGRAMAS.json se nao existir
-    try {
-        $dir = Split-Path -Parent $env:INSTALLER_FILE
-        $bom = New-Object System.Text.UTF8Encoding($true)
-        $sb = New-Object System.Text.StringBuilder
-        [void]$sb.AppendLine("TABELA DE CODIGOS DE ERRO - Assistente de Formatacao $VersaoAtual")
-        [void]$sb.AppendLine("Este arquivo e recriado automaticamente toda vez que o MENU.BAT abre.")
-        [void]$sb.AppendLine("Quando algo falha, o log mostra: ERRO <numero> (NOME). Procure o numero abaixo.")
-        [void]$sb.AppendLine("Historico das falhas: LOG_DE_ERROS.txt (na mesma pasta do MENU.BAT).")
+function Write-TabelaDeErros {
+    # Tabela unica de erros (texto). Gerada SOMENTE quando alguem clica num erro do log, na pasta TEMP.
+    param([int]$Destaque = 0)
+    $dir = Join-Path $env:TEMP 'AssistenteFormatacao'
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    $sb = New-Object System.Text.StringBuilder
+    $linha = ('=' * 78)
+    [void]$sb.AppendLine($linha)
+    [void]$sb.AppendLine("  TABELA DE ERROS - Assistente de Formatacao $VersaoAtual")
+    [void]$sb.AppendLine($linha)
+    [void]$sb.AppendLine("  Historico das falhas: " + (Join-Path $dir 'LOG_DE_ERROS.txt'))
+    [void]$sb.AppendLine("")
+    if ($Destaque -gt 0 -and $ErroCatalogo.ContainsKey($Destaque)) {
+        $d = $ErroCatalogo[$Destaque]
+        [void]$sb.AppendLine(">>> O ERRO QUE VOCE CLICOU: ERRO $Destaque - $($d.Nome)")
+        [void]$sb.AppendLine("    O que e        : $($d.Desc)")
+        [void]$sb.AppendLine("    Causa provavel : $($d.Causa)")
+        [void]$sb.AppendLine("    O que fazer    : $($d.Acao)")
         [void]$sb.AppendLine("")
-        $csv = New-Object System.Text.StringBuilder
-        [void]$csv.AppendLine('Codigo;Nome;O que e;Causa provavel;O que fazer')
-        foreach ($k in ($ErroCatalogo.Keys | Sort-Object)) {
-            $i = $ErroCatalogo[$k]
-            [void]$sb.AppendLine("ERRO $k - $($i.Nome)")
-            [void]$sb.AppendLine("  O que e        : $($i.Desc)")
-            [void]$sb.AppendLine("  Causa provavel : $($i.Causa)")
-            [void]$sb.AppendLine("  O que fazer    : $($i.Acao)")
-            [void]$sb.AppendLine("")
-            [void]$csv.AppendLine(('{0};{1};"{2}";"{3}";"{4}"' -f $k, $i.Nome, $i.Desc, $i.Causa, $i.Acao))
-        }
-        [void]$sb.AppendLine("CODIGOS BRUTOS RECONHECIDOS (aparecem entre colchetes no log)")
-        foreach ($k in ($ErroRawMap.Keys | Sort-Object { [int64]$_ })) { [void]$sb.AppendLine("  $k  ->  ERRO $($ErroRawMap[$k])") }
-        [void]$sb.AppendLine("  1600 a 1650  ->  ERRO 21 (erros do Windows Installer / MSI)")
-        [void]$sb.AppendLine("  qualquer outro  ->  ERRO 19")
-        [void]$sb.AppendLine("  -1978335189  ->  nao e erro: o programa ja estava instalado")
-        [IO.File]::WriteAllText((Join-Path $dir 'TABELA_DE_ERROS.txt'), $sb.ToString(), $bom)
-        [IO.File]::WriteAllText((Join-Path $dir 'TABELA_DE_ERROS.csv'), $csv.ToString(), $bom)
-
-        $jf = Join-Path $dir 'PROGRAMAS.json'
-        if (-not (Test-Path -LiteralPath $jf)) {
-            $def = Get-ProgramTableDefault
-            $lista = @()
-            foreach ($k in ($def.Keys | Sort-Object)) {
-                $e = $def[$k]
-                $o = [ordered]@{ Id = $k; Nome = [string]$e.Nome; Busca = [string]$e.Busca; Alt = @($e.Alt); Detect = @($e.Detect); Url = [string]$e.Url; Tipo = [string]$e.Tipo; Args = [string]$e.Args; Assinatura = [string]$e.Assinatura; Pagina = [string]$e.Pagina; Especial = [string]$e.Especial }
-                $lista += [pscustomobject]$o
-            }
-            $json = @{ comentario = 'Tabela de programas. Se o WinGet falhar ou o ID mudar, o programa usa Alt (IDs alternativos), Busca (nome) e Url (download direto). Edite so o que mudou; campos vazios usam o padrao interno.'; programas = $lista } | ConvertTo-Json -Depth 5
-            [IO.File]::WriteAllText($jf, $json, $bom)
-        }
-    } catch {}
+        [void]$sb.AppendLine($linha)
+        [void]$sb.AppendLine("  TODOS OS ERROS")
+        [void]$sb.AppendLine($linha)
+        [void]$sb.AppendLine("")
+    }
+    foreach ($k in ($ErroCatalogo.Keys | Sort-Object)) {
+        $i = $ErroCatalogo[$k]
+        [void]$sb.AppendLine("ERRO $k - $($i.Nome)")
+        [void]$sb.AppendLine("  O que e        : $($i.Desc)")
+        [void]$sb.AppendLine("  Causa provavel : $($i.Causa)")
+        [void]$sb.AppendLine("  O que fazer    : $($i.Acao)")
+        [void]$sb.AppendLine("")
+    }
+    [void]$sb.AppendLine($linha)
+    [void]$sb.AppendLine("  CODIGOS BRUTOS RECONHECIDOS (aparecem entre colchetes no log)")
+    [void]$sb.AppendLine($linha)
+    foreach ($k in ($ErroRawMap.Keys | Sort-Object { [int64]$_ })) { [void]$sb.AppendLine("  $k  ->  ERRO $($ErroRawMap[$k])") }
+    [void]$sb.AppendLine("  1600 a 1650  ->  ERRO 21 (erros do Windows Installer / MSI)")
+    [void]$sb.AppendLine("  qualquer outro  ->  ERRO 19")
+    [void]$sb.AppendLine("  -1978335189  ->  nao e erro: o programa ja estava instalado")
+    $arq = Join-Path $dir 'TABELA_DE_ERROS.txt'
+    [IO.File]::WriteAllText($arq, $sb.ToString(), (New-Object System.Text.UTF8Encoding($true)))
+    return $arq
 }
-Write-ArquivosDeApoio
 
 # =====================================================================
 # SEÇÃO 2: MOTOR DE INSTALAÇÃO COMPARTILHADO (COM TIMEOUT E FALLBACKS)
@@ -1181,31 +1176,10 @@ function Install-MenuPackageDirect {
 }
 
 function Get-ProgramTable {
-    # Tabela interna + (opcional) PROGRAMAS.json ao lado do MENU.BAT. O JSON so precisa ter o que mudou.
+    # Tabela de programas (IDs do WinGet, IDs alternativos, nome para busca e link direto) fica aqui no codigo
     if ($global:ProgTable) { return $global:ProgTable }
-    $t = Get-ProgramTableDefault
-    try {
-        $jf = Join-Path (Split-Path -Parent $env:INSTALLER_FILE) 'PROGRAMAS.json'
-        if (Test-Path -LiteralPath $jf) {
-            try {
-                $j = [IO.File]::ReadAllText($jf, [Text.Encoding]::UTF8) | ConvertFrom-Json
-                foreach ($p in @($j.programas)) {
-                    if (-not $p.Id) { continue }
-                    $e = @{}
-                    if ($t.ContainsKey($p.Id)) { $e = $t[$p.Id] }
-                    foreach ($f in 'Nome', 'Busca', 'Url', 'Tipo', 'Args', 'Assinatura', 'Pagina', 'Especial') { if ($p.$f) { $e[$f] = [string]$p.$f } }
-                    if ($p.Alt) { $e['Alt'] = @($p.Alt) }
-                    if ($p.Detect) { $e['Detect'] = @($p.Detect) }
-                    $t[$p.Id] = $e
-                }
-            } catch {
-                Write-Host "##INFO [AVISO ERRO 17] PROGRAMAS.json invalido. Usando a tabela interna."
-                Write-ErroLog "ERRO 17 (TABELA_INVALIDA): PROGRAMAS.json com erro de sintaxe"
-            }
-        }
-    } catch {}
-    $global:ProgTable = $t
-    return $t
+    $global:ProgTable = Get-ProgramTableDefault
+    return $global:ProgTable
 }
 
 function Test-AppDetectado {
@@ -2133,8 +2107,31 @@ function Invoke-RetomarFila {
     foreach ($i in $itens) { Start-Task $i.Nome $i.Script -total ([int]$i.Total) }
 }
 
+function Open-TabelaDeErros([int]$Destaque = 0) {
+    try {
+        $arq = Write-TabelaDeErros -Destaque $Destaque
+        Start-Process notepad.exe -ArgumentList ('"' + $arq + '"')
+    } catch { Log ("Nao foi possivel abrir a tabela de erros: " + $_.Exception.Message) }
+}
+
+function Initialize-LogErroClique {
+    # Duplo clique numa linha do log que tenha "ERRO <numero>" abre a tabela de erros no Bloco de Notas
+    try {
+        $logBox.Add_MouseDoubleClick({
+            param($sender, $e)
+            try {
+                $idx = $logBox.GetCharIndexFromPosition($e.Location)
+                $ln = $logBox.GetLineFromCharIndex($idx)
+                $txt = [string]$logBox.Lines[$ln]
+                if ($txt -match 'ERRO (\d+)') { Open-TabelaDeErros ([int]$Matches[1]) }
+            } catch {}
+        })
+    } catch {}
+}
+
 function Invoke-ChecagemInicial {
     try {
+        Initialize-LogErroClique
         Invoke-RetomarFila
         Start-Task "Checagem previa" (Lote @((Passo 1 1 "Checagem previa" "Invoke-PreCheck" $true))) -Silencioso -SemPersistir
     } catch {}
@@ -2251,6 +2248,11 @@ function Ler-Novas($t) {
             if ($txt -match '^(.*?) \| (ERRO \d+ .*)$') { $item = $matches[1]; $det = $matches[2] }
             Add-RelItem $t 'ERRO' $item $det
             Log ("  [ERRO] " + $txt)
+            if ($txt -match 'ERRO (\d+)') {
+                $numErro = [int]$matches[1]
+                $infErro = $ErroCatalogo[$numErro]
+                if ($infErro) { Log ("         -> Como resolver o ERRO " + $numErro + ": " + $infErro.Acao + "  (duplo clique aqui abre a tabela de erros)") }
+            }
         }
         elseif ($l -match '^##INFO (.+)$') { Log ("         " + $matches[1]) }
     }
@@ -2999,7 +3001,7 @@ if ($ModoExecucao -eq 'GUI') {
     $chkDesligar = New-Object System.Windows.Forms.CheckBox; $chkDesligar.Text = "Desligar ao concluir"; $chkDesligar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkDesligar.AutoSize = $true; $chkDesligar.Location = New-Object System.Drawing.Point(370, 633); $chkDesligar.ForeColor = [System.Drawing.Color]::FromArgb(255, 110, 110); $chkDesligar.Cursor = "Hand"; $chkDesligar.Add_CheckedChanged({ if ($chkDesligar.Checked) { $chkSair.Checked = $false; $chkReiniciar.Checked = $false } }); $form.Controls.Add($chkDesligar)
     $chkRelatorio = New-Object System.Windows.Forms.CheckBox; $chkRelatorio.Text = "Gerar relatório"; $chkRelatorio.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkRelatorio.AutoSize = $true; $chkRelatorio.Location = New-Object System.Drawing.Point(322, 655); $chkRelatorio.ForeColor = [System.Drawing.Color]::FromArgb(120, 195, 255); $chkRelatorio.Cursor = "Hand"; $form.Controls.Add($chkRelatorio)
     $chkTeste = New-Object System.Windows.Forms.CheckBox; $chkTeste.Text = "Modo teste"; $chkTeste.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkTeste.AutoSize = $true; $chkTeste.Location = New-Object System.Drawing.Point(427, 655); $chkTeste.ForeColor = [System.Drawing.Color]::FromArgb(255, 205, 65); $chkTeste.Cursor = "Hand"; $form.Controls.Add($chkTeste)
-    $watermark = New-Object System.Windows.Forms.Label; $watermark.Text = "Desenvolvido por: Elson Souza"; $watermark.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $watermark.ForeColor = [System.Drawing.Color]::FromArgb(185, 198, 215); $watermark.AutoSize = $true; $watermark.Location = New-Object System.Drawing.Point(520, 645); $form.Controls.Add($watermark)
+    $watermark = New-Object System.Windows.Forms.Label; $watermark.Text = "Desenvolvido por: Elson (Criatividade E Tudo)"; $watermark.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $watermark.ForeColor = [System.Drawing.Color]::FromArgb(185, 198, 215); $watermark.AutoSize = $true; $watermark.Location = New-Object System.Drawing.Point(520, 645); $form.Controls.Add($watermark)
     $lblRuntimeGuiFooter = New-Object System.Windows.Forms.Label; $lblRuntimeGuiFooter.Text = "Tempo: Tarefa 00m 00s | Total 00m 00s"; $lblRuntimeGuiFooter.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $lblRuntimeGuiFooter.ForeColor = [System.Drawing.Color]::FromArgb(0, 220, 255); $lblRuntimeGuiFooter.AutoSize = $true; $lblRuntimeGuiFooter.Location = New-Object System.Drawing.Point(775, 645); $form.Controls.Add($lblRuntimeGuiFooter)
     $versaoLabel = New-Object System.Windows.Forms.Label; $versaoLabel.Text = $VersaoAtual; $versaoLabel.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $versaoLabel.ForeColor = [System.Drawing.Color]::FromArgb(0, 200, 255); $versaoLabel.AutoSize = $true; $versaoLabel.Location = New-Object System.Drawing.Point(1055, 645); $form.Controls.Add($versaoLabel)
 
