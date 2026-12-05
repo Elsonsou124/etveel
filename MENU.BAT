@@ -3,32 +3,68 @@ title Assistente de Formatacao
 color 0B
 
 REM =====================================================================
-REM 1. ELEVAÇÃO ADMINISTRATIVA
+REM 1. ELEVACAO ADMINISTRATIVA (Windows 10 e Windows 11)
 REM =====================================================================
 net session >nul 2>&1
-if errorlevel 1 (
-    powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
-    exit /b
-)
+if not errorlevel 1 goto JA_ADMIN
+powershell -NoProfile -Command "try { Start-Process -FilePath '%~f0' -Verb RunAs -ErrorAction Stop } catch { exit 1 }"
+if errorlevel 1 goto ERRO_ADMIN
+exit /b
 
+:ERRO_ADMIN
+cls
+echo.
+echo  ERRO 11 - Sem permissao de administrador.
+echo  Abra o MENU.BAT de novo e clique em SIM na janela do Windows.
+echo  Veja a lista completa em TABELA_DE_ERROS.txt
+echo.
+pause
+exit /b
+
+:JA_ADMIN
 set "BATDRIVE=%~d0"
 set "INSTALLER_FILE=%~f0"
-set "APP_VER=v0.96"
+set "APP_VER=v0.97"
+
+REM =====================================================================
+REM 2. DETECTA WINDOWS 10 / WINDOWS 11 (pelo numero da build)
+REM =====================================================================
+:CHECA_WINDOWS
+set "WIN_BUILD=0"
+for /f "tokens=3" %%A in ('reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion" /v CurrentBuildNumber 2^>nul ^| find "CurrentBuildNumber"') do set "WIN_BUILD=%%A"
+set "WIN_NOME=Windows 10"
+if %WIN_BUILD% GEQ 22000 set "WIN_NOME=Windows 11"
+if %WIN_BUILD% GTR 0 if %WIN_BUILD% LSS 10240 goto ERRO_WINDOWS
+title Assistente de Formatacao - %WIN_NOME%
+goto CHECA_POWERSHELL
+
+:ERRO_WINDOWS
+cls
+echo.
+echo  ERRO 12 - Windows nao suportado (build %WIN_BUILD%).
+echo  Este programa funciona no Windows 10 e no Windows 11.
+echo  Veja a lista completa em TABELA_DE_ERROS.txt
+echo.
+pause
+exit /b
 
 :CHECA_POWERSHELL
 reg query "HKLM\SOFTWARE\Microsoft\PowerShell\3\PowerShellEngine" /v PowerShellVersion >nul 2>&1
-if errorlevel 1 (
-    echo.
-    echo  Este programa precisa do Windows PowerShell 3.0 ou superior e do .NET Framework 4.0 ou superior.
-    echo  Instale o Windows Management Framework 5.1 e abra novamente.
-    echo.
-    pause
-    exit /b
-)
+if errorlevel 1 goto ERRO_POWERSHELL
+goto ESCOLHA_MODO
+
+:ERRO_POWERSHELL
+echo.
+echo  ERRO 13 - Este programa precisa do Windows PowerShell 3.0 ou superior e do .NET Framework 4.0 ou superior.
+echo  Instale o Windows Management Framework 5.1 e abra novamente.
+echo  Veja a lista completa em TABELA_DE_ERROS.txt
+echo.
+pause
+exit /b
 
 :ESCOLHA_MODO
 cls
-echo  %APP_VER%
+echo  %APP_VER%  -  %WIN_NOME% (build %WIN_BUILD%)
 echo.
 echo  [1] Modo FULL
 echo  [2] Modo Compacto (leve, abas simples)
@@ -63,6 +99,8 @@ exit /b
 # =====================================================================
 $VersaoAtual  = $env:APP_VER
 $ModoExecucao = $env:UI_MODE
+$WinBuild     = $env:WIN_BUILD
+$WinNome      = $env:WIN_NOME
 $drive        = $env:BATDRIVE
 $BASE         = "$drive\Windows\Tudo"
 $WINRARDIR    = "C:\Program Files\WinRAR"
@@ -140,6 +178,160 @@ if (-not (Test-Path "$WINRARDIR\rarreg.key")) {
 }
 
 
+$errCatalogCode = @'
+$ErroCatalogo = @{
+    2  = @{ Nome = 'SEM_INTERNET';           Desc = 'Sem internet ou site bloqueado';                         Causa = 'O computador nao consegue acessar a internet, ou proxy/firewall/antivirus bloqueou o site.';                      Acao = 'Confira o cabo/Wi-Fi, desative VPN/proxy e tente de novo.' }
+    3  = @{ Nome = 'WINGET_AUSENTE';         Desc = 'WinGet nao esta instalado e nao foi possivel instala-lo'; Causa = 'App Installer ausente e as 3 tentativas de instalacao automatica falharam.';                                       Acao = 'Instale o App Installer pela Microsoft Store e rode de novo. O programa tenta download direto quando existe link na tabela.' }
+    4  = @{ Nome = 'WINGET_FONTES';          Desc = 'Catalogo (fontes) do WinGet com problema';                Causa = 'A lista de programas do WinGet esta corrompida ou nao atualizou.';                                                Acao = 'Abra o CMD como administrador e rode: winget source reset --force' }
+    5  = @{ Nome = 'PACOTE_NAO_ENCONTRADO';  Desc = 'ID do programa nao existe no WinGet (ID pode ter mudado)'; Causa = 'O publicador trocou o ID do pacote ou removeu do catalogo.';                                              Acao = 'Atualize o ID na PROGRAMAS.json (campos Id/Alt). Rode: winget search NomeDoPrograma' }
+    6  = @{ Nome = 'WINGET_INSTALACAO';      Desc = 'WinGet achou o programa mas a instalacao falhou';         Causa = 'Instalador do programa retornou erro, nao ha instalador para esta arquitetura, ou outra instalacao esta rodando.'; Acao = 'Veja o codigo bruto no log, feche outros instaladores, reinicie e tente de novo.' }
+    7  = @{ Nome = 'TEMPO_LIMITE';           Desc = 'A instalacao passou do tempo limite e foi encerrada';     Causa = 'Internet lenta ou instalador travado.';                                                                          Acao = 'Tente de novo com internet melhor. Se repetir, instale manualmente.' }
+    8  = @{ Nome = 'INSTALACAO_DIRETA';      Desc = 'Download/instalacao direta falhou';                       Causa = 'Link fora do ar, bloqueado, ou o instalador direto retornou erro.';                                               Acao = 'Atualize o link (campo Url) na PROGRAMAS.json ou instale pela pagina oficial.' }
+    9  = @{ Nome = 'ARQUIVO_INVALIDO';       Desc = 'Arquivo baixado corrompido ou assinatura digital invalida'; Causa = 'Download incompleto, hash diferente ou o arquivo nao e do publicador esperado.';                              Acao = 'Tente de novo. Se repetir, baixe pela pagina oficial.' }
+    10 = @{ Nome = 'NAO_DETECTADO';          Desc = 'Instalador terminou sem erro, mas o programa nao foi encontrado'; Causa = 'Instalou em outra pasta, ou precisa reiniciar para concluir.';                                           Acao = 'Reinicie o computador e confira se o programa abre.' }
+    11 = @{ Nome = 'SEM_ADMIN';              Desc = 'Sem permissao de administrador';                          Causa = 'A janela do UAC (Controle de Conta) foi recusada.';                                                              Acao = 'Abra o MENU.BAT de novo e clique em SIM.' }
+    12 = @{ Nome = 'WINDOWS_NAO_SUPORTADO';  Desc = 'Windows abaixo do Windows 10';                            Causa = 'Este programa suporta Windows 10 (build 10240+) e Windows 11.';                                                  Acao = 'Use Windows 10 ou 11.' }
+    13 = @{ Nome = 'POWERSHELL_ANTIGO';      Desc = 'PowerShell 3.0+ / .NET 4.0+ ausente';                     Causa = 'Versao do PowerShell/.NET antiga demais.';                                                                       Acao = 'Instale o Windows Management Framework 5.1.' }
+    14 = @{ Nome = 'SEM_FONTE_ALTERNATIVA';  Desc = 'WinGet falhou e nao ha link direto na tabela de programas'; Causa = 'O programa nao tem Url nem instalador especial cadastrado.';                                           Acao = 'Adicione o programa na PROGRAMAS.json (campo Url) ou instale manualmente.' }
+    15 = @{ Nome = 'NETFX3_FALHOU';          Desc = '.NET Framework 3.5 nao foi ativado';                      Causa = 'Windows Update/WSUS bloqueado e nao ha midia do Windows (pasta sources\sxs).';                                    Acao = 'Monte a ISO do Windows (ou plugue o pendrive de instalacao) e rode de novo.' }
+    16 = @{ Nome = 'REINICIO_PENDENTE';      Desc = 'Windows pede reinicializacao para concluir';              Causa = 'Instalador terminou com codigo 3010/1641.';                                                                      Acao = 'Reinicie o computador.' }
+    17 = @{ Nome = 'TABELA_INVALIDA';        Desc = 'PROGRAMAS.json invalido (usando a tabela interna)';       Causa = 'Erro de sintaxe no arquivo PROGRAMAS.json.';                                                                     Acao = 'Corrija o JSON ou apague o arquivo para recriar o padrao.' }
+    18 = @{ Nome = 'DISCO_CHEIO';            Desc = 'Espaco em disco insuficiente';                            Causa = 'O disco de destino esta sem espaco.';                                                                            Acao = 'Libere espaco e tente de novo.' }
+    19 = @{ Nome = 'ERRO_INESPERADO';        Desc = 'Erro inesperado (sem codigo conhecido)';                  Causa = 'Falha nao catalogada. Veja o codigo bruto no log.';                                                              Acao = 'Mande o LOG_DE_ERROS.txt para analise.' }
+    20 = @{ Nome = 'OUTRA_INSTALACAO';       Desc = 'Outra instalacao em andamento (MSI 1618)';                Causa = 'O Windows ja esta instalando outra coisa.';                                                                      Acao = 'Espere terminar (ou reinicie) e tente de novo.' }
+    21 = @{ Nome = 'INSTALADOR_ERRO';        Desc = 'O instalador terminou com erro';                          Causa = 'O instalador (MSI/EXE) retornou codigo de falha.';                                                               Acao = 'Veja o codigo bruto no log e tente instalar manualmente.' }
+}
+
+# Codigos brutos (WinGet / Windows / MSI) traduzidos para os codigos acima
+$ErroRawMap = @{
+    '1460'        = 7    # timeout (gerado por este programa)
+    '112'         = 18   # disco cheio
+    '-2147024784' = 18   # 0x80070070 disco cheio
+    '1618'        = 20   # MSI: outra instalacao em andamento
+    '3010'        = 16   # reinicio pendente
+    '1641'        = 16   # reinicio iniciado
+    '-1978335224' = 8    # 0x8A150008 WinGet: download falhou
+    '-1978335221' = 4    # 0x8A15000B WinGet: fontes invalidas
+    '-1978335217' = 4    # 0x8A15000F WinGet: dados da fonte ausentes
+    '-1978335216' = 6    # 0x8A150010 WinGet: sem instalador aplicavel
+    '-1978335215' = 9    # 0x8A150011 WinGet: hash do instalador diferente
+    '-1978335212' = 5    # 0x8A150014 WinGet: nenhum pacote encontrado
+    '-1978335211' = 4    # 0x8A150015 WinGet: nenhuma fonte definida
+    '-2147012889' = 2    # 0x80072EE7 nome nao resolvido (sem internet)
+    '-2147012894' = 2    # 0x80072EE2 tempo esgotado na rede
+    '-2147012867' = 2    # 0x80072EFD sem conexao com o servidor
+}
+
+function Convert-RawToErr {
+    param($Raw)
+    $k = "$Raw"
+    if ($ErroRawMap.ContainsKey($k)) { return [int]$ErroRawMap[$k] }
+    $r = 0
+    if ([int]::TryParse($k, [ref]$r)) { if ($r -ge 1600 -and $r -le 1650) { return 21 } }
+    return 19
+}
+
+function Write-ErroLog {
+    param([string]$Texto)
+    $linha = ("{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $Texto)
+    try {
+        $dir = Split-Path -Parent $env:INSTALLER_FILE
+        Add-Content -LiteralPath (Join-Path $dir 'LOG_DE_ERROS.txt') -Value $linha -Encoding UTF8 -ErrorAction Stop
+    } catch {
+        try { Add-Content -LiteralPath (Join-Path $env:TEMP 'assistente_erros.log') -Value $linha -ErrorAction SilentlyContinue } catch {}
+    }
+}
+
+function Set-Falha {
+    param([int]$Cod, [string]$Detalhe = '')
+    $global:ErrCode = $Cod
+    $global:ErrDet = $Detalhe
+    $global:LASTEXITCODE = 1
+}
+
+function Format-ErroLinha {
+    param([string]$Nome, $Raw)
+    $n = 0
+    if ($global:ErrCode) { $n = [int]$global:ErrCode } else { $n = Convert-RawToErr $Raw }
+    $info = $ErroCatalogo[$n]
+    if (-not $info) { $n = 19; $info = $ErroCatalogo[19] }
+    $det = ''
+    if ($global:ErrDet) { $det = ' - ' + $global:ErrDet }
+    $linha = "$Nome | ERRO $n ($($info.Nome)): $($info.Desc)$det [codigo bruto: $Raw]"
+    Write-ErroLog $linha
+    $global:ErrCode = 0
+    $global:ErrDet = ''
+    return "##ERRO $linha"
+}
+'@
+
+$progTableCode = @'
+function Get-ProgramTableDefault {
+    $t = @{}
+    $t['Google.Chrome'] = @{ Nome = 'Google Chrome'; Busca = 'Google Chrome'; Alt = @('Google.Chrome.EXE'); Detect = @('Google\Chrome\Application\chrome.exe'); Url = 'https://dl.google.com/dl/chrome/install/googlechromestandaloneenterprise64.msi'; Tipo = 'msi'; Args = '/qn /norestart'; Assinatura = '(?i)(CN=Google LLC|O=Google LLC)'; Pagina = 'https://www.google.com/chrome/' }
+    $t['RARLab.WinRAR'] = @{ Nome = 'WinRAR'; Busca = 'WinRAR'; Alt = @(); Detect = @('WinRAR\WinRAR.exe'); Especial = 'MenuPackage'; Pagina = 'https://www.win-rar.com/download.html' }
+    $t['Guru3D.Afterburner'] = @{ Nome = 'MSI Afterburner'; Busca = 'MSI Afterburner'; Alt = @(); Detect = @('MSI Afterburner\MSIAfterburner.exe'); Especial = 'MenuPackage'; Pagina = 'https://www.msi.com/Landing/afterburner/graphics-cards' }
+    $t['Adobe.Acrobat.Reader.64-bit'] = @{ Nome = 'Adobe Acrobat Reader'; Busca = 'Adobe Acrobat Reader'; Alt = @('Adobe.Acrobat.Reader.32-bit'); Detect = @('Adobe\Acrobat DC\Acrobat\Acrobat.exe', 'Adobe\Acrobat Reader DC\Reader\AcroRd32.exe'); Especial = 'Adobe'; Pagina = 'https://get.adobe.com/br/reader/' }
+    $t['SumatraPDF.SumatraPDF'] = @{ Nome = 'SumatraPDF'; Busca = 'SumatraPDF'; Alt = @(); Detect = @('SumatraPDF\SumatraPDF.exe'); Pagina = 'https://www.sumatrapdfreader.org/download-free-pdf-viewer' }
+    $t['Valve.Steam'] = @{ Nome = 'Steam'; Busca = 'Steam'; Alt = @(); Detect = @('Steam\steam.exe'); Url = 'https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe'; Tipo = 'exe'; Args = '/S'; Assinatura = '(?i)Valve'; Pagina = 'https://store.steampowered.com/about/' }
+    $t['EpicGames.EpicGamesLauncher'] = @{ Nome = 'Epic Games Launcher'; Busca = 'Epic Games Launcher'; Alt = @(); Detect = @('Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe', 'Epic Games\Launcher\Portal\Binaries\Win32\EpicGamesLauncher.exe'); Url = 'https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncherInstaller.msi'; Tipo = 'msi'; Args = '/qn /norestart'; Assinatura = '(?i)Epic Games'; Pagina = 'https://store.epicgames.com/download' }
+    $t['GOG.Galaxy'] = @{ Nome = 'GOG Galaxy'; Busca = 'GOG Galaxy'; Alt = @(); Detect = @('GOG Galaxy\GalaxyClient.exe'); Url = 'https://webinstallers.gog-statics.com/download/GOG_Galaxy_2.0.exe'; Tipo = 'exe'; Args = '/VERYSILENT /NORESTART'; Assinatura = '(?i)GOG'; Pagina = 'https://www.gog.com/galaxy' }
+    $t['ElectronicArts.EAApp'] = @{ Nome = 'EA App'; Busca = 'EA app'; Alt = @(); Detect = @('Electronic Arts\EA Desktop\EA Desktop\EADesktop.exe'); Url = 'https://origin-a.akamaihd.net/EA-Desktop-Client-Download/installer-releases/EAappInstaller.exe'; Tipo = 'exe'; Args = '/silent'; Assinatura = '(?i)Electronic Arts'; Pagina = 'https://www.ea.com/ea-app' }
+    $t['Ubisoft.Connect'] = @{ Nome = 'Ubisoft Connect'; Busca = 'Ubisoft Connect'; Alt = @(); Detect = @('Ubisoft\Ubisoft Game Launcher\UbisoftConnect.exe'); Url = 'https://static3.cdn.ubi.com/orbit/launcher_installer/UbisoftConnectInstaller.exe'; Tipo = 'exe'; Args = '/S'; Assinatura = '(?i)Ubisoft'; Pagina = 'https://www.ubisoft.com/pt-br/ubisoft-connect/download' }
+    $t['Blizzard.BattleNet'] = @{ Nome = 'Battle.net'; Busca = 'Battle.net'; Alt = @(); Detect = @('Battle.net\Battle.net.exe'); Pagina = 'https://download.battle.net/en-us/desktop' }
+    return $t
+}
+'@
+
+Invoke-Expression $errCatalogCode
+Invoke-Expression $progTableCode
+
+function Write-ArquivosDeApoio {
+    # Recria TABELA_DE_ERROS.txt/.csv a cada abertura (sempre igual ao codigo) e cria PROGRAMAS.json se nao existir
+    try {
+        $dir = Split-Path -Parent $env:INSTALLER_FILE
+        $bom = New-Object System.Text.UTF8Encoding($true)
+        $sb = New-Object System.Text.StringBuilder
+        [void]$sb.AppendLine("TABELA DE CODIGOS DE ERRO - Assistente de Formatacao $VersaoAtual")
+        [void]$sb.AppendLine("Este arquivo e recriado automaticamente toda vez que o MENU.BAT abre.")
+        [void]$sb.AppendLine("Quando algo falha, o log mostra: ERRO <numero> (NOME). Procure o numero abaixo.")
+        [void]$sb.AppendLine("Historico das falhas: LOG_DE_ERROS.txt (na mesma pasta do MENU.BAT).")
+        [void]$sb.AppendLine("")
+        $csv = New-Object System.Text.StringBuilder
+        [void]$csv.AppendLine('Codigo;Nome;O que e;Causa provavel;O que fazer')
+        foreach ($k in ($ErroCatalogo.Keys | Sort-Object)) {
+            $i = $ErroCatalogo[$k]
+            [void]$sb.AppendLine("ERRO $k - $($i.Nome)")
+            [void]$sb.AppendLine("  O que e        : $($i.Desc)")
+            [void]$sb.AppendLine("  Causa provavel : $($i.Causa)")
+            [void]$sb.AppendLine("  O que fazer    : $($i.Acao)")
+            [void]$sb.AppendLine("")
+            [void]$csv.AppendLine(('{0};{1};"{2}";"{3}";"{4}"' -f $k, $i.Nome, $i.Desc, $i.Causa, $i.Acao))
+        }
+        [void]$sb.AppendLine("CODIGOS BRUTOS RECONHECIDOS (aparecem entre colchetes no log)")
+        foreach ($k in ($ErroRawMap.Keys | Sort-Object { [int64]$_ })) { [void]$sb.AppendLine("  $k  ->  ERRO $($ErroRawMap[$k])") }
+        [void]$sb.AppendLine("  1600 a 1650  ->  ERRO 21 (erros do Windows Installer / MSI)")
+        [void]$sb.AppendLine("  qualquer outro  ->  ERRO 19")
+        [void]$sb.AppendLine("  -1978335189  ->  nao e erro: o programa ja estava instalado")
+        [IO.File]::WriteAllText((Join-Path $dir 'TABELA_DE_ERROS.txt'), $sb.ToString(), $bom)
+        [IO.File]::WriteAllText((Join-Path $dir 'TABELA_DE_ERROS.csv'), $csv.ToString(), $bom)
+
+        $jf = Join-Path $dir 'PROGRAMAS.json'
+        if (-not (Test-Path -LiteralPath $jf)) {
+            $def = Get-ProgramTableDefault
+            $lista = @()
+            foreach ($k in ($def.Keys | Sort-Object)) {
+                $e = $def[$k]
+                $o = [ordered]@{ Id = $k; Nome = [string]$e.Nome; Busca = [string]$e.Busca; Alt = @($e.Alt); Detect = @($e.Detect); Url = [string]$e.Url; Tipo = [string]$e.Tipo; Args = [string]$e.Args; Assinatura = [string]$e.Assinatura; Pagina = [string]$e.Pagina; Especial = [string]$e.Especial }
+                $lista += [pscustomobject]$o
+            }
+            $json = @{ comentario = 'Tabela de programas. Se o WinGet falhar ou o ID mudar, o programa usa Alt (IDs alternativos), Busca (nome) e Url (download direto). Edite so o que mudou; campos vazios usam o padrao interno.'; programas = $lista } | ConvertTo-Json -Depth 5
+            [IO.File]::WriteAllText($jf, $json, $bom)
+        }
+    } catch {}
+}
+Write-ArquivosDeApoio
+
 # =====================================================================
 # SEÇÃO 2: MOTOR DE INSTALAÇÃO COMPARTILHADO (COM TIMEOUT E FALLBACKS)
 # =====================================================================
@@ -210,40 +402,162 @@ function Invoke-ProcessWithTimeout {
     }
 }
 
+function Test-Internet {
+    if ($global:NetOk) { return $true }
+    foreach ($h in @('https://www.msftconnecttest.com/connecttest.txt', 'https://aka.ms/getwinget', 'https://www.google.com/generate_204')) {
+        try {
+            $null = Invoke-WebRequest -Uri $h -UseBasicParsing -TimeoutSec 8 -ErrorAction Stop
+            $global:NetOk = $true
+            return $true
+        } catch {}
+    }
+    return $false
+}
+
+function Test-OsWinget {
+    # WinGet exige Windows 10 1809 (build 17763) ou superior; Windows 11 (22000+) tambem serve
+    $b = 0
+    if ($env:WIN_BUILD) { [void][int]::TryParse($env:WIN_BUILD, [ref]$b) }
+    if ($b -eq 0) { try { $b = [int][Environment]::OSVersion.Version.Build } catch {} }
+    return ($b -ge 17763)
+}
+
 function Get-WingetExecutable {
     $wingetCommand = Get-Command winget.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($wingetCommand) { return $wingetCommand.Source }
+    if ($wingetCommand -and $wingetCommand.Source -and (Test-Path -LiteralPath $wingetCommand.Source)) { return $wingetCommand.Source }
     try {
         $appInstaller = Get-AppxPackage -Name Microsoft.DesktopAppInstaller -ErrorAction SilentlyContinue | Sort-Object Version -Descending | Select-Object -First 1
-        if ($appInstaller) {
+        if ($appInstaller -and $appInstaller.InstallLocation) {
             $candidate = Join-Path $appInstaller.InstallLocation 'winget.exe'
-            if (Test-Path $candidate) { return $candidate }
+            if (Test-Path -LiteralPath $candidate) { return $candidate }
         }
     } catch {}
+    try {
+        $wa = Join-Path $env:ProgramFiles 'WindowsApps'
+        $c = Get-ChildItem -Path (Join-Path $wa 'Microsoft.DesktopAppInstaller_*_8wekyb3d8bbwe\winget.exe') -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+        if ($c) { return $c.FullName }
+    } catch {}
+    $alias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe'
+    if (Test-Path -LiteralPath $alias) { return $alias }
     return $null
 }
 
-function Ensure-WinGetInstalled {
-    if (Get-WingetExecutable) { return }
-    Write-Host "##INFO WinGet nao detectado. Instalando App Installer..."
-    $tmpFile = Join-Path $env:TEMP ("WinGet_" + [guid]::NewGuid().ToString('N') + ".msixbundle")
+function Install-WinGetPacote {
+    # Metodo 2: baixa o App Installer (msixbundle) e as dependencias (VCLibs e UI.Xaml) e instala
+    $tmp = Join-Path $env:TEMP ('wg_' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Force -Path $tmp | Out-Null
     try {
-        Invoke-WebRequest -Uri "https://aka.ms/getwinget" -OutFile $tmpFile -UseBasicParsing -TimeoutSec 90 -ErrorAction Stop
-        Add-AppxPackage -Path $tmpFile -ErrorAction Stop
-        Write-Host "##INFO WinGet instalado com sucesso!"
-    } catch {
-        Write-Host "##INFO WinGet indisponivel. Usando downloads diretos."
+        $arch = 'x64'
+        if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { $arch = 'arm64' }
+        elseif (-not (Test-Os64)) { $arch = 'x86' }
+        $deps = @()
+        $vclibs = Join-Path $tmp 'VCLibs.appx'
+        if (Download-FileSafe -Uri ("https://aka.ms/Microsoft.VCLibs.$arch.14.00.Desktop.appx") -OutFile $vclibs -TimeoutSec 120 -MinBytes 100000) { $deps += $vclibs }
+        $xaml = Join-Path $tmp 'UIXaml.appx'
+        if (Download-FileSafe -Uri ("https://github.com/microsoft/microsoft-ui-xaml/releases/download/v2.8.6/Microsoft.UI.Xaml.2.8.$arch.appx") -OutFile $xaml -TimeoutSec 120 -MinBytes 100000) { $deps += $xaml }
+        $bundle = Join-Path $tmp 'WinGet.msixbundle'
+        if (-not (Download-FileSafe -Uri 'https://aka.ms/getwinget' -OutFile $bundle -TimeoutSec 180 -MinBytes 1000000)) {
+            Write-Host "##INFO Nao consegui baixar o App Installer (aka.ms/getwinget)."
+            return
+        }
+        try {
+            if ($deps.Count -gt 0) { $null = Add-AppxPackage -Path $bundle -DependencyPath $deps -ErrorAction Stop }
+            else { $null = Add-AppxPackage -Path $bundle -ErrorAction Stop }
+        } catch {
+            Write-Host ("##INFO Add-AppxPackage: " + ($_.Exception.Message -replace '\s+', ' '))
+            try { $null = Add-AppxPackage -Path $bundle -ErrorAction Stop } catch {}
+        }
     } finally {
-        Remove-Item -LiteralPath $tmpFile -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
 
+function Install-WinGetViaModulo {
+    # Metodo 3: modulo oficial Microsoft.WinGet.Client (Repair-WinGetPackageManager)
+    try {
+        Write-Host "##INFO Metodo 3: modulo Microsoft.WinGet.Client..."
+        Set-SafeTls
+        if (-not (Get-PackageProvider -Name NuGet -ErrorAction SilentlyContinue)) {
+            Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -ErrorAction Stop | Out-Null
+        }
+        Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery -Scope AllUsers -ErrorAction Stop | Out-Null
+        Import-Module Microsoft.WinGet.Client -ErrorAction Stop
+        Repair-WinGetPackageManager -AllUsers -ErrorAction Stop | Out-Null
+    } catch {
+        Write-Host ("##INFO Metodo 3 falhou: " + ($_.Exception.Message -replace '\s+', ' '))
+    }
+}
+
+function Ensure-WinGetInstalled {
+    # Devolve $true se o WinGet esta pronto. O resultado fica guardado para nao repetir tentativas.
+    if ($global:WingetPronto) { return $true }
+    if ($global:WingetFalhou) { return $false }
+
+    $wg = Get-WingetExecutable
+    if (-not $wg) {
+        if (-not (Test-OsWinget)) {
+            Write-Host "##INFO WinGet exige Windows 10 1809 ou superior. Vou usar a tabela de programas (download direto)."
+            Write-ErroLog "ERRO 3 (WINGET_AUSENTE): Windows build $($env:WIN_BUILD) sem suporte a WinGet"
+            $global:WingetFalhou = $true
+            return $false
+        }
+        Write-Host "##INFO WinGet nao detectado. Instalando o recurso (App Installer) antes dos programas..."
+        if (-not (Test-Internet)) {
+            Write-Host "##INFO [ERRO 2] Sem internet: nao da para baixar o WinGet."
+            Write-ErroLog "ERRO 2 (SEM_INTERNET): nao foi possivel instalar o WinGet"
+            $global:WingetFalhou = $true
+            return $false
+        }
+        Write-Host "##INFO Metodo 1: registrando o App Installer que ja vem no Windows..."
+        try { $null = Add-AppxPackage -RegisterByFamilyName -MainPackage 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe' -ErrorAction Stop } catch {}
+        $wg = Get-WingetExecutable
+        if (-not $wg) {
+            Write-Host "##INFO Metodo 2: baixando App Installer + dependencias..."
+            Install-WinGetPacote | Out-Null
+            $wg = Get-WingetExecutable
+        }
+        if (-not $wg) {
+            Install-WinGetViaModulo | Out-Null
+            $wg = Get-WingetExecutable
+        }
+        if (-not $wg) {
+            Write-Host "##INFO [ERRO 3] Nao foi possivel instalar o WinGet. Usando a tabela de programas (download direto)."
+            Write-ErroLog "ERRO 3 (WINGET_AUSENTE): as 3 tentativas de instalar o WinGet falharam"
+            $global:WingetFalhou = $true
+            return $false
+        }
+        Write-Host "##INFO WinGet instalado com sucesso!"
+    }
+    $global:WingetPronto = $true
+    # atualiza o catalogo uma unica vez por execucao
+    $null = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList 'source update --disable-interactivity' -TimeoutSeconds 90
+    return $true
+}
+
 function Invoke-WingetSafe {
-    param([string]$Id, [int]$TimeoutSeconds = 180)
+    param([string]$Id, [int]$TimeoutSeconds = 180, [switch]$PorNome)
+    [void](Ensure-WinGetInstalled)
+    if (-not $global:WingetPronto) { return 1 }
     $wg = Get-WingetExecutable
     if (-not $wg) { return 1 }
-    $args = "install --exact --id $Id --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity"
-    return (Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList $args -TimeoutSeconds $TimeoutSeconds)
+    $alvo = "--id $Id"
+    if ($PorNome) { $alvo = "--name `"$Id`"" }
+    $wgArgs = "install --exact $alvo --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity"
+    $code = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList $wgArgs -TimeoutSeconds $TimeoutSeconds
+    # catalogo quebrado: reseta as fontes uma vez e tenta de novo
+    if (@(-1978335221, -1978335217, -1978335211) -contains $code -and -not $global:WingetFontesReset) {
+        $global:WingetFontesReset = $true
+        Write-Host "##INFO Catalogo do WinGet com problema (ERRO 4). Reiniciando as fontes e tentando de novo..."
+        $null = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList 'source reset --force --disable-interactivity' -TimeoutSeconds 60
+        $null = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList 'source update --disable-interactivity' -TimeoutSeconds 90
+        $code = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList $wgArgs -TimeoutSeconds $TimeoutSeconds
+    }
+    return $code
+}
+
+function Set-FalhaDownload {
+    param([string]$Detalhe = '')
+    if (Test-Internet) { Set-Falha 8 $Detalhe } else { Set-Falha 2 $Detalhe }
 }
 
 function Download-FileSafe {
@@ -343,7 +657,7 @@ function Install-GamerNetFx3 {
     }
 
     Write-Host "##INFO Nao foi possivel ativar o .NET 3.5. Dica: monte a ISO do Windows (ou plugue o pendrive de instalacao) e rode o Kit Gamer de novo."
-    $global:LASTEXITCODE = 1
+    Set-Falha 15 '.NET Framework 3.5'
 }
 
 function Test-DotNetDesktop8Installed {
@@ -388,8 +702,7 @@ function Get-DotNetDesktopRuntimeUrls {
 function Install-GamerDotNet8 {
     if (Test-DotNetDesktop8Installed) { Write-Host "##INFO .NET Desktop Runtime 8 ja esta instalado."; $global:LASTEXITCODE = -1978335189; return }
     $okCodes = @(0, 3010, 1641, 1638)
-    Ensure-WinGetInstalled
-
+    [void](Ensure-WinGetInstalled)
     Write-Host "##INFO Tentativa 1: .NET Desktop Runtime 8 via WinGet..."
     $code = Invoke-WingetSafe -Id "Microsoft.DotNet.DesktopRuntime.8" -TimeoutSeconds 240
     if ($code -eq 0 -or $code -eq -1978335189 -or (Test-DotNetDesktop8Installed)) { $global:LASTEXITCODE = 0; return }
@@ -428,11 +741,11 @@ function Install-GamerDotNet8 {
         }
     }
     Write-Host "##INFO Nao foi possivel instalar o .NET Desktop Runtime 8 (verifique a internet e tente de novo)."
-    $global:LASTEXITCODE = 1
+    Set-FalhaDownload '.NET Desktop Runtime 8'
 }
 
 function Install-GamerVCRedist {
-    Ensure-WinGetInstalled
+    [void](Ensure-WinGetInstalled)
     Write-Host "##INFO Tentativa 1: Instalando Visual C++ 2015-2022 (x64/x86) via WinGet..."
     $c64 = Invoke-WingetSafe -Id "Microsoft.VCRedist.2015+.x64" -TimeoutSeconds 150
     $c86 = Invoke-WingetSafe -Id "Microsoft.VCRedist.2015+.x86" -TimeoutSeconds 150
@@ -460,7 +773,7 @@ function Install-GamerVCRedist {
     $msOk = $false
     foreach ($arch in @("x64", "x86")) {
         $msUrl = "https://aka.ms/vs/17/release/vc_redist.$arch.exe"
-        $msFile = Join-Path $env:TEMP ("vc_ms_$arch_" + [guid]::NewGuid().ToString('N') + ".exe")
+        $msFile = Join-Path $env:TEMP ("vc_ms_${arch}_" + [guid]::NewGuid().ToString('N') + ".exe")
         try {
             if (Download-FileSafe -Uri $msUrl -OutFile $msFile -TimeoutSec 90) {
                 $exit = Invoke-ProcessWithTimeout -FilePath $msFile -ArgumentList "/install /quiet /norestart" -TimeoutSeconds 120
@@ -468,11 +781,11 @@ function Install-GamerVCRedist {
             }
         } finally { Remove-Item -LiteralPath $msFile -Force -ErrorAction SilentlyContinue }
     }
-    $global:LASTEXITCODE = if ($msOk) { 0 } else { 1 }
+    if ($msOk) { $global:LASTEXITCODE = 0 } else { Set-FalhaDownload 'Visual C++ Redistributable' }
 }
 
 function Install-GamerDirectX {
-    Ensure-WinGetInstalled
+    [void](Ensure-WinGetInstalled)
     Write-Host "##INFO Tentativa 1: Instalando DirectX via WinGet..."
     $wgCode = Invoke-WingetSafe -Id "Microsoft.DirectX" -TimeoutSeconds 180
     if ($wgCode -eq 0 -or $wgCode -eq -1978335189) { $global:LASTEXITCODE = $wgCode; return }
@@ -510,11 +823,11 @@ function Install-GamerDirectX {
             Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
-    $global:LASTEXITCODE = 1
+    Set-FalhaDownload 'DirectX'
 }
 
 function Install-GamerGPUApp {
-    Ensure-WinGetInstalled
+    [void](Ensure-WinGetInstalled)
     Write-Host "##INFO Detectando Hardware de Video (Intel/AMD/NVIDIA)..."
     try {
         $gpus = Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue
@@ -569,7 +882,7 @@ function Invoke-WindowsUpdate {
         Write-Host "##INFO Baixado. Instalando agora (pode demorar)..."
         $installer = $session.CreateUpdateInstaller(); $installer.Updates = $result.Updates; $installResult = $installer.Install()
         $global:LASTEXITCODE = if ($installResult.ResultCode -eq 2) { 0 } else { $installResult.ResultCode }
-    } catch { Write-Host ("##INFO Erro interno: " + $_.Exception.Message); $global:LASTEXITCODE = 1 }
+    } catch { Write-Host ("##INFO Erro interno: " + $_.Exception.Message); Set-Falha 19 ("Windows Update: " + ($_.Exception.Message -replace '\s+', ' ')) }
 }
 
 function Invoke-DriverUpdate {
@@ -584,7 +897,7 @@ function Invoke-DriverUpdate {
         Write-Host "##INFO Instalando drivers na maquina..."
         $installer = $session.CreateUpdateInstaller(); $installer.Updates = $result.Updates; $installResult = $installer.Install()
         $global:LASTEXITCODE = if ($installResult.ResultCode -eq 2) { 0 } else { $installResult.ResultCode }
-    } catch { Write-Host ("##INFO Erro ao buscar drivers: " + $_.Exception.Message); $global:LASTEXITCODE = 1 }
+    } catch { Write-Host ("##INFO Erro ao buscar drivers: " + $_.Exception.Message); Set-Falha 19 ("Drivers: " + ($_.Exception.Message -replace '\s+', ' ')) }
 }
 
 function Get-VerifiedInstaller {
@@ -676,45 +989,176 @@ function Install-MenuPackageDirect {
     }
 }
 
+function Get-ProgramTable {
+    # Tabela interna + (opcional) PROGRAMAS.json ao lado do MENU.BAT. O JSON so precisa ter o que mudou.
+    if ($global:ProgTable) { return $global:ProgTable }
+    $t = Get-ProgramTableDefault
+    try {
+        $jf = Join-Path (Split-Path -Parent $env:INSTALLER_FILE) 'PROGRAMAS.json'
+        if (Test-Path -LiteralPath $jf) {
+            try {
+                $j = [IO.File]::ReadAllText($jf, [Text.Encoding]::UTF8) | ConvertFrom-Json
+                foreach ($p in @($j.programas)) {
+                    if (-not $p.Id) { continue }
+                    $e = @{}
+                    if ($t.ContainsKey($p.Id)) { $e = $t[$p.Id] }
+                    foreach ($f in 'Nome', 'Busca', 'Url', 'Tipo', 'Args', 'Assinatura', 'Pagina', 'Especial') { if ($p.$f) { $e[$f] = [string]$p.$f } }
+                    if ($p.Alt) { $e['Alt'] = @($p.Alt) }
+                    if ($p.Detect) { $e['Detect'] = @($p.Detect) }
+                    $t[$p.Id] = $e
+                }
+            } catch {
+                Write-Host "##INFO [AVISO ERRO 17] PROGRAMAS.json invalido. Usando a tabela interna."
+                Write-ErroLog "ERRO 17 (TABELA_INVALIDA): PROGRAMAS.json com erro de sintaxe"
+            }
+        }
+    } catch {}
+    $global:ProgTable = $t
+    return $t
+}
+
+function Test-AppDetectado {
+    param([string]$Id)
+    $tab = Get-ProgramTable
+    if (-not $tab.ContainsKey($Id)) { return $false }
+    $e = $tab[$Id]
+    if (-not $e.Detect) { return $false }
+    $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramW6432, $env:LOCALAPPDATA) | Where-Object { $_ } | Select-Object -Unique
+    foreach ($root in $roots) {
+        foreach ($rel in @($e.Detect)) {
+            if (Test-Path -LiteralPath (Join-Path $root $rel)) { return $true }
+        }
+    }
+    return $false
+}
+
+function Complete-AppOk {
+    param([string]$Id, [int]$Code = 0)
+    if ($Id -eq 'Google.Chrome') { try { Set-TaskbarChromeLayout } catch {} }
+    if ($Code -eq -1978335189 -or $Code -eq -1978335135) { $global:LASTEXITCODE = -1978335189 }
+    else { $global:LASTEXITCODE = 0 }
+}
+
 function Install-AppFallback {
+    # Ordem: (0) ja instalado? -> (1) WinGet com o ID -> (2) IDs alternativos e busca por nome (tabela)
+    #        -> (3) instalador direto da tabela -> (4) abre a pagina oficial e devolve o codigo de erro
     param([string]$Id)
     $global:LASTEXITCODE = 1
-    Ensure-WinGetInstalled
-
-    if (@('RARLab.WinRAR','Guru3D.Afterburner') -contains $Id -and (Test-MenuPackageInstalled -Id $Id)) {
-        $global:LASTEXITCODE = -1978335189; return
-    }
-    if ($Id -eq 'Adobe.Acrobat.Reader.64-bit' -and (Test-AdobeReaderInstalled)) {
-        $global:LASTEXITCODE = -1978335189; return
-    }
-    if ($Id -eq 'SumatraPDF.SumatraPDF' -and (Test-SumatraInstalled)) {
-        $global:LASTEXITCODE = -1978335189; return
-    }
+    $global:ErrCode = 0
+    $global:ErrDet = ''
     try {
-        $wingetCode = Invoke-WingetSafe -Id $Id -TimeoutSeconds 240
-        if ($wingetCode -eq 0 -or $wingetCode -eq -1978335189) {
-            if ($Id -eq 'Google.Chrome') { Set-TaskbarChromeLayout }
-            $global:LASTEXITCODE = $wingetCode; return
+        $tab = Get-ProgramTable
+        $e = $null
+        if ($tab.ContainsKey($Id)) { $e = $tab[$Id] }
+        $nome = $Id
+        if ($e -and $e.Nome) { $nome = $e.Nome }
+
+        if (Test-AppDetectado -Id $Id) {
+            Write-Host "##INFO $nome ja esta instalado."
+            $global:LASTEXITCODE = -1978335189
+            return
         }
-        switch ($Id) {
-            'Google.Chrome' {
-                $fileName = 'ChromeEnterprise_' + [guid]::NewGuid().ToString('N') + '.msi'
-                $setup = Get-VerifiedInstaller -Uri 'https://dl.google.com/dl/chrome/install/googlechromestandaloneenterprise64.msi' -FileName $fileName -PublisherPattern '(?i)(CN=Google LLC|O=Google LLC)'
-                $code = Invoke-ProcessWithTimeout -FilePath (Join-Path $env:SystemRoot 'System32\msiexec.exe') -ArgumentList "/i `"$setup`" /qn /norestart" -TimeoutSeconds 180
-                Remove-Item -LiteralPath $setup -Force -ErrorAction SilentlyContinue
-                if ($code -eq 0 -or $code -eq 3010) { Set-TaskbarChromeLayout }
-                $global:LASTEXITCODE = $code; return
+        if (-not (Test-Internet)) {
+            Write-Host "##INFO Sem internet para instalar $nome."
+            Set-Falha 2 "$nome"
+            return
+        }
+
+        $ultimoErro = 6
+        $semFonte = $true
+        if ($e -and ($e.Url -or $e.Especial)) { $semFonte = $false }
+
+        # (1) e (2) WinGet
+        [void](Ensure-WinGetInstalled)
+        if ($global:WingetPronto) {
+            $ids = @($Id)
+            if ($e -and $e.Alt) { $ids += @($e.Alt) }
+            foreach ($tryId in $ids) {
+                $code = Invoke-WingetSafe -Id $tryId -TimeoutSeconds 240
+                if ($code -eq 0 -or $code -eq -1978335189 -or $code -eq -1978335135 -or (Test-AppDetectado -Id $Id)) {
+                    Complete-AppOk -Id $Id -Code $code
+                    return
+                }
+                $ultimoErro = Convert-RawToErr $code
+                if ($ultimoErro -eq 19) { $ultimoErro = 6 }
+                Write-Host "##INFO WinGet ($tryId) falhou: codigo $code (ERRO $ultimoErro)."
+                if ($code -eq 1460) { break }
             }
-            'Adobe.Acrobat.Reader.64-bit' { Install-AdobeReaderDirect; return }
-            'RARLab.WinRAR' { Install-MenuPackageDirect -Id $Id; return }
-            'Guru3D.Afterburner' { Install-MenuPackageDirect -Id $Id; return }
-            default { $global:LASTEXITCODE = 1; return }
+            if ($ultimoErro -eq 5 -and $e -and $e.Busca) {
+                Write-Host "##INFO ID nao encontrado. Procurando pelo nome na tabela: $($e.Busca)..."
+                $code = Invoke-WingetSafe -Id $e.Busca -TimeoutSeconds 240 -PorNome
+                if ($code -eq 0 -or $code -eq -1978335189 -or $code -eq -1978335135 -or (Test-AppDetectado -Id $Id)) {
+                    Complete-AppOk -Id $Id -Code $code
+                    return
+                }
+                $c2 = Convert-RawToErr $code
+                if ($c2 -ne 19) { $ultimoErro = $c2 }
+            }
+        } else {
+            $ultimoErro = 3
         }
-    }
-    catch {
-        if ($Id -eq 'Adobe.Acrobat.Reader.64-bit') { Install-AdobeReaderDirect; return }
-        if (@('RARLab.WinRAR','Guru3D.Afterburner') -contains $Id) { Install-MenuPackageDirect -Id $Id; return }
-        $global:LASTEXITCODE = 1
+
+        # (3a) instaladores especiais ja existentes neste programa
+        if ($e -and $e.Especial) {
+            Write-Host "##INFO Tentando instalacao direta de $nome..."
+            if ($e.Especial -eq 'MenuPackage') { Install-MenuPackageDirect -Id $Id }
+            elseif ($e.Especial -eq 'Adobe') { Install-AdobeReaderDirect }
+            $r = $global:LASTEXITCODE
+            if ($r -eq 0 -or $r -eq -1978335189) { Complete-AppOk -Id $Id -Code $r; return }
+            $ultimoErro = 8
+        }
+
+        # (3b) download direto pela tabela
+        if ($e -and $e.Url) {
+            Write-Host "##INFO Tentando download direto de $nome (tabela de programas)..."
+            $ext = '.exe'
+            if ($e.Tipo -eq 'msi') { $ext = '.msi' }
+            $dl = Join-Path $env:TEMP ('app_' + [guid]::NewGuid().ToString('N') + $ext)
+            try {
+                if (-not (Download-FileSafe -Uri $e.Url -OutFile $dl -TimeoutSec 240 -MinBytes 300000)) {
+                    $ultimoErro = 8
+                    Write-Host "##INFO Download direto de $nome falhou (ERRO 8)."
+                } else {
+                    $assinaturaOk = $true
+                    if ($e.Assinatura) {
+                        $sig = Get-AuthenticodeSignature -FilePath $dl
+                        if ($sig.Status -ne 'Valid' -or -not $sig.SignerCertificate -or $sig.SignerCertificate.Subject -notmatch $e.Assinatura) {
+                            $assinaturaOk = $false
+                            $ultimoErro = 9
+                            Write-Host "##INFO Assinatura digital de $nome nao confere (ERRO 9)."
+                        }
+                    }
+                    if ($assinaturaOk) {
+                        if ($e.Tipo -eq 'msi') {
+                            $code = Invoke-ProcessWithTimeout -FilePath (Join-Path $env:SystemRoot 'System32\msiexec.exe') -ArgumentList ("/i `"$dl`" " + $e.Args) -TimeoutSeconds 300
+                        } else {
+                            $code = Invoke-ProcessWithTimeout -FilePath $dl -ArgumentList $e.Args -TimeoutSeconds 300
+                        }
+                        if (@(0, 3010, 1641) -contains $code) {
+                            if ((-not $e.Detect) -or (Test-AppDetectado -Id $Id)) { Complete-AppOk -Id $Id -Code 0; return }
+                            $ultimoErro = 10
+                        } else {
+                            $ultimoErro = Convert-RawToErr $code
+                            if ($ultimoErro -eq 19) { $ultimoErro = 21 }
+                            Write-Host "##INFO Instalador de $nome terminou com codigo $code (ERRO $ultimoErro)."
+                        }
+                    }
+                }
+            } finally {
+                Remove-Item -LiteralPath $dl -Force -ErrorAction SilentlyContinue
+            }
+        }
+
+        # (4) nada funcionou
+        if ($e -and $e.Pagina -and $ultimoErro -ne 2) {
+            Write-Host "##INFO Abrindo a pagina oficial de $nome para instalar manualmente..."
+            try { Start-Process $e.Pagina -ErrorAction SilentlyContinue } catch {}
+        }
+        $det = $nome
+        if ($semFonte) { $det = "$nome (sem link direto na tabela de programas - ERRO 14)" }
+        Set-Falha $ultimoErro $det
+    } catch {
+        Set-Falha 19 ("excecao: " + ($_.Exception.Message -replace '\s+', ' '))
     }
 }
 
@@ -1147,12 +1591,14 @@ function Install-OfficeDeployment {
         }
         else {
             Write-Host "##INFO Instalador retornou codigo: $exitCode"
-            $global:LASTEXITCODE = $exitCode
+            $ec = Convert-RawToErr $exitCode
+            if ($ec -eq 19) { $ec = 21 }
+            Set-Falha $ec "Office (codigo $exitCode)"
         }
     }
     catch {
         Write-Host "##INFO Erro na instalacao do Office: $($_.Exception.Message)"
-        $global:LASTEXITCODE = 1
+        Set-Falha 19 ("Office: " + ($_.Exception.Message -replace '\s+', ' '))
     }
     finally {
         if ($exe -and (Test-Path -LiteralPath $exe)) {
@@ -1325,6 +1771,7 @@ public class TaskbarPinner
     Write-Host "##INFO Configuracao finalizada."
 }
 '@
+$appInstallHelpers = $errCatalogCode + "`r`n" + $progTableCode + "`r`n" + $appInstallHelpers
 
 function Initialize-SafeWinForms {
     # Evita a janela do .NET "Ocorreu uma excecao nao tratada... Continuar / Encerrar":
@@ -1413,9 +1860,9 @@ if ($ModoExecucao -eq 'GUI') {
     }
 
     function Passo($n, $tot, $nome, $cmd) {
-        "Write-Host '##AGORA [$n/$tot] $nome'; `$global:LASTEXITCODE = 0; $cmd; `$c = `$global:LASTEXITCODE; " +
+        "Write-Host '##AGORA [$n/$tot] $nome'; `$global:LASTEXITCODE = 0; `$global:ErrCode = 0; `$global:ErrDet = ''; $cmd; `$c = `$global:LASTEXITCODE; " +
         "if (`$c -eq 0) { Write-Host '##OK $nome' } elseif (`$c -eq -1978335189) { Write-Host '##JA $nome' } " +
-        "else { Write-Host ('##ERRO $nome (codigo ' + `$c + ')'); `$global:falhou = 1 }"
+        "else { Write-Host (Format-ErroLinha '$nome' `$c); `$global:falhou = 1 }"
     }
 
     function Lote($passos) { "`$global:falhou = 0; " + ($passos -join "; ") + "; `$global:LASTEXITCODE = [int]`$global:falhou" }
@@ -7671,9 +8118,9 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     }
 
     function Passo($n, $tot, $nome, $cmd) {
-        "Write-Host '##AGORA [$n/$tot] $nome'; `$global:LASTEXITCODE = 0; $cmd; `$c = `$global:LASTEXITCODE; " +
+        "Write-Host '##AGORA [$n/$tot] $nome'; `$global:LASTEXITCODE = 0; `$global:ErrCode = 0; `$global:ErrDet = ''; $cmd; `$c = `$global:LASTEXITCODE; " +
         "if (`$c -eq 0) { Write-Host '##OK $nome' } elseif (`$c -eq -1978335189) { Write-Host '##JA $nome' } " +
-        "else { Write-Host ('##ERRO $nome (codigo ' + `$c + ')'); `$global:falhou = 1 }"
+        "else { Write-Host (Format-ErroLinha '$nome' `$c); `$global:falhou = 1 }"
     }
 
     function Lote($passos) { "`$global:falhou = 0; " + ($passos -join "; ") + "; `$global:LASTEXITCODE = [int]`$global:falhou" }
@@ -8378,9 +8825,9 @@ Prqb/Zubx0dFWVKK4GuKQ4TMtPA2W24P1heEzLMu2Bl2F33JbGsdHRWy1wMG7tDpzvt09okHcC0NHMI0
     }
 
     function Passo($n, $tot, $nome, $cmd) {
-        "Write-Host '##AGORA [$n/$tot] $nome'; `$global:LASTEXITCODE = 0; $cmd; `$c = `$global:LASTEXITCODE; " +
+        "Write-Host '##AGORA [$n/$tot] $nome'; `$global:LASTEXITCODE = 0; `$global:ErrCode = 0; `$global:ErrDet = ''; $cmd; `$c = `$global:LASTEXITCODE; " +
         "if (`$c -eq 0) { Write-Host '##OK $nome' } elseif (`$c -eq -1978335189) { Write-Host '##JA $nome' } " +
-        "else { Write-Host ('##ERRO $nome (codigo ' + `$c + ')'); `$global:falhou = 1 }"
+        "else { Write-Host (Format-ErroLinha '$nome' `$c); `$global:falhou = 1 }"
     }
 
     function Lote($passos) { "`$global:falhou = 0; " + ($passos -join "; ") + "; `$global:LASTEXITCODE = [int]`$global:falhou" }
