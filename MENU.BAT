@@ -70,8 +70,15 @@ echo  [1] Modo FULL
 echo  [2] Modo Compacto (leve, abas simples)
 echo  [3] Modo Tema GTA 6
 echo.
-choice /c 123 /n /m "> "
+choice /c 1234567890 /n /m "> "
 
+if errorlevel 10 goto INICIAR_HELIX
+if errorlevel 9 goto INICIAR_OUTRUN
+if errorlevel 8 goto INICIAR_MATRIX
+if errorlevel 7 goto INICIAR_MICA
+if errorlevel 6 goto INICIAR_CARBON
+if errorlevel 5 goto INICIAR_PS2
+if errorlevel 4 goto INICIAR_CYBER
 if errorlevel 3 goto INICIAR_GTA6
 if errorlevel 2 goto INICIAR_COMPACT
 if errorlevel 1 goto INICIAR_GUI
@@ -79,6 +86,13 @@ if errorlevel 1 goto INICIAR_GUI
 :RETOMAR_MODO
 set "UI_MODE_SALVO=GUI"
 if exist "%ProgramData%\AssistenteFormatacao\modo.txt" set /p UI_MODE_SALVO=<"%ProgramData%\AssistenteFormatacao\modo.txt"
+if /I "%UI_MODE_SALVO%"=="HELIX" goto INICIAR_HELIX
+if /I "%UI_MODE_SALVO%"=="OUTRUN" goto INICIAR_OUTRUN
+if /I "%UI_MODE_SALVO%"=="MATRIX" goto INICIAR_MATRIX
+if /I "%UI_MODE_SALVO%"=="MICA" goto INICIAR_MICA
+if /I "%UI_MODE_SALVO%"=="CARBON" goto INICIAR_CARBON
+if /I "%UI_MODE_SALVO%"=="PS2" goto INICIAR_PS2
+if /I "%UI_MODE_SALVO%"=="CYBER" goto INICIAR_CYBER
 if /I "%UI_MODE_SALVO%"=="GTA6" goto INICIAR_GTA6
 if /I "%UI_MODE_SALVO%"=="COMPACT" goto INICIAR_COMPACT
 goto INICIAR_GUI
@@ -97,6 +111,48 @@ exit /b
 :INICIAR_COMPACT
 cls
 set "UI_MODE=COMPACT"
+powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:INSTALLER_FILE,[Text.Encoding]::UTF8); $a=$s.IndexOf('#'+'PSSTART'); $b=$s.IndexOf('#'+'PSEND'); try { iex $s.Substring($a, $b-$a) } catch { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show(\"Erro: $_\") }"
+exit /b
+
+:INICIAR_CYBER
+cls
+set "UI_MODE=CYBER"
+powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:INSTALLER_FILE,[Text.Encoding]::UTF8); $a=$s.IndexOf('#'+'PSSTART'); $b=$s.IndexOf('#'+'PSEND'); try { iex $s.Substring($a, $b-$a) } catch { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show(\"Erro: $_\") }"
+exit /b
+
+:INICIAR_PS2
+cls
+set "UI_MODE=PS2"
+powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:INSTALLER_FILE,[Text.Encoding]::UTF8); $a=$s.IndexOf('#'+'PSSTART'); $b=$s.IndexOf('#'+'PSEND'); try { iex $s.Substring($a, $b-$a) } catch { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show(\"Erro: $_\") }"
+exit /b
+
+:INICIAR_CARBON
+cls
+set "UI_MODE=CARBON"
+powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:INSTALLER_FILE,[Text.Encoding]::UTF8); $a=$s.IndexOf('#'+'PSSTART'); $b=$s.IndexOf('#'+'PSEND'); try { iex $s.Substring($a, $b-$a) } catch { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show(\"Erro: $_\") }"
+exit /b
+
+:INICIAR_MICA
+cls
+set "UI_MODE=MICA"
+powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:INSTALLER_FILE,[Text.Encoding]::UTF8); $a=$s.IndexOf('#'+'PSSTART'); $b=$s.IndexOf('#'+'PSEND'); try { iex $s.Substring($a, $b-$a) } catch { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show(\"Erro: $_\") }"
+exit /b
+
+:INICIAR_MATRIX
+cls
+set "UI_MODE=MATRIX"
+powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:INSTALLER_FILE,[Text.Encoding]::UTF8); $a=$s.IndexOf('#'+'PSSTART'); $b=$s.IndexOf('#'+'PSEND'); try { iex $s.Substring($a, $b-$a) } catch { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show(\"Erro: $_\") }"
+exit /b
+
+:INICIAR_OUTRUN
+cls
+set "UI_MODE=OUTRUN"
+powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:INSTALLER_FILE,[Text.Encoding]::UTF8); $a=$s.IndexOf('#'+'PSSTART'); $b=$s.IndexOf('#'+'PSEND'); try { iex $s.Substring($a, $b-$a) } catch { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show(\"Erro: $_\") }"
+exit /b
+
+:INICIAR_HELIX
+cls
+set "UI_MODE=HELIX"
 powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "$s=[IO.File]::ReadAllText($env:INSTALLER_FILE,[Text.Encoding]::UTF8); $a=$s.IndexOf('#'+'PSSTART'); $b=$s.IndexOf('#'+'PSEND'); try { iex $s.Substring($a, $b-$a) } catch { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show(\"Erro: $_\") }"
 exit /b
 
@@ -4869,5 +4925,2690 @@ if ($ModoExecucao -eq 'GUI') {
     Invoke-AoEncerrar
     try { $timer.Dispose(); $form.Dispose() } catch {}
 
+} elseif ($ModoExecucao -eq 'CYBER') {
+    # =================================================================
+    # MODO 4: NEXUS-OS // INTERFACE FUTURISTA HUD
+    # =================================================================
+    Add-Type -AssemblyName System.Windows.Forms
+    Initialize-SafeWinForms
+    Add-Type -AssemblyName System.Drawing
+    [System.Windows.Forms.Application]::EnableVisualStyles()
+
+    # Telemetria nativa ultra-rapida (CPU e RAM sem travar a interface)
+    if (-not ('CyberTelemetry' -as [type])) {
+        try {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class CyberTelemetry {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    private class MEMORYSTATUSEX {
+        public uint dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX));
+        public uint dwMemoryLoad;
+        public ulong ullTotalPhys;
+        public ulong ullAvailPhys;
+        public ulong ullTotalPageFile;
+        public ulong ullAvailPageFile;
+        public ulong ullTotalVirtual;
+        public ulong ullAvailVirtual;
+        public ulong ullAvailExtendedVirtual;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GlobalMemoryStatusEx([In, Out] MEMORYSTATUSEX lpBuffer);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetSystemTimes(out long idleTime, out long kernelTime, out long userTime);
+
+    private static long _prevIdle = 0, _prevKernel = 0, _prevUser = 0;
+
+    public static double[] GetMemoryInfo() {
+        MEMORYSTATUSEX m = new MEMORYSTATUSEX();
+        if (GlobalMemoryStatusEx(m)) {
+            double totalGb = m.ullTotalPhys / (1024.0 * 1024.0 * 1024.0);
+            double usedGb = (m.ullTotalPhys - m.ullAvailPhys) / (1024.0 * 1024.0 * 1024.0);
+            return new double[] { m.dwMemoryLoad, usedGb, totalGb };
+        }
+        return new double[] { 0, 0, 0 };
+    }
+
+    public static int GetCpuUsage() {
+        long idle, kernel, user;
+        if (!GetSystemTimes(out idle, out kernel, out user)) return 0;
+        long dIdle = idle - _prevIdle;
+        long dKernel = kernel - _prevKernel;
+        long dUser = user - _prevUser;
+        _prevIdle = idle; _prevKernel = kernel; _prevUser = user;
+        long total = dKernel + dUser;
+        if (total <= 0) return 0;
+        int pct = (int)Math.Round(((total - dIdle) * 100.0) / total);
+        return Math.Max(0, Math.Min(100, pct));
+    }
+}
+'@
+        } catch {}
+    }
+
+    # Paleta Cyber HUD
+    $cVoid       = [System.Drawing.Color]::FromArgb(7, 10, 17)
+    $cHudTop     = [System.Drawing.Color]::FromArgb(11, 16, 28)
+    $cPanel      = [System.Drawing.Color]::FromArgb(14, 21, 36)
+    $cCard       = [System.Drawing.Color]::FromArgb(19, 28, 48)
+    $cCardHover  = [System.Drawing.Color]::FromArgb(27, 41, 70)
+    $cCyan       = [System.Drawing.Color]::FromArgb(0, 240, 255)
+    $cViolet     = [System.Drawing.Color]::FromArgb(168, 85, 247)
+    $cEmerald    = [System.Drawing.Color]::FromArgb(16, 255, 150)
+    $cAmber      = [System.Drawing.Color]::FromArgb(255, 184, 0)
+    $cCrimson    = [System.Drawing.Color]::FromArgb(255, 42, 109)
+    $cTxtMain    = [System.Drawing.Color]::FromArgb(238, 246, 255)
+    $cTxtSub     = [System.Drawing.Color]::FromArgb(148, 172, 204)
+    $cGridLine   = [System.Drawing.Color]::FromArgb(28, 42, 68)
+
+    # Desenho vetorial GDI+ dos emblemas futuristas
+    function New-CyberIcon {
+        param([string]$Tipo, [int]$W = 36, [int]$H = 36, [System.Drawing.Color]$Cor)
+        $bmp = New-Object System.Drawing.Bitmap($W, $H)
+        $g = [System.Drawing.Graphics]::FromImage($bmp)
+        $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $g.Clear([System.Drawing.Color]::Transparent)
+        $pen = New-Object System.Drawing.Pen($Cor, 2.0)
+        $br = New-Object System.Drawing.SolidBrush($Cor)
+        $cx = [int]($W / 2); $cy = [int]($H / 2)
+
+        switch ($Tipo) {
+            "Core" {
+                $pts = [System.Drawing.Point[]]@(
+                    (New-Object System.Drawing.Point($cx, 3)),
+                    (New-Object System.Drawing.Point(($W - 4), [int]($H * 0.28))),
+                    (New-Object System.Drawing.Point(($W - 4), [int]($H * 0.72))),
+                    (New-Object System.Drawing.Point($cx, ($H - 3))),
+                    (New-Object System.Drawing.Point(4, [int]($H * 0.72))),
+                    (New-Object System.Drawing.Point(4, [int]($H * 0.28)))
+                )
+                $g.DrawPolygon($pen, $pts)
+                $g.FillEllipse($br, ($cx - 5), ($cy - 5), 10, 10)
+            }
+            "Bolt" {
+                $pts = [System.Drawing.Point[]]@(
+                    (New-Object System.Drawing.Point(($cx + 2), 4)),
+                    (New-Object System.Drawing.Point(($cx - 7), ($cy + 2))),
+                    (New-Object System.Drawing.Point(($cx - 1), ($cy + 2))),
+                    (New-Object System.Drawing.Point(($cx - 3), ($H - 4))),
+                    (New-Object System.Drawing.Point(($cx + 7), ($cy - 2))),
+                    (New-Object System.Drawing.Point(($cx + 1), ($cy - 2)))
+                )
+                $g.FillPolygon($br, $pts)
+            }
+            "Chip" {
+                $g.DrawRectangle($pen, 9, 9, ($W - 18), ($H - 18))
+                $g.FillRectangle($br, 13, 13, ($W - 26), ($H - 26))
+                foreach ($o in @(12, 18, 24)) {
+                    if ($o -lt ($W - 8)) {
+                        $g.DrawLine($pen, $o, 4, $o, 9)
+                        $g.DrawLine($pen, $o, ($H - 9), $o, ($H - 4))
+                        $g.DrawLine($pen, 4, $o, 9, $o)
+                        $g.DrawLine($pen, ($W - 9), $o, ($W - 4), $o)
+                    }
+                }
+            }
+            "Key" {
+                $g.DrawEllipse($pen, 5, 11, 12, 12)
+                $g.DrawLine($pen, 17, 17, 30, 17)
+                $g.DrawLine($pen, 26, 17, 26, 23)
+                $g.DrawLine($pen, 30, 17, 30, 22)
+            }
+            "Shield" {
+                $pts = [System.Drawing.Point[]]@(
+                    (New-Object System.Drawing.Point($cx, 4)),
+                    (New-Object System.Drawing.Point(($W - 6), 9)),
+                    (New-Object System.Drawing.Point(($W - 7), 20)),
+                    (New-Object System.Drawing.Point($cx, ($H - 4))),
+                    (New-Object System.Drawing.Point(7, 20)),
+                    (New-Object System.Drawing.Point(6, 9))
+                )
+                $g.DrawPolygon($pen, $pts)
+                $g.DrawLine($pen, ($cx - 4), $cy, ($cx - 1), ($cy + 4))
+                $g.DrawLine($pen, ($cx - 1), ($cy + 4), ($cx + 6), ($cy - 4))
+            }
+        }
+        $pen.Dispose(); $br.Dispose(); $g.Dispose()
+        return $bmp
+    }
+
+    # Splash HUD Futurista
+    $splashCyber = New-Object System.Windows.Forms.Form
+    $splashCyber.ClientSize = New-Object System.Drawing.Size(500, 240)
+    $splashCyber.StartPosition = "CenterScreen"
+    $splashCyber.FormBorderStyle = "None"
+    $splashCyber.BackColor = $cVoid
+    $splashCyber.Opacity = 0.0
+    $splashCyber.Add_Paint({
+        $g = $_.Graphics
+        $pCyan = New-Object System.Drawing.Pen($cCyan, 2)
+        $g.DrawLine($pCyan, 0, 0, 40, 0); $g.DrawLine($pCyan, 0, 0, 0, 40)
+        $g.DrawLine($pCyan, 460, 0, 499, 0); $g.DrawLine($pCyan, 499, 0, 499, 40)
+        $g.DrawLine($pCyan, 0, 239, 40, 239); $g.DrawLine($pCyan, 0, 200, 0, 239)
+        $g.DrawLine($pCyan, 460, 239, 499, 239); $g.DrawLine($pCyan, 499, 200, 499, 239)
+        $pCyan.Dispose()
+    })
+
+    $picSplashCore = New-Object System.Windows.Forms.PictureBox
+    $picSplashCore.Size = New-Object System.Drawing.Size(64, 64)
+    $picSplashCore.Location = New-Object System.Drawing.Point(218, 22)
+    $picSplashCore.Image = New-CyberIcon -Tipo "Core" -W 64 -H 64 -Cor $cCyan
+    $splashCyber.Controls.Add($picSplashCore)
+
+    $lblSp1 = New-Object System.Windows.Forms.Label
+    $lblSp1.Text = "NEXUS-OS // AMBIENTE QUÂNTICO"
+    $lblSp1.Font = New-Object System.Drawing.Font("Consolas", 13, [System.Drawing.FontStyle]::Bold)
+    $lblSp1.ForeColor = $cCyan
+    $lblSp1.TextAlign = "MiddleCenter"
+    $lblSp1.Size = New-Object System.Drawing.Size(460, 26)
+    $lblSp1.Location = New-Object System.Drawing.Point(20, 96)
+    $splashCyber.Controls.Add($lblSp1)
+
+    $lblSp2 = New-Object System.Windows.Forms.Label
+    $lblSp2.Text = "SINCRONIZANDO TELEMETRIA E MÓDULOS DE AUTOMAÇÃO..."
+    $lblSp2.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold)
+    $lblSp2.ForeColor = $cTxtSub
+    $lblSp2.TextAlign = "MiddleCenter"
+    $lblSp2.Size = New-Object System.Drawing.Size(460, 20)
+    $lblSp2.Location = New-Object System.Drawing.Point(20, 128)
+    $splashCyber.Controls.Add($lblSp2)
+
+    $lblSp3 = New-Object System.Windows.Forms.Label
+    $lblSp3.Text = "ELSON (CRIATIVIDADE E TUDO) • BUILD $VersaoAtual"
+    $lblSp3.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold)
+    $lblSp3.ForeColor = $cViolet
+    $lblSp3.TextAlign = "MiddleCenter"
+    $lblSp3.Size = New-Object System.Drawing.Size(460, 18)
+    $lblSp3.Location = New-Object System.Drawing.Point(20, 152)
+    $splashCyber.Controls.Add($lblSp3)
+
+    $spBarBg = New-Object System.Windows.Forms.Panel
+    $spBarBg.Location = New-Object System.Drawing.Point(50, 188)
+    $spBarBg.Size = New-Object System.Drawing.Size(400, 6)
+    $spBarBg.BackColor = $cCard
+    $splashCyber.Controls.Add($spBarBg)
+
+    $spBarFill = New-Object System.Windows.Forms.Panel
+    $spBarFill.Location = New-Object System.Drawing.Point(0, 0)
+    $spBarFill.Size = New-Object System.Drawing.Size(0, 6)
+    $spBarFill.BackColor = $cCyan
+    $spBarBg.Controls.Add($spBarFill)
+
+    $spTimer = New-Object System.Windows.Forms.Timer
+    $spTimer.Interval = 20
+    $global:spStep = 0
+    $spTimer.Add_Tick({
+        $global:spStep++
+        if ($splashCyber.Opacity -lt 1.0) { $splashCyber.Opacity = [Math]::Min(1.0, $splashCyber.Opacity + 0.12) }
+        $spBarFill.Width = [int]([Math]::Min(1.0, ($global:spStep / 45.0)) * 400)
+        if ($global:spStep -ge 45) { $spTimer.Stop(); $splashCyber.Close() }
+    })
+    $splashCyber.Add_Shown({ $spTimer.Start() })
+    [void]$splashCyber.ShowDialog()
+    $spTimer.Dispose(); $splashCyber.Dispose()
+
+    # Janela Principal Nexus OS
+    $form = New-Object System.Windows.Forms.Form
+    $form.Icon = [System.Drawing.SystemIcons]::Application
+    $form.Text = "NEXUS-OS // Assistente de Formatação ($VersaoAtual)"
+    $form.ClientSize = New-Object System.Drawing.Size(1160, 710)
+    $form.StartPosition = "CenterScreen"
+    $form.FormBorderStyle = "None"
+    $form.BackColor = $cVoid
+    $form.ForeColor = $cTxtMain
+    $form.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+
+    # Barra Superior Customizada
+    $global:mouseOffset = $null
+    $titleBar = New-Object System.Windows.Forms.Panel
+    $titleBar.Location = New-Object System.Drawing.Point(0, 0)
+    $titleBar.Size = New-Object System.Drawing.Size(1160, 34)
+    $titleBar.BackColor = [System.Drawing.Color]::FromArgb(4, 6, 11)
+    $form.Controls.Add($titleBar)
+
+    $titleBar.Add_MouseDown({ if ($_.Button -eq "Left") { $global:mouseOffset = New-Object System.Drawing.Point($_.X, $_.Y) } })
+    $titleBar.Add_MouseMove({
+        if ($_.Button -eq "Left" -and $global:mouseOffset) {
+            $pos = [System.Windows.Forms.Control]::MousePosition
+            $pos.Offset(-$global:mouseOffset.X, -$global:mouseOffset.Y)
+            $form.Location = $pos
+        }
+    })
+
+    $lblTopTitle = New-Object System.Windows.Forms.Label
+    $lblTopTitle.Text = "  ◈ NEXUS-OS // ASSISTENTE DE FORMATAÇÃO QUANTUM ($VersaoAtual)"
+    $lblTopTitle.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold)
+    $lblTopTitle.ForeColor = $cCyan
+    $lblTopTitle.AutoSize = $true
+    $lblTopTitle.Location = New-Object System.Drawing.Point(8, 9)
+    $titleBar.Controls.Add($lblTopTitle)
+
+    $btnClose = New-Object System.Windows.Forms.Button
+    $btnClose.Text = "✕"; $btnClose.Size = New-Object System.Drawing.Size(44, 34); $btnClose.Location = New-Object System.Drawing.Point(1116, 0)
+    $btnClose.FlatStyle = "Flat"; $btnClose.FlatAppearance.BorderSize = 0; $btnClose.BackColor = $titleBar.BackColor; $btnClose.ForeColor = $cTxtMain; $btnClose.Cursor = "Hand"
+    $btnClose.Add_MouseEnter({ $this.BackColor = $cCrimson })
+    $btnClose.Add_MouseLeave({ $this.BackColor = $titleBar.BackColor })
+    $btnClose.Add_Click({ $form.Close() })
+    $titleBar.Controls.Add($btnClose)
+
+    $btnMin = New-Object System.Windows.Forms.Button
+    $btnMin.Text = "—"; $btnMin.Size = New-Object System.Drawing.Size(44, 34); $btnMin.Location = New-Object System.Drawing.Point(1072, 0)
+    $btnMin.FlatStyle = "Flat"; $btnMin.FlatAppearance.BorderSize = 0; $btnMin.BackColor = $titleBar.BackColor; $btnMin.ForeColor = $cTxtMain; $btnMin.Cursor = "Hand"
+    $btnMin.Add_MouseEnter({ $this.BackColor = $cCard })
+    $btnMin.Add_MouseLeave({ $this.BackColor = $titleBar.BackColor })
+    $btnMin.Add_Click({ $form.WindowState = "Minimized" })
+    $titleBar.Controls.Add($btnMin)
+
+    # Header HUD com Telemetria Viva (CPU / RAM / Rede)
+    $hudHeader = New-Object System.Windows.Forms.Panel
+    $hudHeader.Location = New-Object System.Drawing.Point(0, 34)
+    $hudHeader.Size = New-Object System.Drawing.Size(1160, 78)
+    $hudHeader.BackColor = $cHudTop
+    $form.Controls.Add($hudHeader)
+
+    $picReactor = New-Object System.Windows.Forms.PictureBox
+    $picReactor.Location = New-Object System.Drawing.Point(20, 13)
+    $picReactor.Size = New-Object System.Drawing.Size(52, 52)
+    $picReactor.Image = New-CyberIcon -Tipo "Core" -W 52 -H 52 -Cor $cCyan
+    $hudHeader.Controls.Add($picReactor)
+
+    $lblHudMain = New-Object System.Windows.Forms.Label
+    $lblHudMain.Text = "NEXUS-OS // AUTO-DEPLOY"
+    $lblHudMain.Font = New-Object System.Drawing.Font("Segoe UI", 14, [System.Drawing.FontStyle]::Bold)
+    $lblHudMain.ForeColor = $cTxtMain
+    $lblHudMain.AutoSize = $true
+    $lblHudMain.Location = New-Object System.Drawing.Point(82, 12)
+    $hudHeader.Controls.Add($lblHudMain)
+
+    $lblHudSub = New-Object System.Windows.Forms.Label
+    $lblHudSub.Text = "MODO FUTURISTA • ELSON (CRIATIVIDADE E TUDO)"
+    $lblHudSub.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold)
+    $lblHudSub.ForeColor = $cViolet
+    $lblHudSub.AutoSize = $true
+    $lblHudSub.Location = New-Object System.Drawing.Point(84, 42)
+    $hudHeader.Controls.Add($lblHudSub)
+
+    # Card Telemetria CPU
+    $cpuCard = New-Object System.Windows.Forms.Panel
+    $cpuCard.Location = New-Object System.Drawing.Point(455, 12)
+    $cpuCard.Size = New-Object System.Drawing.Size(185, 54)
+    $cpuCard.BackColor = $cPanel
+    $cpuCard.BorderStyle = "FixedSingle"
+    $hudHeader.Controls.Add($cpuCard)
+
+    $lblCpuTitle = New-Object System.Windows.Forms.Label
+    $lblCpuTitle.Text = "NÚCLEO CPU // CARGA"
+    $lblCpuTitle.Font = New-Object System.Drawing.Font("Consolas", 7.5, [System.Drawing.FontStyle]::Bold)
+    $lblCpuTitle.ForeColor = $cTxtSub
+    $lblCpuTitle.AutoSize = $true
+    $lblCpuTitle.Location = New-Object System.Drawing.Point(8, 6)
+    $cpuCard.Controls.Add($lblCpuTitle)
+
+    $lblCpuVal = New-Object System.Windows.Forms.Label
+    $lblCpuVal.Text = "0%"
+    $lblCpuVal.Font = New-Object System.Drawing.Font("Consolas", 11, [System.Drawing.FontStyle]::Bold)
+    $lblCpuVal.ForeColor = $cCyan
+    $lblCpuVal.AutoSize = $true
+    $lblCpuVal.Location = New-Object System.Drawing.Point(8, 22)
+    $cpuCard.Controls.Add($lblCpuVal)
+
+    $cpuBarBg = New-Object System.Windows.Forms.Panel; $cpuBarBg.Location = New-Object System.Drawing.Point(8, 44); $cpuBarBg.Size = New-Object System.Drawing.Size(167, 4); $cpuBarBg.BackColor = $cVoid; $cpuCard.Controls.Add($cpuBarBg)
+    $cpuBarFill = New-Object System.Windows.Forms.Panel; $cpuBarFill.Location = New-Object System.Drawing.Point(0, 0); $cpuBarFill.Size = New-Object System.Drawing.Size(10, 4); $cpuBarFill.BackColor = $cCyan; $cpuBarBg.Controls.Add($cpuBarFill)
+
+    # Card Telemetria RAM
+    $ramCard = New-Object System.Windows.Forms.Panel
+    $ramCard.Location = New-Object System.Drawing.Point(650, 12)
+    $ramCard.Size = New-Object System.Drawing.Size(195, 54)
+    $ramCard.BackColor = $cPanel
+    $ramCard.BorderStyle = "FixedSingle"
+    $hudHeader.Controls.Add($ramCard)
+
+    $lblRamTitle = New-Object System.Windows.Forms.Label
+    $lblRamTitle.Text = "MEMÓRIA // ALOCAÇÃO"
+    $lblRamTitle.Font = New-Object System.Drawing.Font("Consolas", 7.5, [System.Drawing.FontStyle]::Bold)
+    $lblRamTitle.ForeColor = $cTxtSub
+    $lblRamTitle.AutoSize = $true
+    $lblRamTitle.Location = New-Object System.Drawing.Point(8, 6)
+    $ramCard.Controls.Add($lblRamTitle)
+
+    $lblRamVal = New-Object System.Windows.Forms.Label
+    $lblRamVal.Text = "0.0 / 0.0 GB"
+    $lblRamVal.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
+    $lblRamVal.ForeColor = $cViolet
+    $lblRamVal.AutoSize = $true
+    $lblRamVal.Location = New-Object System.Drawing.Point(8, 23)
+    $ramCard.Controls.Add($lblRamVal)
+
+    $ramBarBg = New-Object System.Windows.Forms.Panel; $ramBarBg.Location = New-Object System.Drawing.Point(8, 44); $ramBarBg.Size = New-Object System.Drawing.Size(177, 4); $ramBarBg.BackColor = $cVoid; $ramCard.Controls.Add($ramBarBg)
+    $ramBarFill = New-Object System.Windows.Forms.Panel; $ramBarFill.Location = New-Object System.Drawing.Point(0, 0); $ramBarFill.Size = New-Object System.Drawing.Size(10, 4); $ramBarFill.BackColor = $cViolet; $ramBarBg.Controls.Add($ramBarFill)
+
+    # Card Rede + SO
+    $netHudCard = New-Object System.Windows.Forms.Panel
+    $netHudCard.Location = New-Object System.Drawing.Point(855, 12)
+    $netHudCard.Size = New-Object System.Drawing.Size(289, 54)
+    $netHudCard.BackColor = $cPanel
+    $netHudCard.BorderStyle = "FixedSingle"
+    $hudHeader.Controls.Add($netHudCard)
+
+    $lblOsHud = New-Object System.Windows.Forms.Label
+    $lblOsHud.Text = "$WinNome // BUILD $WinBuild"
+    $lblOsHud.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold)
+    $lblOsHud.ForeColor = $cTxtSub
+    $lblOsHud.AutoSize = $true
+    $lblOsHud.Location = New-Object System.Drawing.Point(10, 7)
+    $netHudCard.Controls.Add($lblOsHud)
+
+    $lblNetStatus = New-Object System.Windows.Forms.Label
+    $lblNetStatus.Text = "VERIFICANDO REDE..."
+    $lblNetStatus.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold)
+    $lblNetStatus.ForeColor = $cEmerald
+    $lblNetStatus.AutoSize = $true
+    $lblNetStatus.Location = New-Object System.Drawing.Point(10, 27)
+    $netHudCard.Controls.Add($lblNetStatus)
+
+    function Update-NetworkStatus {
+        try {
+            $nics = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object {
+                $_.OperationalStatus -eq [System.Net.NetworkInformation.OperationalStatus]::Up -and
+                $_.NetworkInterfaceType -ne [System.Net.NetworkInformation.NetworkInterfaceType]::Loopback -and
+                $_.NetworkInterfaceType -ne [System.Net.NetworkInformation.NetworkInterfaceType]::Tunnel -and
+                $_.Description -notmatch '(?i)Virtual|Hyper-V|VMware|VirtualBox|TAP-|VPN|Pseudo|Bluetooth'
+            }
+            $eth = $nics | Where-Object { $_.NetworkInterfaceType -eq [System.Net.NetworkInformation.NetworkInterfaceType]::Ethernet } | Select-Object -First 1
+            $wifi = $nics | Where-Object { $_.NetworkInterfaceType -eq [System.Net.NetworkInformation.NetworkInterfaceType]::Wireless80211 } | Select-Object -First 1
+            if ($eth) {
+                $mbps = [Math]::Round($eth.Speed / 1000000)
+                $spd = if ($mbps -ge 1000) { "$([Math]::Round($mbps / 1000, 1)) Gbps" } elseif ($mbps -gt 0) { "$mbps Mbps" } else { "ONLINE" }
+                $lblNetStatus.Text = "● ETHERNET • $spd"
+                $lblNetStatus.ForeColor = $cEmerald
+            } elseif ($wifi) {
+                $lblNetStatus.Text = "▲ WI-FI • CONECTE O CABO"
+                $lblNetStatus.ForeColor = $cAmber
+            } else {
+                $lblNetStatus.Text = "✕ OFFLINE • SEM REDE"
+                $lblNetStatus.ForeColor = $cCrimson
+            }
+        } catch { $lblNetStatus.Text = "REDE INDISPONÍVEL" }
+    }
+
+    function Update-CyberTelemetry {
+        try {
+            $cpu = [CyberTelemetry]::GetCpuUsage()
+            $lblCpuVal.Text = "$cpu%"
+            $cpuBarFill.Width = [Math]::Max(4, [int](($cpu / 100.0) * 167))
+            $cpuBarFill.BackColor = if ($cpu -gt 85) { $cCrimson } elseif ($cpu -gt 60) { $cAmber } else { $cCyan }
+
+            $mem = [CyberTelemetry]::GetMemoryInfo()
+            $pct = [int]$mem[0]
+            $lblRamVal.Text = ("{0:N1}/{1:N0}GB ({2}%)" -f $mem[1], $mem[2], $pct)
+            $ramBarFill.Width = [Math]::Max(4, [int](($pct / 100.0) * 177))
+        } catch {}
+    }
+    Update-NetworkStatus
+    Update-CyberTelemetry
+
+    # Faixa Neon Gradiente abaixo do Header
+    $neonStrip = New-Object System.Windows.Forms.Panel
+    $neonStrip.Location = New-Object System.Drawing.Point(0, 112)
+    $neonStrip.Size = New-Object System.Drawing.Size(1160, 2)
+    $neonStrip.Add_Paint({
+        $br = New-Object System.Drawing.Drawing2D.LinearGradientBrush($this.ClientRectangle, $cCyan, $cViolet, 0.0)
+        $_.Graphics.FillRectangle($br, $this.ClientRectangle)
+        $br.Dispose()
+    })
+    $form.Controls.Add($neonStrip)
+
+    # Barra Lateral Esquerda (Navigation Command Rail)
+    $navRail = New-Object System.Windows.Forms.Panel
+    $navRail.Location = New-Object System.Drawing.Point(16, 126)
+    $navRail.Size = New-Object System.Drawing.Size(220, 286)
+    $navRail.BackColor = $cPanel
+    $navRail.BorderStyle = "FixedSingle"
+    $form.Controls.Add($navRail)
+
+    $cyberViews = @{}
+    $cyberNavBtns = @{}
+    $cyberNavBars = @{}
+
+    function Select-CyberView([string]$Key) {
+        foreach ($k in $cyberViews.Keys) {
+            $active = ($k -eq $Key)
+            $cyberViews[$k].Visible = $active
+            $cyberNavBars[$k].Visible = $active
+            if ($active) {
+                $cyberNavBtns[$k].BackColor = $cCardHover
+                $cyberNavBtns[$k].ForeColor = $cCyan
+            } else {
+                $cyberNavBtns[$k].BackColor = $cPanel
+                $cyberNavBtns[$k].ForeColor = $cTxtSub
+            }
+        }
+    }
+
+    $navItems = @(
+        @{ Key = "Nucleo";  Label = "01 // NÚCLEO RÁPIDO"; Y = 10 },
+        @{ Key = "Apps";    Label = "02 // SOFTWARES";     Y = 64 },
+        @{ Key = "Gamer";   Label = "03 // KIT GAMER";     Y = 118 },
+        @{ Key = "Lojas";   Label = "04 // LAUNCHERS";     Y = 172 },
+        @{ Key = "Sistema"; Label = "05 // SISTEMA & HUD"; Y = 226 }
+    )
+
+    foreach ($ni in $navItems) {
+        $btnN = New-Object System.Windows.Forms.Button
+        $btnN.Text = "   " + $ni.Label
+        $btnN.Location = New-Object System.Drawing.Point(6, $ni.Y)
+        $btnN.Size = New-Object System.Drawing.Size(206, 48)
+        $btnN.FlatStyle = "Flat"; $btnN.FlatAppearance.BorderSize = 0
+        $btnN.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold)
+        $btnN.TextAlign = "MiddleLeft"
+        $btnN.Cursor = "Hand"
+        $btnN.Tag = $ni.Key
+        $btnN.Add_Click({ Select-CyberView $this.Tag })
+        $navRail.Controls.Add($btnN)
+        $cyberNavBtns[$ni.Key] = $btnN
+
+        $indBar = New-Object System.Windows.Forms.Panel
+        $indBar.Location = New-Object System.Drawing.Point(0, 6)
+        $indBar.Size = New-Object System.Drawing.Size(4, 36)
+        $indBar.BackColor = $cCyan
+        $indBar.Visible = $false
+        $btnN.Controls.Add($indBar)
+        $cyberNavBars[$ni.Key] = $indBar
+
+        # Viewport com cantoneiras HUD
+        $vp = New-Object System.Windows.Forms.Panel
+        $vp.Location = New-Object System.Drawing.Point(248, 126)
+        $vp.Size = New-Object System.Drawing.Size(896, 286)
+        $vp.BackColor = $cPanel
+        $vp.Visible = $false
+        $vp.Add_Paint({
+            $g = $_.Graphics
+            $p1 = New-Object System.Drawing.Pen($cCyan, 2)
+            $p2 = New-Object System.Drawing.Pen($cGridLine, 1)
+            $g.DrawRectangle($p2, 0, 0, ($this.Width - 1), ($this.Height - 1))
+            # Cantos chanfrados HUD
+            $g.DrawLine($p1, 0, 0, 22, 0); $g.DrawLine($p1, 0, 0, 0, 22)
+            $g.DrawLine($p1, ($this.Width - 23), 0, ($this.Width - 1), 0); $g.DrawLine($p1, ($this.Width - 1), 0, ($this.Width - 1), 22)
+            $g.DrawLine($p1, 0, ($this.Height - 1), 22, ($this.Height - 1)); $g.DrawLine($p1, 0, ($this.Height - 23), 0, ($this.Height - 1))
+            $g.DrawLine($p1, ($this.Width - 23), ($this.Height - 1), ($this.Width - 1), ($this.Height - 1)); $g.DrawLine($p1, ($this.Width - 1), ($this.Height - 23), ($this.Width - 1), ($this.Height - 1))
+            $p1.Dispose(); $p2.Dispose()
+        })
+        $form.Controls.Add($vp)
+        $cyberViews[$ni.Key] = $vp
+    }
+
+    function Add-CyberCard {
+        param($Parent, [int]$X, [int]$Y, [int]$W, [int]$H, [string]$Titulo, [string]$Desc, [string]$Icone, [System.Drawing.Color]$Cor, [scriptblock]$Acao)
+        $c = New-Object System.Windows.Forms.Panel
+        $c.Location = New-Object System.Drawing.Point($X, $Y)
+        $c.Size = New-Object System.Drawing.Size($W, $H)
+        $c.BackColor = $cCard
+        $c.Cursor = "Hand"
+        $c.Tag = @{ Acao = $Acao; Cor = $Cor }
+
+        $topBar = New-Object System.Windows.Forms.Panel
+        $topBar.Location = New-Object System.Drawing.Point(0, 0)
+        $topBar.Size = New-Object System.Drawing.Size($W, 3)
+        $topBar.BackColor = $Cor
+        $c.Controls.Add($topBar)
+
+        $showIcon = ($W -ge 160)
+        $tx = 12
+        if ($showIcon) {
+            $pic = New-Object System.Windows.Forms.PictureBox
+            $pic.Location = New-Object System.Drawing.Point(12, [int](($H - 34) / 2))
+            $pic.Size = New-Object System.Drawing.Size(34, 34)
+            $pic.Image = New-CyberIcon -Tipo $Icone -W 34 -H 34 -Cor $Cor
+            $pic.Enabled = $false
+            $c.Controls.Add($pic)
+            $tx = 54
+        }
+
+        $lblT = New-Object System.Windows.Forms.Label
+        $lblT.Text = $Titulo
+        $lblT.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
+        $lblT.ForeColor = $cTxtMain
+        $lblT.Location = New-Object System.Drawing.Point($tx, 12)
+        $lblT.Size = New-Object System.Drawing.Size(($W - $tx - 10), 22)
+        $lblT.Cursor = "Hand"
+        $c.Controls.Add($lblT)
+
+        $lblD = New-Object System.Windows.Forms.Label
+        $lblD.Text = $Desc
+        $lblD.Font = New-Object System.Drawing.Font("Segoe UI", 8.5)
+        $lblD.ForeColor = $cTxtSub
+        $lblD.Location = New-Object System.Drawing.Point($tx, 36)
+        $lblD.Size = New-Object System.Drawing.Size(($W - $tx - 10), ($H - 44))
+        $lblD.Cursor = "Hand"
+        $c.Controls.Add($lblD)
+
+        $enter = { $this.BackColor = $cCardHover }
+        $leave = { if (-not $this.ClientRectangle.Contains($this.PointToClient([System.Windows.Forms.Cursor]::Position))) { $this.BackColor = $cCard } }
+        $click = { try { & $this.Tag.Acao } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } }
+
+        $c.Add_MouseEnter($enter); $c.Add_MouseLeave($leave); $c.Add_Click($click)
+        foreach ($sub in @($lblT, $lblD)) {
+            $sub.Add_MouseEnter({ $this.Parent.BackColor = $cCardHover })
+            $sub.Add_MouseLeave({ $p = $this.Parent; if (-not $p.ClientRectangle.Contains($p.PointToClient([System.Windows.Forms.Cursor]::Position))) { $p.BackColor = $cCard } })
+            $sub.Add_Click({ try { & $this.Parent.Tag.Acao } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
+        }
+        $Parent.Controls.Add($c)
+    }
+
+    function Add-SectionHeader($Parent, [string]$Texto) {
+        $l = New-Object System.Windows.Forms.Label
+        $l.Text = $Texto
+        $l.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold)
+        $l.ForeColor = $cCyan
+        $l.AutoSize = $true
+        $l.Location = New-Object System.Drawing.Point(18, 12)
+        $Parent.Controls.Add($l)
+    }
+
+    # --- VIEW 01: NÚCLEO RÁPIDO ---
+    $vNuc = $cyberViews["Nucleo"]
+    Add-SectionHeader $vNuc "// IMPLANTAÇÃO AUTOMATIZADA EM LOTE & ATIVAÇÃO"
+    Add-CyberCard -Parent $vNuc -X 18 -Y 40 -W 422 -H 108 -Titulo "INSTALAR TUDO + OFFICE 365" -Desc "Chrome • Adobe Reader • WinRAR • MSI Afterburner • Office + Atalhos" -Icone "Bolt" -Cor $cCyan -Acao {
+        Start-Task "TUDO com Office" (Lote @(
+            (Passo 1 5 "Chrome" (W "Google.Chrome")),
+            (Passo 2 5 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),
+            (Passo 3 5 "WinRAR" (W "RARLab.WinRAR")),
+            (Passo 4 5 "MSI Afterburner" (W "Guru3D.Afterburner")),
+            (Passo 5 5 "Office" "Install-OfficeDeployment")
+        )) -total 5
+    }
+    Add-CyberCard -Parent $vNuc -X 456 -Y 40 -W 422 -H 108 -Titulo "INSTALAR TUDO (SEM MSI)" -Desc "Chrome • Adobe Reader • WinRAR • Office 365 + Atalhos" -Icone "Shield" -Cor $cEmerald -Acao {
+        Start-Task "INSTALAR TUDO (Sem MSI)" (Lote @(
+            (Passo 1 4 "Chrome" (W "Google.Chrome")),
+            (Passo 2 4 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),
+            (Passo 3 4 "WinRAR" (W "RARLab.WinRAR")),
+            (Passo 4 4 "Office" "Install-OfficeDeployment")
+        )) -total 4
+    }
+    Add-CyberCard -Parent $vNuc -X 18 -Y 160 -W 276 -H 108 -Titulo "PACOTE ESSENCIAL" -Desc "Chrome • Acrobat Reader • WinRAR (Sem MSI e sem Office)" -Icone "Chip" -Cor $cViolet -Acao {
+        Start-Task "TUDO Sem MSI e sem Office" (Lote @(
+            (Passo 1 3 "Chrome" (W "Google.Chrome")),
+            (Passo 2 3 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),
+            (Passo 3 3 "WinRAR" (W "RARLab.WinRAR"))
+        )) -total 3
+    }
+    Add-CyberCard -Parent $vNuc -X 310 -Y 160 -W 276 -H 108 -Titulo "KIT GAMER COMPLETO (7x)" -Desc "Energia Máxima • Afterburner • .NET 8/3.5 • VC++ • DirectX • GPU" -Icone "Bolt" -Cor $cCyan -Acao {
+        Start-Task "Kit Gamer" (Lote @(
+            (Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),
+            (Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),
+            (Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),
+            (Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),
+            (Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),
+            (Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),
+            (Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3")
+        )) -total 7
+    }
+    Add-CyberCard -Parent $vNuc -X 602 -Y 160 -W 132 -H 108 -Titulo "WINDOWS AT" -Desc "Ativação Digital do Windows" -Icone "Key" -Cor $cAmber -Acao {
+        Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru
+    }
+    Add-CyberCard -Parent $vNuc -X 746 -Y 160 -W 132 -H 108 -Titulo "OFFICE AT" -Desc "Ativação Ohook do Office 365" -Icone "Key" -Cor $cCrimson -Acao {
+        Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru
+    }
+
+    # --- VIEW 02: SOFTWARES INDIVIDUAIS ---
+    $vApp = $cyberViews["Apps"]
+    Add-SectionHeader $vApp "// MÓDULOS DE APLICATIVOS INDIVIDUAIS"
+    Add-CyberCard -Parent $vApp -X 18 -Y 40 -W 276 -H 108 -Titulo "GOOGLE CHROME" -Desc "Navegador + Fixação automática na Barra de Tarefas" -Icone "Core" -Cor $cCyan -Acao { Start-Task "Chrome" (Lote @(Passo 1 1 "Chrome" (W "Google.Chrome"))) }
+    Add-CyberCard -Parent $vApp -X 310 -Y 40 -W 276 -H 108 -Titulo "WINRAR + LICENÇA" -Desc "Compactador 64-bit com registro automático" -Icone "Chip" -Cor $cAmber -Acao { Start-Task "WinRAR" (Lote @(Passo 1 1 "WinRAR" (W "RARLab.WinRAR"))) }
+    Add-CyberCard -Parent $vApp -X 602 -Y 40 -W 276 -H 108 -Titulo "MSI AFTERBURNER" -Desc "Telemetria em tempo real e controle de GPU" -Icone "Bolt" -Cor $cViolet -Acao { Start-Task "Afterburner" (Lote @(Passo 1 1 "MSI Afterburner" (W "Guru3D.Afterburner"))) }
+    Add-CyberCard -Parent $vApp -X 18 -Y 160 -W 276 -H 108 -Titulo "ADOBE ACROBAT READER" -Desc "Leitor padrão de documentos PDF 64-bit" -Icone "Shield" -Cor $cCrimson -Acao { Start-Task "Adobe Reader" (Lote @(Passo 1 1 "Adobe Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit"))) }
+    Add-CyberCard -Parent $vApp -X 310 -Y 160 -W 276 -H 108 -Titulo "SUMATRA PDF (LEVE)" -Desc "Alternativa ultrarrápida ao Adobe Reader" -Icone "Bolt" -Cor $cEmerald -Acao { Start-Task "SumatraPDF" (Lote @(Passo 1 1 "SumatraPDF" (W "SumatraPDF.SumatraPDF"))) }
+    Add-CyberCard -Parent $vApp -X 602 -Y 160 -W 182 -H 108 -Titulo "MICROSOFT OFFICE" -Desc "Instala Office 365 + Atalhos" -Icone "Core" -Cor $cCyan -Acao { Start-Task "Office e atalhos" (Lote @(Passo 1 1 "Office" "Install-OfficeDeployment")) }
+    Add-CyberCard -Parent $vApp -X 792 -Y 160 -W 86 -H 108 -Titulo "ATALHOS" -Desc "Pasta Office 365 no Desktop" -Icone "Key" -Cor $cEmerald -Acao { Start-Task "Atalhos do Office" (Lote @(Passo 1 1 "Atalhos Office" "Copy-OfficeShortcuts")) }
+
+    # --- VIEW 03: KIT GAMER & RUNTIMES ---
+    $vGam = $cyberViews["Gamer"]
+    Add-SectionHeader $vGam "// SUBSISTEMA GAMER & BIBLIOTECAS DE EXECUÇÃO"
+    Add-CyberCard -Parent $vGam -X 18 -Y 40 -W 276 -H 108 -Titulo "DESEMPENHO MÁXIMO" -Desc "Ativa plano de energia oculto de latência mínima" -Icone "Bolt" -Cor $cCyan -Acao { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
+    Add-CyberCard -Parent $vGam -X 310 -Y 40 -W 276 -H 108 -Titulo "VISUAL C++ REDIST. AIO" -Desc "Pacotes x64 e x86 (2015-2022) para jogos" -Icone "Chip" -Cor $cViolet -Acao { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
+    Add-CyberCard -Parent $vGam -X 602 -Y 40 -W 276 -H 108 -Titulo "DIRECTX RUNTIMES" -Desc "Bibliotecas gráficas DirectX completas" -Icone "Core" -Cor $cEmerald -Acao { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
+    Add-CyberCard -Parent $vGam -X 18 -Y 160 -W 276 -H 108 -Titulo ".NET DESKTOP RUNTIME 8" -Desc "Runtime moderno para aplicativos Windows" -Icone "Chip" -Cor $cCyan -Acao { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
+    Add-CyberCard -Parent $vGam -X 310 -Y 160 -W 276 -H 108 -Titulo ".NET FRAMEWORK 3.5" -Desc "Ativação via DISM / Windows Update / Mídia" -Icone "Shield" -Cor $cAmber -Acao { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
+    Add-CyberCard -Parent $vGam -X 602 -Y 160 -W 276 -H 108 -Titulo "APP OFICIAL DA GPU" -Desc "Detecta NVIDIA, AMD ou Intel automaticamente" -Icone "Bolt" -Cor $cViolet -Acao { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+
+    # --- VIEW 04: LAUNCHERS DE JOGOS ---
+    $vLoj = $cyberViews["Lojas"]
+    Add-SectionHeader $vLoj "// MATRIZ DE LAUNCHERS E PLATAFORMAS DE JOGOS"
+    $storeItems = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+    $cyberStoreChecks = @()
+    $si = 0
+    foreach ($sn in $storeItems.Keys) {
+        $si++; $colS = ($si - 1) % 3; $rowS = [Math]::Floor(($si - 1) / 3)
+        $chkS = New-Object System.Windows.Forms.CheckBox
+        $chkS.Text = "  $sn"
+        $chkS.Font = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold)
+        $chkS.ForeColor = $cTxtMain
+        $chkS.BackColor = $cCard
+        $chkS.Padding = New-Object System.Windows.Forms.Padding(14, 0, 0, 0)
+        $chkS.Size = New-Object System.Drawing.Size(276, 62)
+        $chkS.Location = New-Object System.Drawing.Point((18 + ($colS * 292)), (44 + ($rowS * 76)))
+        $chkS.Tag = $storeItems[$sn]
+        $chkS.Cursor = "Hand"
+        $cyberStoreChecks += $chkS
+        $vLoj.Controls.Add($chkS)
+    }
+
+    $chkAllCyberStores = New-Object System.Windows.Forms.CheckBox
+    $chkAllCyberStores.Text = "Marcar / Desmarcar Todas as Lojas"
+    $chkAllCyberStores.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
+    $chkAllCyberStores.ForeColor = $cCyan
+    $chkAllCyberStores.AutoSize = $true
+    $chkAllCyberStores.Location = New-Object System.Drawing.Point(22, 224)
+    $chkAllCyberStores.Cursor = "Hand"
+    $chkAllCyberStores.Add_CheckedChanged({ foreach ($c in $cyberStoreChecks) { $c.Checked = $this.Checked } })
+    $vLoj.Controls.Add($chkAllCyberStores)
+
+    $btnRunCyberStores = New-Object System.Windows.Forms.Button
+    $btnRunCyberStores.Text = "INICIAR INSTALAÇÃO DAS LOJAS SELECIONADAS"
+    $btnRunCyberStores.Size = New-Object System.Drawing.Size(554, 46)
+    $btnRunCyberStores.Location = New-Object System.Drawing.Point(324, 212)
+    $btnRunCyberStores.FlatStyle = "Flat"; $btnRunCyberStores.FlatAppearance.BorderSize = 0
+    $btnRunCyberStores.BackColor = $cCyan; $btnRunCyberStores.ForeColor = $cVoid
+    $btnRunCyberStores.Font = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold)
+    $btnRunCyberStores.Cursor = "Hand"
+    $btnRunCyberStores.Add_Click({
+        $sel = @($cyberStoreChecks | Where-Object { $_.Checked })
+        if ($sel.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Nenhuma loja selecionada!"); return }
+        $passos = @(); $i = 0
+        foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text.Trim())" (W "$($c.Tag)") }
+        Start-Task "Launchers ($($sel.Count) lojas)" (Lote $passos) -total $sel.Count
+    })
+    $vLoj.Controls.Add($btnRunCyberStores)
+
+    # --- VIEW 05: SISTEMA, DRIVERS & MATRIZ PERSONALIZADA ---
+    $vSis = $cyberViews["Sistema"]
+    Add-SectionHeader $vSis "// MANUTENÇÃO DO SISTEMA, DRIVERS & SELEÇÃO TOTAL"
+    Add-CyberCard -Parent $vSis -X 18 -Y 40 -W 204 -H 116 -Titulo "WINDOWS UPDATE" -Desc "Baixa e instala atualizações do SO" -Icone "Shield" -Cor $cCyan -Acao { Start-Task "Atualizar Windows" (Lote @(Passo 1 1 "Windows Update" "Invoke-WindowsUpdate")) }
+    Add-CyberCard -Parent $vSis -X 236 -Y 40 -W 204 -H 116 -Titulo "DRIVERS UPDATE" -Desc "Atualiza drivers via Windows Update" -Icone "Chip" -Cor $cViolet -Acao { Start-Task "Atualizar Drivers" (Lote @(Passo 1 1 "Drivers Update" "Invoke-DriverUpdate")) }
+    Add-CyberCard -Parent $vSis -X 454 -Y 40 -W 204 -H 116 -Titulo "BACKUP DRIVERS" -Desc "Exporta drivers antes de formatar" -Icone "Core" -Cor $cEmerald -Acao { Start-DriversBackup }
+    Add-CyberCard -Parent $vSis -X 672 -Y 40 -W 206 -H 116 -Titulo "RESTAURAR DRIVERS" -Desc "Reinstala drivers do backup" -Icone "Bolt" -Cor $cAmber -Acao { Start-DriversRestore }
+
+    Add-CyberCard -Parent $vSis -X 18 -Y 170 -W 860 -H 96 -Titulo "ABRIR MATRIZ DE INSTALAÇÃO PERSONALIZADA TOTAL (21 MÓDULOS)" -Desc "Selecione exatamente quais programas, runtimes, lojas ou atualizações deseja enfileirar em uma única execução." -Icone "Core" -Cor $cCyan -Acao {
+        $modalPC = New-Object System.Windows.Forms.Form; $modalPC.ClientSize = New-Object System.Drawing.Size(470, 540); $modalPC.StartPosition = "CenterParent"; $modalPC.FormBorderStyle = "None"; $modalPC.BackColor = $cVoid; $modalPC.ForeColor = $cTxtMain
+        $btnCMPC = New-Object System.Windows.Forms.Button; $btnCMPC.Text = "✕"; $btnCMPC.Size = New-Object System.Drawing.Size(42, 32); $btnCMPC.Location = New-Object System.Drawing.Point(428, 0); $btnCMPC.FlatStyle = "Flat"; $btnCMPC.FlatAppearance.BorderSize = 0; $btnCMPC.ForeColor = $cTxtMain; $btnCMPC.Add_Click({ $modalPC.Close() }); $modalPC.Controls.Add($btnCMPC)
+        $lblMTPC = New-Object System.Windows.Forms.Label; $lblMTPC.Text = "◈ MATRIZ PERSONALIZADA TOTAL:"; $lblMTPC.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold); $lblMTPC.ForeColor = $cCyan; $lblMTPC.AutoSize = $true; $lblMTPC.Location = New-Object System.Drawing.Point(18, 14); $modalPC.Controls.Add($lblMTPC)
+        $allCustomItems = [ordered]@{
+            "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner")
+            "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
+            "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"
+            ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"
+            "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"
+            "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy")
+            "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet")
+            "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate"
+        }
+        $checkBoxesPC = @(); $idxPC = 0
+        foreach ($in in $allCustomItems.Keys) {
+            $idxPC++; $colI = ($idxPC - 1) % 2; $rowI = [Math]::Floor(($idxPC - 1) / 2)
+            $chkPC = New-Object System.Windows.Forms.CheckBox; $chkPC.Text = $in; $chkPC.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $chkPC.ForeColor = $cTxtMain; $chkPC.Size = New-Object System.Drawing.Size(205, 28); $chkPC.Location = New-Object System.Drawing.Point((22 + ($colI * 220)), (52 + ($rowI * 36))); $chkPC.Tag = $allCustomItems[$in]
+            $checkBoxesPC += $chkPC; $modalPC.Controls.Add($chkPC)
+        }
+        $chkAllPC = New-Object System.Windows.Forms.CheckBox; $chkAllPC.Text = "Marcar / Desmarcar Todos"; $chkAllPC.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $chkAllPC.AutoSize = $true; $chkAllPC.Location = New-Object System.Drawing.Point(255, 444); $chkAllPC.ForeColor = $cViolet; $chkAllPC.Add_CheckedChanged({ foreach ($c in $checkBoxesPC) { $c.Checked = $this.Checked } }); $modalPC.Controls.Add($chkAllPC)
+        $btnOkPC = New-Object System.Windows.Forms.Button; $btnOkPC.Text = "EXECUTAR MÓDULOS SELECIONADOS"; $btnOkPC.Size = New-Object System.Drawing.Size(420, 44); $btnOkPC.Location = New-Object System.Drawing.Point(25, 478); $btnOkPC.FlatStyle = "Flat"; $btnOkPC.FlatAppearance.BorderSize = 0; $btnOkPC.BackColor = $cCyan; $btnOkPC.ForeColor = $cVoid; $btnOkPC.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
+        $btnOkPC.Add_Click({
+            $sel = @($checkBoxesPC | Where-Object { $_.Checked })
+            if ($sel.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Nenhum item selecionado!"); return }
+            $passos = @(); $i = 0; foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text)" $c.Tag }
+            $modalPC.Close(); Start-Task "Personalizada ($($sel.Count) itens)" (Lote $passos) -total $sel.Count
+        })
+        $modalPC.Controls.Add($btnOkPC); [void]$modalPC.ShowDialog($form); $modalPC.Dispose()
+    }
+
+    Select-CyberView "Nucleo"
+
+    # Console Terminal & Barra de Progresso
+    $lblTermTag = New-Object System.Windows.Forms.Label; $lblTermTag.Text = "TERMINAL DE TELEMETRIA //"; $lblTermTag.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $lblTermTag.ForeColor = $cCyan; $lblTermTag.AutoSize = $true; $lblTermTag.Location = New-Object System.Drawing.Point(16, 424); $form.Controls.Add($lblTermTag)
+    $lblStatus = New-Object System.Windows.Forms.Label; $lblStatus.Text = "Sistema pronto. Aguardando comando..."; $lblStatus.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold); $lblStatus.ForeColor = $cTxtSub; $lblStatus.AutoSize = $true; $lblStatus.Location = New-Object System.Drawing.Point(215, 423); $form.Controls.Add($lblStatus)
+
+    $progressBarBg = New-Object System.Windows.Forms.Panel; $progressBarBg.Location = New-Object System.Drawing.Point(16, 448); $progressBarBg.Size = New-Object System.Drawing.Size(1128, 8); $progressBarBg.BackColor = $cCard; $form.Controls.Add($progressBarBg)
+    $progressBarFill = New-Object System.Windows.Forms.Panel; $progressBarFill.Location = New-Object System.Drawing.Point(0, 0); $progressBarFill.Size = New-Object System.Drawing.Size(0, 8); $progressBarFill.BackColor = $cCyan; $progressBarBg.Controls.Add($progressBarFill)
+    $progressPulse = New-Object System.Windows.Forms.Panel; $progressPulse.Location = New-Object System.Drawing.Point(-150, 0); $progressPulse.Size = New-Object System.Drawing.Size(150, 8); $progressPulse.BackColor = $cEmerald; $progressPulse.Visible = $false; $progressBarBg.Controls.Add($progressPulse); $progressPulse.BringToFront()
+
+    $global:progressMax = 100.0; $global:progressVal = 0.0; $global:progressTarget = 0.0; $global:pulsePos = -150
+    $animTimer = New-Object System.Windows.Forms.Timer; $animTimer.Interval = 35
+    $animTimer.Add_Tick({
+        if ($global:tasks.Count -gt 0) {
+            if ($global:progressVal -lt $global:progressTarget) {
+                $step = [Math]::Max(0.002, ($global:progressTarget - $global:progressVal) * 0.015)
+                $global:progressVal = [Math]::Min($global:progressTarget, $global:progressVal + $step)
+                Update-CustomProgress $global:progressVal
+            }
+            $progressPulse.Visible = $true; $global:pulsePos += 30
+            if ($global:pulsePos -gt 1128) { $global:pulsePos = -150 }
+            $progressPulse.Left = $global:pulsePos
+        } else { $progressPulse.Visible = $false }
+    })
+    $animTimer.Start()
+
+    $logContainer = New-Object System.Windows.Forms.Panel; $logContainer.Location = New-Object System.Drawing.Point(16, 464); $logContainer.Size = New-Object System.Drawing.Size(1128, 188); $logContainer.BackColor = [System.Drawing.Color]::FromArgb(4, 7, 13); $logContainer.BorderStyle = "FixedSingle"; $form.Controls.Add($logContainer)
+    $logBox = New-Object System.Windows.Forms.TextBox; $logBox.Multiline = $true; $logBox.ReadOnly = $true; $logBox.WordWrap = $true; $logBox.ScrollBars = "None"; $logBox.Location = New-Object System.Drawing.Point(10, 6); $logBox.Size = New-Object System.Drawing.Size(1090, 174); $logBox.BackColor = $logContainer.BackColor; $logBox.ForeColor = $cEmerald; $logBox.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold); $logBox.BorderStyle = "None"; $logContainer.Controls.Add($logBox)
+
+    $customScrollBg = New-Object System.Windows.Forms.Panel; $customScrollBg.Location = New-Object System.Drawing.Point(1108, 0); $customScrollBg.Size = New-Object System.Drawing.Size(18, 188); $customScrollBg.BackColor = $cPanel; $customScrollBg.Cursor = "Hand"; $logContainer.Controls.Add($customScrollBg)
+    $customScrollThumb = New-Object System.Windows.Forms.Panel; $customScrollThumb.Location = New-Object System.Drawing.Point(3, 2); $customScrollThumb.Size = New-Object System.Drawing.Size(12, 182); $customScrollThumb.BackColor = $cCyan; $customScrollThumb.Cursor = "Hand"; $customScrollBg.Controls.Add($customScrollThumb)
+
+    $global:scrollDragging = $false; $global:scrollDragOffsetY = 0
+    $logBox.Add_MouseWheel({ param($s, $e) $dl = if ($e.Delta -gt 0) { -3 } else { 3 }; [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$dl); Update-CustomScroll })
+    $logBox.Add_KeyUp({ Update-CustomScroll }); $logBox.Add_TextChanged({ Update-CustomScroll })
+    $customScrollThumb.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $global:scrollDragging = $true; $global:scrollDragOffsetY = $e.Y } })
+    $customScrollThumb.Add_MouseMove({ if ($global:scrollDragging) { Set-LogScrollByThumbTop (($customScrollBg.PointToClient([System.Windows.Forms.Cursor]::Position)).Y - $global:scrollDragOffsetY) } })
+    $customScrollThumb.Add_MouseUp({ $global:scrollDragging = $false })
+    $customScrollBg.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { Set-LogScrollByThumbTop ($e.Y - [int]($customScrollThumb.Height / 2)) } })
+
+    # Timer Principal (Tarefas + Telemetria)
+    $netTimer = New-Object System.Windows.Forms.Timer; $netTimer.Interval = 2000
+    $netTimer.Add_Tick({ Update-NetworkStatus; Update-CyberTelemetry })
+    $netTimer.Start()
+
+    $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 800
+    $timer.Add_Tick({ Invoke-TickTarefas })
+    $timer.Start()
+
+    $form.Add_FormClosed({ try { $timer.Stop(); $netTimer.Stop(); $animTimer.Stop() } catch {} })
+
+    # Rodape de Controle
+    $footer = New-Object System.Windows.Forms.Panel; $footer.Location = New-Object System.Drawing.Point(0, 662); $footer.Size = New-Object System.Drawing.Size(1160, 48); $footer.BackColor = [System.Drawing.Color]::FromArgb(4, 6, 11); $form.Controls.Add($footer)
+
+    $sair = New-Object System.Windows.Forms.Button; $sair.Text = "ENCERRAR"; $sair.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold); $sair.Size = New-Object System.Drawing.Size(136, 34); $sair.Location = New-Object System.Drawing.Point(16, 7); $sair.FlatStyle = "Flat"; $sair.FlatAppearance.BorderSize = 0; $sair.BackColor = $cCrimson; $sair.ForeColor = [System.Drawing.Color]::White; $sair.Cursor = "Hand"; $sair.Add_Click({ $form.Close() }); $footer.Controls.Add($sair)
+
+    $chkReiniciar = New-Object System.Windows.Forms.CheckBox; $chkReiniciar.Text = "Reiniciar"; $chkReiniciar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkReiniciar.AutoSize = $true; $chkReiniciar.Location = New-Object System.Drawing.Point(168, 15); $chkReiniciar.ForeColor = $cAmber; $chkReiniciar.Cursor = "Hand"; $chkReiniciar.Add_CheckedChanged({ if ($chkReiniciar.Checked) { $chkSair.Checked = $false; $chkDesligar.Checked = $false } }); $footer.Controls.Add($chkReiniciar)
+    $chkDesligar = New-Object System.Windows.Forms.CheckBox; $chkDesligar.Text = "Desligar"; $chkDesligar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkDesligar.AutoSize = $true; $chkDesligar.Location = New-Object System.Drawing.Point(258, 15); $chkDesligar.ForeColor = $cCrimson; $chkDesligar.Cursor = "Hand"; $chkDesligar.Add_CheckedChanged({ if ($chkDesligar.Checked) { $chkSair.Checked = $false; $chkReiniciar.Checked = $false } }); $footer.Controls.Add($chkDesligar)
+    $chkSair = New-Object System.Windows.Forms.CheckBox; $chkSair.Text = "Sair"; $chkSair.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkSair.AutoSize = $true; $chkSair.Location = New-Object System.Drawing.Point(344, 15); $chkSair.ForeColor = $cTxtMain; $chkSair.Cursor = "Hand"; $chkSair.Add_CheckedChanged({ if ($chkSair.Checked) { $chkReiniciar.Checked = $false; $chkDesligar.Checked = $false } }); $footer.Controls.Add($chkSair)
+    $chkRelatorio = New-Object System.Windows.Forms.CheckBox; $chkRelatorio.Text = "Relatório"; $chkRelatorio.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkRelatorio.AutoSize = $true; $chkRelatorio.Location = New-Object System.Drawing.Point(406, 15); $chkRelatorio.ForeColor = $cCyan; $chkRelatorio.Cursor = "Hand"; $footer.Controls.Add($chkRelatorio)
+    $chkTeste = New-Object System.Windows.Forms.CheckBox; $chkTeste.Text = "Modo teste"; $chkTeste.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkTeste.AutoSize = $true; $chkTeste.Location = New-Object System.Drawing.Point(496, 15); $chkTeste.ForeColor = $cViolet; $chkTeste.Cursor = "Hand"; $footer.Controls.Add($chkTeste)
+
+    $lblRuntimeCyber = New-Object System.Windows.Forms.Label; $lblRuntimeCyber.Text = "Tempo: Tarefa 00m 00s | Total 00m 00s"; $lblRuntimeCyber.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $lblRuntimeCyber.ForeColor = $cCyan; $lblRuntimeCyber.AutoSize = $true; $lblRuntimeCyber.Location = New-Object System.Drawing.Point(610, 16); $footer.Controls.Add($lblRuntimeCyber)
+    $lblVerCyber = New-Object System.Windows.Forms.Label; $lblVerCyber.Text = "NEXUS HUD • $VersaoAtual"; $lblVerCyber.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $lblVerCyber.ForeColor = $cViolet; $lblVerCyber.AutoSize = $true; $lblVerCyber.Location = New-Object System.Drawing.Point(995, 16); $footer.Controls.Add($lblVerCyber)
+
+    $UI = @{
+        ProgressWidth = 1128; LogLineMin = 14; ThumbMin = 26
+        DlgBack = $cVoid; DlgPanel = $cPanel; DlgBtn = $cCard; DlgHover = $cCardHover
+        DlgFore = $cTxtMain; DlgMuted = $cTxtSub; DlgAccent = $cCyan
+        BarStart = $cCyan; StatusBatch = $cCyan; StatusSingle = $cCyan
+        StatusOk = $cEmerald; StatusErr = $cCrimson; BarOk = $cEmerald; BarErr = $cCrimson
+    }
+    $lblRuntime = $lblRuntimeCyber
+    $form.Show(); Update-CustomScroll
+    Invoke-ChecagemInicial
+    [System.Windows.Forms.Application]::Run($form)
+    Invoke-AoEncerrar
+    $netTimer.Stop(); $netTimer.Dispose(); $animTimer.Stop(); $animTimer.Dispose(); $timer.Stop(); $timer.Dispose(); $form.Dispose()
+} elseif ($ModoExecucao -eq 'PS2') {
+    # =================================================================
+    # MODO 5: PS2 MATRIX // ARQUITETURA MEMORY CARD 5 TORRES SIMULTANEAS
+    # Layout exclusivo:
+    # - Topo-Esquerda: Logo vetorial PS2 Towers + Checkboxes + Timers
+    # - Topo-Direita: Console de Log no TOPO + Barra de Progresso
+    # - Centro: 5 Torres Verticais simultaneas (Sem abas! Tudo visivel)
+    # - Base: Dock Memory Card ([X] Tudo | [△] Erros | [○] Sair)
+    # =================================================================
+    Add-Type -AssemblyName System.Windows.Forms
+    Initialize-SafeWinForms
+    Add-Type -AssemblyName System.Drawing
+    [System.Windows.Forms.Application]::EnableVisualStyles()
+
+    $cBg     = [System.Drawing.Color]::FromArgb(4, 7, 18)
+    $cTop    = [System.Drawing.Color]::FromArgb(7, 12, 30)
+    $cTower  = [System.Drawing.Color]::FromArgb(9, 16, 40)
+    $cBlock  = [System.Drawing.Color]::FromArgb(14, 26, 62)
+    $cHover  = [System.Drawing.Color]::FromArgb(24, 48, 110)
+    $cBorder = [System.Drawing.Color]::FromArgb(36, 84, 172)
+    $cCyan   = [System.Drawing.Color]::FromArgb(0, 210, 255)
+    $cIce    = [System.Drawing.Color]::FromArgb(148, 224, 255)
+    $cOk     = [System.Drawing.Color]::FromArgb(52, 211, 153)
+    $cWarn   = [System.Drawing.Color]::FromArgb(251, 191, 36)
+    $cErr    = [System.Drawing.Color]::FromArgb(244, 63, 94)
+    $cText   = [System.Drawing.Color]::FromArgb(238, 245, 255)
+    $cMuted  = [System.Drawing.Color]::FromArgb(138, 172, 224)
+
+    # Splash PS2 Crystal Towers
+    $splash = New-Object System.Windows.Forms.Form
+    $splash.ClientSize = New-Object System.Drawing.Size(480, 240); $splash.StartPosition = "CenterScreen"; $splash.FormBorderStyle = "None"; $splash.BackColor = $cBg; $splash.Opacity = 0.0
+    $global:ps2Sp = 0
+    $splash.Add_Paint({
+        $g = $_.Graphics; $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias; $st = $global:ps2Sp
+        $rng = New-Object System.Random(2002)
+        for ($i = 0; $i -lt 18; $i++) {
+            $tx = 18 + ($i * 25); $th = $rng.Next(45, 145); $tw = 16
+            $ty = 195 - $th - [int]([Math]::Sin(($st * 0.16) + $i) * 7)
+            $rT = New-Object System.Drawing.Rectangle($tx, $ty, $tw, $th)
+            $lg = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rT, [System.Drawing.Color]::FromArgb(170, 0, 210, 255), [System.Drawing.Color]::FromArgb(20, 8, 24, 70), 90.0)
+            $g.FillRectangle($lg, $rT); $lg.Dispose()
+        }
+        $pF = New-Object System.Drawing.Pen($cCyan, 1.5); $g.DrawRectangle($pF, 0, 0, 479, 239); $pF.Dispose()
+    })
+    $lSp1 = New-Object System.Windows.Forms.Label; $lSp1.Text = "PS2 MATRIX // SYSTEM BROWSER"; $lSp1.Font = New-Object System.Drawing.Font("Consolas", 13, [System.Drawing.FontStyle]::Bold); $lSp1.ForeColor = $cText; $lSp1.BackColor = [System.Drawing.Color]::Transparent; $lSp1.TextAlign = "MiddleCenter"; $lSp1.Size = New-Object System.Drawing.Size(440, 28); $lSp1.Location = New-Object System.Drawing.Point(20, 150); $splash.Controls.Add($lSp1)
+    $lSp2 = New-Object System.Windows.Forms.Label; $lSp2.Text = "ARQUITETURA 5 TORRES SIMULTÂNEAS • ELSON ($VersaoAtual)"; $lSp2.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lSp2.ForeColor = $cCyan; $lSp2.BackColor = [System.Drawing.Color]::Transparent; $lSp2.TextAlign = "MiddleCenter"; $lSp2.Size = New-Object System.Drawing.Size(440, 20); $lSp2.Location = New-Object System.Drawing.Point(20, 182); $splash.Controls.Add($lSp2)
+    $spT = New-Object System.Windows.Forms.Timer; $spT.Interval = 22
+    $spT.Add_Tick({ $global:ps2Sp++; if ($splash.Opacity -lt 1.0) { $splash.Opacity = [Math]::Min(1.0, $splash.Opacity + 0.15) }; $splash.Invalidate(); if ($global:ps2Sp -ge 36) { $spT.Stop(); $splash.Close() } })
+    $splash.Add_Shown({ $spT.Start() }); [void]$splash.ShowDialog(); $spT.Dispose(); $splash.Dispose()
+
+    $form = New-Object System.Windows.Forms.Form
+    $form.Icon = [System.Drawing.SystemIcons]::Application; $form.Text = "PS2 MATRIX // SYSTEM CONFIGURATION ($VersaoAtual)"
+    $form.ClientSize = New-Object System.Drawing.Size(1160, 690); $form.StartPosition = "CenterScreen"; $form.FormBorderStyle = "None"; $form.BackColor = $cBg; $form.ForeColor = $cText
+
+    # TOPO-ESQUERDA: IDENTIDADE + CHECKBOXES + CRONOMETRO (0..418, Y=0..176)
+    $global:mouseOffset = $null
+    $topLeft = New-Object System.Windows.Forms.Panel; $topLeft.Location = New-Object System.Drawing.Point(0, 0); $topLeft.Size = New-Object System.Drawing.Size(418, 176); $topLeft.BackColor = $cTop; $form.Controls.Add($topLeft)
+    $topLeft.Add_MouseDown({ if ($_.Button -eq "Left") { $global:mouseOffset = New-Object System.Drawing.Point($_.X, $_.Y) } })
+    $topLeft.Add_MouseMove({ if ($_.Button -eq "Left" -and $global:mouseOffset) { $p = [System.Windows.Forms.Control]::MousePosition; $p.Offset(-$global:mouseOffset.X, -$global:mouseOffset.Y); $form.Location = $p } })
+    $topLeft.Add_Paint({
+        $g = $_.Graphics
+        for ($i = 0; $i -lt 6; $i++) {
+            $br = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb((80 + ($i * 25)), 0, 210, 255))
+            $g.FillRectangle($br, (14 + ($i * 11)), (12 + (24 - ($i * 4))), 7, (14 + ($i * 4))); $br.Dispose()
+        }
+        $pL = New-Object System.Drawing.Pen($cBorder, 1); $g.DrawLine($pL, 417, 0, 417, 176); $g.DrawLine($pL, 0, 175, 418, 175); $pL.Dispose()
+    })
+
+    $lblPsTitle = New-Object System.Windows.Forms.Label; $lblPsTitle.Text = "PS2 MATRIX BIOS"; $lblPsTitle.Font = New-Object System.Drawing.Font("Consolas", 13, [System.Drawing.FontStyle]::Bold); $lblPsTitle.ForeColor = $cText; $lblPsTitle.AutoSize = $true; $lblPsTitle.Location = New-Object System.Drawing.Point(86, 12); $topLeft.Controls.Add($lblPsTitle)
+    $lblPsSub = New-Object System.Windows.Forms.Label; $lblPsSub.Text = "$WinNome • ELSON ($VersaoAtual)"; $lblPsSub.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold); $lblPsSub.ForeColor = $cCyan; $lblPsSub.AutoSize = $true; $lblPsSub.Location = New-Object System.Drawing.Point(87, 36); $topLeft.Controls.Add($lblPsSub)
+
+    $lblRuntimePs2 = New-Object System.Windows.Forms.Label; $lblRuntimePs2.Text = "Tempo: Tarefa 00m 00s | Total 00m 00s"; $lblRuntimePs2.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lblRuntimePs2.ForeColor = $cIce; $lblRuntimePs2.AutoSize = $true; $lblRuntimePs2.Location = New-Object System.Drawing.Point(14, 62); $topLeft.Controls.Add($lblRuntimePs2)
+
+    $chkReiniciar = New-Object System.Windows.Forms.CheckBox; $chkReiniciar.Text = "Reiniciar"; $chkReiniciar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkReiniciar.AutoSize = $true; $chkReiniciar.Location = New-Object System.Drawing.Point(14, 90); $chkReiniciar.ForeColor = $cWarn; $chkReiniciar.Add_CheckedChanged({ if ($chkReiniciar.Checked) { $chkSair.Checked = $false; $chkDesligar.Checked = $false } }); $topLeft.Controls.Add($chkReiniciar)
+    $chkDesligar = New-Object System.Windows.Forms.CheckBox; $chkDesligar.Text = "Desligar"; $chkDesligar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkDesligar.AutoSize = $true; $chkDesligar.Location = New-Object System.Drawing.Point(110, 90); $chkDesligar.ForeColor = $cErr; $chkDesligar.Add_CheckedChanged({ if ($chkDesligar.Checked) { $chkSair.Checked = $false; $chkReiniciar.Checked = $false } }); $topLeft.Controls.Add($chkDesligar)
+    $chkSair = New-Object System.Windows.Forms.CheckBox; $chkSair.Text = "Sair ao fim"; $chkSair.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkSair.AutoSize = $true; $chkSair.Location = New-Object System.Drawing.Point(202, 90); $chkSair.ForeColor = $cText; $chkSair.Add_CheckedChanged({ if ($chkSair.Checked) { $chkReiniciar.Checked = $false; $chkDesligar.Checked = $false } }); $topLeft.Controls.Add($chkSair)
+    $chkRelatorio = New-Object System.Windows.Forms.CheckBox; $chkRelatorio.Text = "Relatório HTML"; $chkRelatorio.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkRelatorio.AutoSize = $true; $chkRelatorio.Location = New-Object System.Drawing.Point(14, 118); $chkRelatorio.ForeColor = $cCyan; $topLeft.Controls.Add($chkRelatorio)
+    $chkTeste = New-Object System.Windows.Forms.CheckBox; $chkTeste.Text = "Modo Teste"; $chkTeste.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkTeste.AutoSize = $true; $chkTeste.Location = New-Object System.Drawing.Point(145, 118); $chkTeste.ForeColor = $cOk; $topLeft.Controls.Add($chkTeste)
+
+    $lblPsNet = New-Object System.Windows.Forms.Label; $lblPsNet.Text = "Rede: verificando..."; $lblPsNet.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lblPsNet.ForeColor = $cOk; $lblPsNet.AutoSize = $true; $lblPsNet.Location = New-Object System.Drawing.Point(14, 148); $topLeft.Controls.Add($lblPsNet)
+
+    # TOPO-DIREITA: CONSOLE DE LOG NO TOPO + BARRA DE PROGRESSO (418..1160, Y=0..176)
+    $topRight = New-Object System.Windows.Forms.Panel; $topRight.Location = New-Object System.Drawing.Point(418, 0); $topRight.Size = New-Object System.Drawing.Size(742, 176); $topRight.BackColor = $cTop; $form.Controls.Add($topRight)
+    $topRight.Add_Paint({ $g = $_.Graphics; $pL = New-Object System.Drawing.Pen($cBorder, 1); $g.DrawLine($pL, 0, 175, 742, 175); $pL.Dispose() })
+
+    $lblStatus = New-Object System.Windows.Forms.Label; $lblStatus.Text = "BIOS PRONTA // SELECIONE UM BLOCO NAS TORRES ABAIXO"; $lblStatus.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lblStatus.ForeColor = $cCyan; $lblStatus.Location = New-Object System.Drawing.Point(12, 8); $lblStatus.Size = New-Object System.Drawing.Size(630, 18); $topRight.Controls.Add($lblStatus)
+
+    $btnMin = New-Object System.Windows.Forms.Button; $btnMin.Text = "—"; $btnMin.Size = New-Object System.Drawing.Size(38, 24); $btnMin.Location = New-Object System.Drawing.Point(660, 4); $btnMin.FlatStyle = "Flat"; $btnMin.FlatAppearance.BorderSize = 0; $btnMin.ForeColor = $cText; $btnMin.Add_Click({ $form.WindowState = "Minimized" }); $topRight.Controls.Add($btnMin)
+    $btnClose = New-Object System.Windows.Forms.Button; $btnClose.Text = "✕"; $btnClose.Size = New-Object System.Drawing.Size(38, 24); $btnClose.Location = New-Object System.Drawing.Point(700, 4); $btnClose.FlatStyle = "Flat"; $btnClose.FlatAppearance.BorderSize = 0; $btnClose.ForeColor = $cText; $btnClose.Add_MouseEnter({ $this.BackColor = $cErr }); $btnClose.Add_MouseLeave({ $this.BackColor = $cTop }); $btnClose.Add_Click({ $form.Close() }); $topRight.Controls.Add($btnClose)
+
+    $logContainer = New-Object System.Windows.Forms.Panel; $logContainer.Location = New-Object System.Drawing.Point(12, 30); $logContainer.Size = New-Object System.Drawing.Size(718, 124); $logContainer.BackColor = $cBg; $logContainer.BorderStyle = "FixedSingle"; $topRight.Controls.Add($logContainer)
+    $logBox = New-Object System.Windows.Forms.TextBox; $logBox.Multiline = $true; $logBox.ReadOnly = $true; $logBox.WordWrap = $true; $logBox.ScrollBars = "None"; $logBox.Location = New-Object System.Drawing.Point(8, 5); $logBox.Size = New-Object System.Drawing.Size(686, 112); $logBox.BackColor = $cBg; $logBox.ForeColor = $cIce; $logBox.Font = New-Object System.Drawing.Font("Consolas", 8.8, [System.Drawing.FontStyle]::Bold); $logBox.BorderStyle = "None"; $logContainer.Controls.Add($logBox)
+    Initialize-LogErroClique
+
+    $customScrollBg = New-Object System.Windows.Forms.Panel; $customScrollBg.Location = New-Object System.Drawing.Point(700, 0); $customScrollBg.Size = New-Object System.Drawing.Size(16, 124); $customScrollBg.BackColor = $cTower; $logContainer.Controls.Add($customScrollBg)
+    $customScrollThumb = New-Object System.Windows.Forms.Panel; $customScrollThumb.Location = New-Object System.Drawing.Point(2, 2); $customScrollThumb.Size = New-Object System.Drawing.Size(12, 118); $customScrollThumb.BackColor = $cCyan; $customScrollBg.Controls.Add($customScrollThumb)
+
+    $global:scrollDragging = $false; $global:scrollDragOffsetY = 0
+    $logBox.Add_MouseWheel({ param($s, $e) $dl = if ($e.Delta -gt 0) { -3 } else { 3 }; [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$dl); Update-CustomScroll })
+    $logBox.Add_KeyUp({ Update-CustomScroll }); $logBox.Add_TextChanged({ Update-CustomScroll })
+    $customScrollThumb.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $global:scrollDragging = $true; $global:scrollDragOffsetY = $e.Y } })
+    $customScrollThumb.Add_MouseMove({ if ($global:scrollDragging) { Set-LogScrollByThumbTop (($customScrollBg.PointToClient([System.Windows.Forms.Cursor]::Position)).Y - $global:scrollDragOffsetY) } })
+    $customScrollThumb.Add_MouseUp({ $global:scrollDragging = $false })
+    $customScrollBg.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { Set-LogScrollByThumbTop ($e.Y - [int]($customScrollThumb.Height / 2)) } })
+
+    $progressBarBg = New-Object System.Windows.Forms.Panel; $progressBarBg.Location = New-Object System.Drawing.Point(12, 160); $progressBarBg.Size = New-Object System.Drawing.Size(718, 8); $progressBarBg.BackColor = $cBlock; $topRight.Controls.Add($progressBarBg)
+    $progressBarFill = New-Object System.Windows.Forms.Panel; $progressBarFill.Location = New-Object System.Drawing.Point(0, 0); $progressBarFill.Size = New-Object System.Drawing.Size(0, 8); $progressBarFill.BackColor = $cCyan; $progressBarBg.Controls.Add($progressBarFill)
+    $progressPulse = New-Object System.Windows.Forms.Panel; $progressPulse.Location = New-Object System.Drawing.Point(-110, 0); $progressPulse.Size = New-Object System.Drawing.Size(110, 8); $progressPulse.BackColor = $cIce; $progressPulse.Visible = $false; $progressBarBg.Controls.Add($progressPulse); $progressPulse.BringToFront()
+
+    # CORPO CENTRAL: 5 TORRES VERTICAIS LADO A LADO (SEM ABAS!)
+    function New-Ps2Tower([int]$X, [int]$W, [string]$Header, [System.Drawing.Color]$Col) {
+        $tw = New-Object System.Windows.Forms.Panel; $tw.Location = New-Object System.Drawing.Point($X, 184); $tw.Size = New-Object System.Drawing.Size($W, 456); $tw.BackColor = $cTower
+        $tw.Add_Paint({
+            $g = $_.Graphics; $p = New-Object System.Drawing.Pen($cBorder, 1.2); $g.DrawRectangle($p, 0, 0, ($this.Width - 1), ($this.Height - 1)); $p.Dispose()
+            $br = New-Object System.Drawing.SolidBrush($Col); $g.FillRectangle($br, 0, 0, $this.Width, 3); $br.Dispose()
+        })
+        $lbl = New-Object System.Windows.Forms.Label; $lbl.Text = $Header; $lbl.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $lbl.ForeColor = $Col; $lbl.Location = New-Object System.Drawing.Point(10, 8); $lbl.Size = New-Object System.Drawing.Size(($W - 20), 18); $tw.Controls.Add($lbl)
+        $form.Controls.Add($tw)
+        return $tw
+    }
+
+    function Add-TowerBlock($Tower, [int]$Y, [int]$H, [string]$Title, [string]$Sub, [System.Drawing.Color]$TagCol, [scriptblock]$Act) {
+        $w = $Tower.Width - 16
+        $b = New-Object System.Windows.Forms.Panel; $b.Location = New-Object System.Drawing.Point(8, $Y); $b.Size = New-Object System.Drawing.Size($w, $H); $b.BackColor = $cBlock; $b.Cursor = "Hand"; $b.Tag = @{ Act = $Act; Col = $TagCol }
+        $b.Add_Paint({
+            $g = $_.Graphics; $p = New-Object System.Drawing.Pen($this.Tag.Col, 1.2); $g.DrawRectangle($p, 0, 0, ($this.Width - 1), ($this.Height - 1)); $p.Dispose()
+            $br = New-Object System.Drawing.SolidBrush($this.Tag.Col); $g.FillRectangle($br, 0, 0, 4, $this.Height); $br.Dispose()
+        })
+        $lt = New-Object System.Windows.Forms.Label; $lt.Text = $Title; $lt.Font = New-Object System.Drawing.Font("Segoe UI", 8.8, [System.Drawing.FontStyle]::Bold); $lt.ForeColor = $cText; $lt.Location = New-Object System.Drawing.Point(10, 6); $lt.Size = New-Object System.Drawing.Size(($w - 14), 18); $lt.Cursor = "Hand"; $b.Controls.Add($lt)
+        $ld = New-Object System.Windows.Forms.Label; $ld.Text = $Sub; $ld.Font = New-Object System.Drawing.Font("Segoe UI", 7.8); $ld.ForeColor = $cMuted; $ld.Location = New-Object System.Drawing.Point(10, 24); $ld.Size = New-Object System.Drawing.Size(($w - 14), ($H - 28)); $ld.Cursor = "Hand"; $b.Controls.Add($ld)
+        $b.Add_MouseEnter({ $this.BackColor = $cHover }); $b.Add_MouseLeave({ if (-not $this.ClientRectangle.Contains($this.PointToClient([System.Windows.Forms.Cursor]::Position))) { $this.BackColor = $cBlock } })
+        $b.Add_Click({ try { & $this.Tag.Act } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
+        foreach ($s in @($lt, $ld)) {
+            $s.Add_MouseEnter({ $this.Parent.BackColor = $cHover })
+            $s.Add_MouseLeave({ $p = $this.Parent; if (-not $p.ClientRectangle.Contains($p.PointToClient([System.Windows.Forms.Cursor]::Position))) { $p.BackColor = $cBlock } })
+            $s.Add_Click({ try { & $this.Parent.Tag.Act } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
+        }
+        $Tower.Controls.Add($b)
+    }
+
+    # TORRE 1: PACOTES & ATIVACAO
+    $t1 = New-Ps2Tower 12 220 "TORRE 01 // PACOTES" $cCyan
+    Add-TowerBlock $t1 32 76 "TUDO + OFFICE 365" "Chrome, Adobe, WinRAR, MSI e Office + Atalhos" $cCyan {
+        Start-Task "TUDO com Office" (Lote @((Passo 1 5 "Chrome" (W "Google.Chrome")),(Passo 2 5 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 5 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 5 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 5 5 "Office" "Install-OfficeDeployment"))) -total 5
+    }
+    Add-TowerBlock $t1 116 76 "TUDO (SEM MSI)" "Chrome, Adobe, WinRAR e Office 365 + Atalhos" $cOk {
+        Start-Task "INSTALAR TUDO (Sem MSI)" (Lote @((Passo 1 4 "Chrome" (W "Google.Chrome")),(Passo 2 4 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 4 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 4 "Office" "Install-OfficeDeployment"))) -total 4
+    }
+    Add-TowerBlock $t1 200 72 "PACOTE ESSENCIAL (3x)" "Somente Chrome, Acrobat Reader e WinRAR" $cIce {
+        Start-Task "TUDO Sem MSI e sem Office" (Lote @((Passo 1 3 "Chrome" (W "Google.Chrome")),(Passo 2 3 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 3 "WinRAR" (W "RARLab.WinRAR")))) -total 3
+    }
+    Add-TowerBlock $t1 280 76 "KIT GAMER COMPLETO" "Plano Energia + MSI + .NET + VC++ + DirectX + GPU" $cCyan {
+        Start-Task "Kit Gamer" (Lote @((Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),(Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),(Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),(Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),(Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3"))) -total 7
+    }
+    Add-TowerBlock $t1 364 40 "WINDOWS AT (HWID)" "Ativação digital permanente" $cWarn { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru }
+    Add-TowerBlock $t1 410 38 "OFFICE AT (OHOOK)" "Ativação do pacote Office" $cErr { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru }
+
+    # TORRE 2: PROGRAMAS INDIVIDUAIS
+    $t2 = New-Ps2Tower 240 220 "TORRE 02 // PROGRAMAS" $cIce
+    Add-TowerBlock $t2 32  54 "GOOGLE CHROME" "Navegador + Barra de Tarefas" $cCyan { Start-Task "Chrome" (Lote @(Passo 1 1 "Chrome" (W "Google.Chrome"))) }
+    Add-TowerBlock $t2 92  54 "WINRAR + LICENÇA" "Compactador 64-bit registrado" $cWarn { Start-Task "WinRAR" (Lote @(Passo 1 1 "WinRAR" (W "RARLab.WinRAR"))) }
+    Add-TowerBlock $t2 152 54 "MSI AFTERBURNER" "Monitoramento e curva GPU" $cIce { Start-Task "Afterburner" (Lote @(Passo 1 1 "MSI Afterburner" (W "Guru3D.Afterburner"))) }
+    Add-TowerBlock $t2 212 54 "ADOBE ACROBAT" "Leitor oficial de PDF 64-bit" $cErr { Start-Task "Adobe Reader" (Lote @(Passo 1 1 "Adobe Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit"))) }
+    Add-TowerBlock $t2 272 54 "SUMATRA PDF (LEVE)" "Leitor rápido alternativo" $cOk { Start-Task "SumatraPDF" (Lote @(Passo 1 1 "SumatraPDF" (W "SumatraPDF.SumatraPDF"))) }
+    Add-TowerBlock $t2 332 54 "MICROSOFT OFFICE" "Instalação Office 365 + Atalhos" $cCyan { Start-Task "Office e atalhos" (Lote @(Passo 1 1 "Office" "Install-OfficeDeployment")) }
+    Add-TowerBlock $t2 392 54 "ATALHOS DO OFFICE" "Gera pasta no Desktop" $cOk { Start-Task "Atalhos do Office" (Lote @(Passo 1 1 "Atalhos Office" "Copy-OfficeShortcuts")) }
+
+    # TORRE 3: RUNTIMES GAMER
+    $t3 = New-Ps2Tower 468 220 "TORRE 03 // KIT GAMER" $cOk
+    Add-TowerBlock $t3 32  64 "DESEMPENHO MÁXIMO" "Ativa plano oculto de energia" $cCyan { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
+    Add-TowerBlock $t3 102 64 "VISUAL C++ AIO" "Bibliotecas x64 e x86 (2015-2022)" $cOk { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
+    Add-TowerBlock $t3 172 64 "DIRECTX RUNTIMES" "Bibliotecas gráficas DirectX" $cIce { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
+    Add-TowerBlock $t3 242 64 ".NET RUNTIME 8" "Desktop Runtime moderno" $cCyan { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
+    Add-TowerBlock $t3 312 64 ".NET FRAMEWORK 3.5" "Ativação via DISM / Update" $cWarn { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
+    Add-TowerBlock $t3 382 64 "APP OFICIAL DA GPU" "NVIDIA, AMD ou Intel automático" $cOk { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+
+    # TORRE 4: LOJAS DE JOGOS
+    $t4 = New-Ps2Tower 696 220 "TORRE 04 // LOJAS" $cWarn
+    $ps2Stores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+    $ps2StoreChks = @(); $si = 0
+    foreach ($sn in $ps2Stores.Keys) {
+        $si++
+        $cS = New-Object System.Windows.Forms.CheckBox; $cS.Text = " $sn"; $cS.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $cS.ForeColor = $cText; $cS.BackColor = $cBlock; $cS.Padding = New-Object System.Windows.Forms.Padding(8, 0, 0, 0)
+        $cS.Location = New-Object System.Drawing.Point(8, (32 + (($si - 1) * 52))); $cS.Size = New-Object System.Drawing.Size(204, 44); $cS.Tag = $ps2Stores[$sn]; $cS.Cursor = "Hand"
+        $ps2StoreChks += $cS; $t4.Controls.Add($cS)
+    }
+    $chkPs2AllSt = New-Object System.Windows.Forms.CheckBox; $chkPs2AllSt.Text = "Todas"; $chkPs2AllSt.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $chkPs2AllSt.ForeColor = $cCyan; $chkPs2AllSt.AutoSize = $true; $chkPs2AllSt.Location = New-Object System.Drawing.Point(10, 352); $chkPs2AllSt.Add_CheckedChanged({ foreach ($c in $ps2StoreChks) { $c.Checked = $this.Checked } }); $t4.Controls.Add($chkPs2AllSt)
+    $btnPs2St = New-Object System.Windows.Forms.Button; $btnPs2St.Text = "INSTALAR LOJAS"; $btnPs2St.Location = New-Object System.Drawing.Point(8, 382); $btnPs2St.Size = New-Object System.Drawing.Size(204, 62); $btnPs2St.FlatStyle = "Flat"; $btnPs2St.FlatAppearance.BorderSize = 0; $btnPs2St.BackColor = $cCyan; $btnPs2St.ForeColor = $cBg; $btnPs2St.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold); $btnPs2St.Cursor = "Hand"
+    $btnPs2St.Add_Click({
+        $sel = @($ps2StoreChks | Where-Object { $_.Checked }); if ($sel.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Nenhuma loja selecionada!"); return }
+        $passos = @(); $i = 0; foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text.Trim())" (W "$($c.Tag)") }
+        Start-Task "Launchers ($($sel.Count) lojas)" (Lote $passos) -total $sel.Count
+    })
+    $t4.Controls.Add($btnPs2St)
+
+    # TORRE 5: SISTEMA & MATRIZ 21x
+    $t5 = New-Ps2Tower 924 224 "TORRE 05 // SISTEMA" $cCyan
+    Add-TowerBlock $t5 32  74 "WINDOWS UPDATE" "Atualizações acumulativas" $cCyan { Start-Task "Atualizar Windows" (Lote @(Passo 1 1 "Windows Update" "Invoke-WindowsUpdate")) }
+    Add-TowerBlock $t5 114 74 "DRIVERS UPDATE" "Busca via Windows Update" $cIce { Start-Task "Atualizar Drivers" (Lote @(Passo 1 1 "Drivers Update" "Invoke-DriverUpdate")) }
+    Add-TowerBlock $t5 196 74 "BACKUP DRIVERS" "Exporta drivers antes de formatar" $cOk { Start-DriversBackup }
+    Add-TowerBlock $t5 278 74 "RESTAURAR DRIVERS" "Reinstala drivers do backup" $cWarn { Start-DriversRestore }
+    Add-TowerBlock $t5 360 86 "PERSONALIZADA (21x)" "Abre checklist completo com os 21 módulos" $cErr {
+        $mP = New-Object System.Windows.Forms.Form; $mP.ClientSize = New-Object System.Drawing.Size(470, 540); $mP.StartPosition = "CenterParent"; $mP.FormBorderStyle = "None"; $mP.BackColor = $cBg; $mP.ForeColor = $cText
+        $bC = New-Object System.Windows.Forms.Button; $bC.Text = "✕"; $bC.Size = New-Object System.Drawing.Size(42, 32); $bC.Location = New-Object System.Drawing.Point(428, 0); $bC.FlatStyle = "Flat"; $bC.FlatAppearance.BorderSize = 0; $bC.ForeColor = $cText; $bC.Add_Click({ $mP.Close() }); $mP.Controls.Add($bC)
+        $lT = New-Object System.Windows.Forms.Label; $lT.Text = "MEMORY CARD // SELEÇÃO 21 MÓDULOS:"; $lT.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold); $lT.ForeColor = $cCyan; $lT.AutoSize = $true; $lT.Location = New-Object System.Drawing.Point(18, 14); $mP.Controls.Add($lT)
+        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"; ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"; "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
+        $cList = @(); $ix = 0; foreach ($in in $allItems.Keys) { $ix++; $cI = ($ix - 1) % 2; $rI = [Math]::Floor(($ix - 1) / 2); $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = $in; $ck.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ck.ForeColor = $cText; $ck.Size = New-Object System.Drawing.Size(205, 28); $ck.Location = New-Object System.Drawing.Point((22 + ($cI * 220)), (52 + ($rI * 36))); $ck.Tag = $allItems[$in]; $cList += $ck; $mP.Controls.Add($ck) }
+        $ckAll = New-Object System.Windows.Forms.CheckBox; $ckAll.Text = "Marcar / Desmarcar Todos"; $ckAll.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ckAll.AutoSize = $true; $ckAll.Location = New-Object System.Drawing.Point(255, 444); $ckAll.ForeColor = $cIce; $ckAll.Add_CheckedChanged({ foreach ($c in $cList) { $c.Checked = $this.Checked } }); $mP.Controls.Add($ckAll)
+        $bOk = New-Object System.Windows.Forms.Button; $bOk.Text = "GRAVAR E EXECUTAR"; $bOk.Size = New-Object System.Drawing.Size(420, 44); $bOk.Location = New-Object System.Drawing.Point(25, 478); $bOk.FlatStyle = "Flat"; $bOk.FlatAppearance.BorderSize = 0; $bOk.BackColor = $cCyan; $bOk.ForeColor = $cBg; $bOk.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
+        $bOk.Add_Click({ $sel = @($cList | Where-Object { $_.Checked }); if ($sel.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Nenhum item selecionado!"); return }; $passos = @(); $i = 0; foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text)" $c.Tag }; $mP.Close(); Start-Task "Personalizada ($($sel.Count) itens)" (Lote $passos) -total $sel.Count })
+        $mP.Controls.Add($bOk); [void]$mP.ShowDialog($form); $mP.Dispose()
+    }
+
+    # RODAPE PS2 BUTTON LEGEND
+    $footer = New-Object System.Windows.Forms.Panel; $footer.Location = New-Object System.Drawing.Point(0, 648); $footer.Size = New-Object System.Drawing.Size(1160, 42); $footer.BackColor = $cTop; $form.Controls.Add($footer)
+    $lblLegend = New-Object System.Windows.Forms.Label; $lblLegend.Text = "  ✕ SELECIONAR BLOCO     △ VER TABELA DE ERROS     □ LIMPAR CONSOLE     ○ ENCERRAR"; $lblLegend.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $lblLegend.ForeColor = $cIce; $lblLegend.AutoSize = $true; $lblLegend.Location = New-Object System.Drawing.Point(14, 13); $footer.Controls.Add($lblLegend)
+
+    $bErr = New-Object System.Windows.Forms.Button; $bErr.Text = "△ ERROS"; $bErr.Size = New-Object System.Drawing.Size(110, 30); $bErr.Location = New-Object System.Drawing.Point(804, 6); $bErr.FlatStyle = "Flat"; $bErr.FlatAppearance.BorderSize = 1; $bErr.FlatAppearance.BorderColor = $cCyan; $bErr.BackColor = $cBlock; $bErr.ForeColor = $cCyan; $bErr.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $bErr.Add_Click({ Open-TabelaDeErros }); $footer.Controls.Add($bErr)
+    $bClr = New-Object System.Windows.Forms.Button; $bClr.Text = "□ LIMPAR"; $bClr.Size = New-Object System.Drawing.Size(110, 30); $bClr.Location = New-Object System.Drawing.Point(922, 6); $bClr.FlatStyle = "Flat"; $bClr.FlatAppearance.BorderSize = 1; $bClr.FlatAppearance.BorderColor = $cBorder; $bClr.BackColor = $cBlock; $bClr.ForeColor = $cText; $bClr.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $bClr.Add_Click({ $logBox.Clear(); Update-CustomScroll }); $footer.Controls.Add($bClr)
+    $sair = New-Object System.Windows.Forms.Button; $sair.Text = "○ SAIR"; $sair.Size = New-Object System.Drawing.Size(108, 30); $sair.Location = New-Object System.Drawing.Point(1040, 6); $sair.FlatStyle = "Flat"; $sair.FlatAppearance.BorderSize = 0; $sair.BackColor = $cErr; $sair.ForeColor = [System.Drawing.Color]::White; $sair.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $sair.Add_Click({ $form.Close() }); $footer.Controls.Add($sair)
+
+    function Update-Ps2Net {
+        try {
+            $nics = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' -and $_.NetworkInterfaceType -ne 'Tunnel' -and $_.Description -notmatch '(?i)Virtual|Hyper-V|VMware|VirtualBox|TAP-|VPN|Pseudo|Bluetooth' }
+            $eth = $nics | Where-Object { $_.NetworkInterfaceType -eq 'Ethernet' } | Select-Object -First 1
+            if ($eth) { $mbps = [Math]::Round($eth.Speed / 1000000); $lblPsNet.Text = "● Cabo Ethernet ($mbps Mbps)"; $lblPsNet.ForeColor = $cOk }
+            elseif ($nics) { $lblPsNet.Text = "▲ Wi-Fi Ativo"; $lblPsNet.ForeColor = $cWarn }
+            else { $lblPsNet.Text = "✕ Sem Rede"; $lblPsNet.ForeColor = $cErr }
+        } catch {}
+    }
+    Update-Ps2Net
+
+    $global:progressMax = 100.0; $global:progressVal = 0.0; $global:progressTarget = 0.0; $global:pulsePos = -110
+    $animTimer = New-Object System.Windows.Forms.Timer; $animTimer.Interval = 35
+    $animTimer.Add_Tick({
+        if ($global:tasks.Count -gt 0) {
+            if ($global:progressVal -lt $global:progressTarget) { $global:progressVal = [Math]::Min($global:progressTarget, $global:progressVal + [Math]::Max(0.002, ($global:progressTarget - $global:progressVal) * 0.015)); Update-CustomProgress $global:progressVal }
+            $progressPulse.Visible = $true; $global:pulsePos += 24; if ($global:pulsePos -gt 718) { $global:pulsePos = -110 }; $progressPulse.Left = $global:pulsePos
+        } else { $progressPulse.Visible = $false }
+    }); $animTimer.Start()
+    $netTimer = New-Object System.Windows.Forms.Timer; $netTimer.Interval = 2500; $netTimer.Add_Tick({ Update-Ps2Net }); $netTimer.Start()
+    $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 800; $timer.Add_Tick({ Invoke-TickTarefas }); $timer.Start()
+    $form.Add_FormClosed({ try { $timer.Stop(); $netTimer.Stop(); $animTimer.Stop() } catch {} })
+
+    $UI = @{ ProgressWidth = 718; LogLineMin = 14; ThumbMin = 24; DlgBack = $cBg; DlgPanel = $cTower; DlgBtn = $cBlock; DlgHover = $cHover; DlgFore = $cText; DlgMuted = $cMuted; DlgAccent = $cCyan; BarStart = $cCyan; StatusBatch = $cCyan; StatusSingle = $cIce; StatusOk = $cOk; StatusErr = $cErr; BarOk = $cOk; BarErr = $cErr }
+    $lblRuntime = $lblRuntimePs2; $global:appStartTime = Get-Date
+    $form.Show(); Update-CustomScroll; Invoke-ChecagemInicial
+    [System.Windows.Forms.Application]::Run($form); Invoke-AoEncerrar
+    $netTimer.Dispose(); $animTimer.Dispose(); $timer.Dispose(); $form.Dispose()
+
+} elseif ($ModoExecucao -eq 'CARBON') {
+    # =================================================================
+    # MODO 6: CARBON RGB // ARQUITETURA COCKPIT 3 COLUNAS (LOG NO CENTRO!)
+    # Layout exclusivo:
+    # - Asa Esquerda (0..340): Lotes Rapidos, Ativacao e Sistema
+    # - Coluna Central (350..830): Log e Barra de Progresso BEM NO MEIO DA TELA + Controles
+    # - Asa Direita (840..1180): Programas Individuais, Kit Gamer e Lojas
+    # =================================================================
+    Add-Type -AssemblyName System.Windows.Forms
+    Initialize-SafeWinForms
+    Add-Type -AssemblyName System.Drawing
+    [System.Windows.Forms.Application]::EnableVisualStyles()
+
+    $cBg     = [System.Drawing.Color]::FromArgb(11, 12, 15)
+    $cTop    = [System.Drawing.Color]::FromArgb(7, 8, 10)
+    $cPanel  = [System.Drawing.Color]::FromArgb(17, 19, 24)
+    $cCard   = [System.Drawing.Color]::FromArgb(24, 27, 34)
+    $cHover  = [System.Drawing.Color]::FromArgb(42, 26, 36)
+    $cBorder = [System.Drawing.Color]::FromArgb(62, 34, 44)
+    $cRed    = [System.Drawing.Color]::FromArgb(255, 30, 66)
+    $cOrange = [System.Drawing.Color]::FromArgb(255, 138, 0)
+    $cOk     = [System.Drawing.Color]::FromArgb(16, 235, 130)
+    $cCyan   = [System.Drawing.Color]::FromArgb(56, 189, 248)
+    $cText   = [System.Drawing.Color]::FromArgb(245, 246, 250)
+    $cMuted  = [System.Drawing.Color]::FromArgb(156, 163, 178)
+
+    # Splash Carbon RPM Gauge
+    $splash = New-Object System.Windows.Forms.Form; $splash.ClientSize = New-Object System.Drawing.Size(480, 230); $splash.StartPosition = "CenterScreen"; $splash.FormBorderStyle = "None"; $splash.BackColor = $cBg; $splash.Opacity = 0.0
+    $global:cbSp = 0
+    $splash.Add_Paint({
+        $g = $_.Graphics; $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias; $st = $global:cbSp
+        $rgb = New-Object System.Drawing.Drawing2D.LinearGradientBrush((New-Object System.Drawing.Rectangle(0, 0, 480, 4)), $cRed, $cOrange, 0.0); $g.FillRectangle($rgb, 0, 0, 480, 4); $rgb.Dispose()
+        $pBg = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(40, 255, 255, 255), 7); $pFg = New-Object System.Drawing.Pen($cRed, 7)
+        $g.DrawArc($pBg, 195, 22, 90, 90, 135, 270); $g.DrawArc($pFg, 195, 22, 90, 90, 135, [int]([Math]::Min(1.0, ($st / 34.0)) * 270))
+        $pBg.Dispose(); $pFg.Dispose()
+        $pF = New-Object System.Drawing.Pen($cRed, 1.5); $g.DrawRectangle($pF, 0, 0, 479, 229); $pF.Dispose()
+    })
+    $lC1 = New-Object System.Windows.Forms.Label; $lC1.Text = "CARBON RGB // TELEMETRY COCKPIT"; $lC1.Font = New-Object System.Drawing.Font("Consolas", 13, [System.Drawing.FontStyle]::Bold); $lC1.ForeColor = $cText; $lC1.TextAlign = "MiddleCenter"; $lC1.Size = New-Object System.Drawing.Size(440, 28); $lC1.Location = New-Object System.Drawing.Point(20, 132); $splash.Controls.Add($lC1)
+    $lC2 = New-Object System.Windows.Forms.Label; $lC2.Text = "LAYOUT COCKPIT 3 COLUNAS • ELSON ($VersaoAtual)"; $lC2.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lC2.ForeColor = $cOrange; $lC2.TextAlign = "MiddleCenter"; $lC2.Size = New-Object System.Drawing.Size(440, 20); $lC2.Location = New-Object System.Drawing.Point(20, 166); $splash.Controls.Add($lC2)
+    $spT = New-Object System.Windows.Forms.Timer; $spT.Interval = 22
+    $spT.Add_Tick({ $global:cbSp++; if ($splash.Opacity -lt 1.0) { $splash.Opacity = [Math]::Min(1.0, $splash.Opacity + 0.15) }; $splash.Invalidate(); if ($global:cbSp -ge 34) { $spT.Stop(); $splash.Close() } })
+    $splash.Add_Shown({ $spT.Start() }); [void]$splash.ShowDialog(); $spT.Dispose(); $splash.Dispose()
+
+    $form = New-Object System.Windows.Forms.Form; $form.Icon = [System.Drawing.SystemIcons]::Application; $form.Text = "CARBON RGB // COCKPIT ($VersaoAtual)"
+    $form.ClientSize = New-Object System.Drawing.Size(1180, 690); $form.StartPosition = "CenterScreen"; $form.FormBorderStyle = "None"; $form.BackColor = $cBg; $form.ForeColor = $cText
+
+    # TOP RGB HEADER BAR
+    $global:mouseOffset = $null
+    $topBar = New-Object System.Windows.Forms.Panel; $topBar.Location = New-Object System.Drawing.Point(0, 0); $topBar.Size = New-Object System.Drawing.Size(1180, 40); $topBar.BackColor = $cTop; $form.Controls.Add($topBar)
+    $topBar.Add_MouseDown({ if ($_.Button -eq "Left") { $global:mouseOffset = New-Object System.Drawing.Point($_.X, $_.Y) } })
+    $topBar.Add_MouseMove({ if ($_.Button -eq "Left" -and $global:mouseOffset) { $p = [System.Windows.Forms.Control]::MousePosition; $p.Offset(-$global:mouseOffset.X, -$global:mouseOffset.Y); $form.Location = $p } })
+    $topBar.Add_Paint({
+        $g = $_.Graphics; $rgb = New-Object System.Drawing.Drawing2D.LinearGradientBrush((New-Object System.Drawing.Rectangle(0, 37, 1180, 3)), $cRed, $cOrange, 0.0); $g.FillRectangle($rgb, 0, 37, 1180, 3); $rgb.Dispose()
+    })
+    $lblCbHead = New-Object System.Windows.Forms.Label; $lblCbHead.Text = "⚡ CARBON EDITION // COCKPIT DE BANCADA • $WinNome ($VersaoAtual)"; $lblCbHead.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold); $lblCbHead.ForeColor = $cRed; $lblCbHead.AutoSize = $true; $lblCbHead.Location = New-Object System.Drawing.Point(14, 11); $topBar.Controls.Add($lblCbHead)
+    $lblCbNet = New-Object System.Windows.Forms.Label; $lblCbNet.Text = "Rede..."; $lblCbNet.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lblCbNet.ForeColor = $cOk; $lblCbNet.AutoSize = $true; $lblCbNet.Location = New-Object System.Drawing.Point(850, 12); $topBar.Controls.Add($lblCbNet)
+    $bMin = New-Object System.Windows.Forms.Button; $bMin.Text = "—"; $bMin.Size = New-Object System.Drawing.Size(40, 37); $bMin.Location = New-Object System.Drawing.Point(1096, 0); $bMin.FlatStyle = "Flat"; $bMin.FlatAppearance.BorderSize = 0; $bMin.ForeColor = $cText; $bMin.Add_Click({ $form.WindowState = "Minimized" }); $topBar.Controls.Add($bMin)
+    $bCls = New-Object System.Windows.Forms.Button; $bCls.Text = "✕"; $bCls.Size = New-Object System.Drawing.Size(44, 37); $bCls.Location = New-Object System.Drawing.Point(1136, 0); $bCls.FlatStyle = "Flat"; $bCls.FlatAppearance.BorderSize = 0; $bCls.ForeColor = $cText; $bCls.Add_MouseEnter({ $this.BackColor = $cRed }); $bCls.Add_MouseLeave({ $this.BackColor = $cTop }); $bCls.Add_Click({ $form.Close() }); $topBar.Controls.Add($bCls)
+
+    function Add-WingBtn($Parent, [int]$X, [int]$Y, [int]$W, [int]$H, [string]$Txt, [System.Drawing.Color]$Stripe, [scriptblock]$Act) {
+        $b = New-Object System.Windows.Forms.Button; $b.Text = "  $Txt"; $b.Location = New-Object System.Drawing.Point($X, $Y); $b.Size = New-Object System.Drawing.Size($W, $H)
+        $b.FlatStyle = "Flat"; $b.FlatAppearance.BorderSize = 1; $b.FlatAppearance.BorderColor = $cBorder; $b.BackColor = $cCard; $b.ForeColor = $cText; $b.TextAlign = "MiddleLeft"
+        $b.Font = New-Object System.Drawing.Font("Segoe UI", 8.8, [System.Drawing.FontStyle]::Bold); $b.Cursor = "Hand"; $b.Tag = @{ Act = $Act; Col = $Stripe }
+        $b.Add_Paint({ $g = $_.Graphics; $br = New-Object System.Drawing.SolidBrush($this.Tag.Col); $g.FillRectangle($br, 0, 0, 4, $this.Height); $br.Dispose() })
+        $b.Add_MouseEnter({ $this.BackColor = $cHover }); $b.Add_MouseLeave({ $this.BackColor = $cCard })
+        $b.Add_Click({ try { & $this.Tag.Act } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
+        $Parent.Controls.Add($b)
+    }
+
+    # ASA ESQUERDA (X=10..342, Y=48..678): TURBO BATCH, ATIVACAO E SISTEMA
+    $leftWing = New-Object System.Windows.Forms.Panel; $leftWing.Location = New-Object System.Drawing.Point(10, 48); $leftWing.Size = New-Object System.Drawing.Size(332, 630); $leftWing.BackColor = $cPanel; $form.Controls.Add($leftWing)
+    $lW1 = New-Object System.Windows.Forms.Label; $lW1.Text = "// ASA ESQUERDA: LOTES & SISTEMA"; $lW1.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $lW1.ForeColor = $cRed; $lW1.Location = New-Object System.Drawing.Point(10, 8); $lW1.AutoSize = $true; $leftWing.Controls.Add($lW1)
+
+    Add-WingBtn $leftWing 10 32  312 46 "INSTALAR TUDO + OFFICE 365 (5x)" $cRed { Start-Task "TUDO com Office" (Lote @((Passo 1 5 "Chrome" (W "Google.Chrome")),(Passo 2 5 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 5 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 5 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 5 5 "Office" "Install-OfficeDeployment"))) -total 5 }
+    Add-WingBtn $leftWing 10 84  312 46 "INSTALAR TUDO SEM MSI (4x)" $cOk { Start-Task "INSTALAR TUDO (Sem MSI)" (Lote @((Passo 1 4 "Chrome" (W "Google.Chrome")),(Passo 2 4 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 4 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 4 "Office" "Install-OfficeDeployment"))) -total 4 }
+    Add-WingBtn $leftWing 10 136 312 44 "PACOTE ESSENCIAL LEVE (3x)" $cCyan { Start-Task "TUDO Sem MSI e sem Office" (Lote @((Passo 1 3 "Chrome" (W "Google.Chrome")),(Passo 2 3 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 3 "WinRAR" (W "RARLab.WinRAR")))) -total 3 }
+    Add-WingBtn $leftWing 10 186 312 46 "KIT GAMER COMPLETO (7x)" $cOrange { Start-Task "Kit Gamer" (Lote @((Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),(Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),(Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),(Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),(Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3"))) -total 7 }
+    Add-WingBtn $leftWing 10 242 152 42 "WINDOWS AT" $cOrange { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru }
+    Add-WingBtn $leftWing 170 242 152 42 "OFFICE AT" $cRed { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru }
+
+    $lW1b = New-Object System.Windows.Forms.Label; $lW1b.Text = "// MANUTENÇÃO & DRIVERS"; $lW1b.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lW1b.ForeColor = $cOrange; $lW1b.Location = New-Object System.Drawing.Point(10, 298); $lW1b.AutoSize = $true; $leftWing.Controls.Add($lW1b)
+    Add-WingBtn $leftWing 10 320 312 44 "WINDOWS UPDATE" $cCyan { Start-Task "Atualizar Windows" (Lote @(Passo 1 1 "Windows Update" "Invoke-WindowsUpdate")) }
+    Add-WingBtn $leftWing 10 370 312 44 "DRIVERS UPDATE" $cCyan { Start-Task "Atualizar Drivers" (Lote @(Passo 1 1 "Drivers Update" "Invoke-DriverUpdate")) }
+    Add-WingBtn $leftWing 10 420 312 44 "BACKUP DE DRIVERS" $cOk { Start-DriversBackup }
+    Add-WingBtn $leftWing 10 470 312 44 "RESTAURAR DRIVERS" $cOrange { Start-DriversRestore }
+    Add-WingBtn $leftWing 10 524 312 94 "ABRIR MATRIZ PERSONALIZADA (21x)" $cRed {
+        $mC = New-Object System.Windows.Forms.Form; $mC.ClientSize = New-Object System.Drawing.Size(470, 540); $mC.StartPosition = "CenterParent"; $mC.FormBorderStyle = "None"; $mC.BackColor = $cBg; $mC.ForeColor = $cText
+        $bC = New-Object System.Windows.Forms.Button; $bC.Text = "✕"; $bC.Size = New-Object System.Drawing.Size(42, 32); $bC.Location = New-Object System.Drawing.Point(428, 0); $bC.FlatStyle = "Flat"; $bC.FlatAppearance.BorderSize = 0; $bC.ForeColor = $cText; $bC.Add_Click({ $mC.Close() }); $mC.Controls.Add($bC)
+        $lT = New-Object System.Windows.Forms.Label; $lT.Text = "CARBON // SELEÇÃO 21 MÓDULOS:"; $lT.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold); $lT.ForeColor = $cRed; $lT.AutoSize = $true; $lT.Location = New-Object System.Drawing.Point(18, 14); $mC.Controls.Add($lT)
+        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"; ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"; "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
+        $cList = @(); $ix = 0; foreach ($in in $allItems.Keys) { $ix++; $cI = ($ix - 1) % 2; $rI = [Math]::Floor(($ix - 1) / 2); $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = $in; $ck.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ck.ForeColor = $cText; $ck.Size = New-Object System.Drawing.Size(205, 28); $ck.Location = New-Object System.Drawing.Point((22 + ($cI * 220)), (52 + ($rI * 36))); $ck.Tag = $allItems[$in]; $cList += $ck; $mC.Controls.Add($ck) }
+        $ckAll = New-Object System.Windows.Forms.CheckBox; $ckAll.Text = "Marcar / Desmarcar Todos"; $ckAll.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ckAll.AutoSize = $true; $ckAll.Location = New-Object System.Drawing.Point(255, 444); $ckAll.ForeColor = $cOrange; $ckAll.Add_CheckedChanged({ foreach ($c in $cList) { $c.Checked = $this.Checked } }); $mC.Controls.Add($ckAll)
+        $bOk = New-Object System.Windows.Forms.Button; $bOk.Text = "DISPARAR SELECIONADOS"; $bOk.Size = New-Object System.Drawing.Size(420, 44); $bOk.Location = New-Object System.Drawing.Point(25, 478); $bOk.FlatStyle = "Flat"; $bOk.FlatAppearance.BorderSize = 0; $bOk.BackColor = $cRed; $bOk.ForeColor = [System.Drawing.Color]::White; $bOk.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
+        $bOk.Add_Click({ $sel = @($cList | Where-Object { $_.Checked }); if ($sel.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Nenhum item selecionado!"); return }; $passos = @(); $i = 0; foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text)" $c.Tag }; $mC.Close(); Start-Task "Personalizada ($($sel.Count) itens)" (Lote $passos) -total $sel.Count })
+        $mC.Controls.Add($bOk); [void]$mC.ShowDialog($form); $mC.Dispose()
+    }
+
+    # COLUNA CENTRAL (X=350..830, Y=48..678): LOG CENTRAL + PROGRESSO + CONTROLES
+    $centerDeck = New-Object System.Windows.Forms.Panel; $centerDeck.Location = New-Object System.Drawing.Point(350, 48); $centerDeck.Size = New-Object System.Drawing.Size(480, 630); $centerDeck.BackColor = $cPanel; $form.Controls.Add($centerDeck)
+    $centerDeck.Add_Paint({ $g = $_.Graphics; $p = New-Object System.Drawing.Pen($cRed, 1.5); $g.DrawRectangle($p, 0, 0, 479, 629); $p.Dispose() })
+
+    $lblStatus = New-Object System.Windows.Forms.Label; $lblStatus.Text = "TELEMETRIA CENTRAL PRONTA..."; $lblStatus.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $lblStatus.ForeColor = $cOrange; $lblStatus.Location = New-Object System.Drawing.Point(12, 10); $lblStatus.Size = New-Object System.Drawing.Size(456, 20); $centerDeck.Controls.Add($lblStatus)
+
+    $progressBarBg = New-Object System.Windows.Forms.Panel; $progressBarBg.Location = New-Object System.Drawing.Point(12, 34); $progressBarBg.Size = New-Object System.Drawing.Size(456, 10); $progressBarBg.BackColor = $cCard; $centerDeck.Controls.Add($progressBarBg)
+    $progressBarFill = New-Object System.Windows.Forms.Panel; $progressBarFill.Location = New-Object System.Drawing.Point(0, 0); $progressBarFill.Size = New-Object System.Drawing.Size(0, 10); $progressBarFill.BackColor = $cRed; $progressBarBg.Controls.Add($progressBarFill)
+    $progressPulse = New-Object System.Windows.Forms.Panel; $progressPulse.Location = New-Object System.Drawing.Point(-90, 0); $progressPulse.Size = New-Object System.Drawing.Size(90, 10); $progressPulse.BackColor = $cOrange; $progressPulse.Visible = $false; $progressBarBg.Controls.Add($progressPulse); $progressPulse.BringToFront()
+
+    $logContainer = New-Object System.Windows.Forms.Panel; $logContainer.Location = New-Object System.Drawing.Point(12, 52); $logContainer.Size = New-Object System.Drawing.Size(456, 464); $logContainer.BackColor = $cTop; $logContainer.BorderStyle = "FixedSingle"; $centerDeck.Controls.Add($logContainer)
+    $logBox = New-Object System.Windows.Forms.TextBox; $logBox.Multiline = $true; $logBox.ReadOnly = $true; $logBox.WordWrap = $true; $logBox.ScrollBars = "None"; $logBox.Location = New-Object System.Drawing.Point(8, 8); $logBox.Size = New-Object System.Drawing.Size(424, 446); $logBox.BackColor = $cTop; $logBox.ForeColor = $cText; $logBox.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $logBox.BorderStyle = "None"; $logContainer.Controls.Add($logBox)
+    Initialize-LogErroClique
+
+    $customScrollBg = New-Object System.Windows.Forms.Panel; $customScrollBg.Location = New-Object System.Drawing.Point(438, 0); $customScrollBg.Size = New-Object System.Drawing.Size(16, 464); $customScrollBg.BackColor = $cCard; $logContainer.Controls.Add($customScrollBg)
+    $customScrollThumb = New-Object System.Windows.Forms.Panel; $customScrollThumb.Location = New-Object System.Drawing.Point(2, 2); $customScrollThumb.Size = New-Object System.Drawing.Size(12, 458); $customScrollThumb.BackColor = $cRed; $customScrollBg.Controls.Add($customScrollThumb)
+
+    $global:scrollDragging = $false; $global:scrollDragOffsetY = 0
+    $logBox.Add_MouseWheel({ param($s, $e) $dl = if ($e.Delta -gt 0) { -3 } else { 3 }; [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$dl); Update-CustomScroll })
+    $logBox.Add_KeyUp({ Update-CustomScroll }); $logBox.Add_TextChanged({ Update-CustomScroll })
+    $customScrollThumb.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $global:scrollDragging = $true; $global:scrollDragOffsetY = $e.Y } })
+    $customScrollThumb.Add_MouseMove({ if ($global:scrollDragging) { Set-LogScrollByThumbTop (($customScrollBg.PointToClient([System.Windows.Forms.Cursor]::Position)).Y - $global:scrollDragOffsetY) } })
+    $customScrollThumb.Add_MouseUp({ $global:scrollDragging = $false })
+    $customScrollBg.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { Set-LogScrollByThumbTop ($e.Y - [int]($customScrollThumb.Height / 2)) } })
+
+    $chkReiniciar = New-Object System.Windows.Forms.CheckBox; $chkReiniciar.Text = "Reiniciar"; $chkReiniciar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkReiniciar.AutoSize = $true; $chkReiniciar.Location = New-Object System.Drawing.Point(14, 526); $chkReiniciar.ForeColor = $cOrange; $chkReiniciar.Add_CheckedChanged({ if ($chkReiniciar.Checked) { $chkSair.Checked = $false; $chkDesligar.Checked = $false } }); $centerDeck.Controls.Add($chkReiniciar)
+    $chkDesligar = New-Object System.Windows.Forms.CheckBox; $chkDesligar.Text = "Desligar"; $chkDesligar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkDesligar.AutoSize = $true; $chkDesligar.Location = New-Object System.Drawing.Point(104, 526); $chkDesligar.ForeColor = $cRed; $chkDesligar.Add_CheckedChanged({ if ($chkDesligar.Checked) { $chkSair.Checked = $false; $chkReiniciar.Checked = $false } }); $centerDeck.Controls.Add($chkDesligar)
+    $chkSair = New-Object System.Windows.Forms.CheckBox; $chkSair.Text = "Sair"; $chkSair.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkSair.AutoSize = $true; $chkSair.Location = New-Object System.Drawing.Point(190, 526); $chkSair.ForeColor = $cText; $chkSair.Add_CheckedChanged({ if ($chkSair.Checked) { $chkReiniciar.Checked = $false; $chkDesligar.Checked = $false } }); $centerDeck.Controls.Add($chkSair)
+    $chkRelatorio = New-Object System.Windows.Forms.CheckBox; $chkRelatorio.Text = "Relatório"; $chkRelatorio.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkRelatorio.AutoSize = $true; $chkRelatorio.Location = New-Object System.Drawing.Point(254, 526); $chkRelatorio.ForeColor = $cCyan; $centerDeck.Controls.Add($chkRelatorio)
+    $chkTeste = New-Object System.Windows.Forms.CheckBox; $chkTeste.Text = "Modo teste"; $chkTeste.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkTeste.AutoSize = $true; $chkTeste.Location = New-Object System.Drawing.Point(344, 526); $chkTeste.ForeColor = $cOk; $centerDeck.Controls.Add($chkTeste)
+
+    $lblRuntimeCb = New-Object System.Windows.Forms.Label; $lblRuntimeCb.Text = "Tempo: Tarefa 00m 00s | Total 00m 00s"; $lblRuntimeCb.Font = New-Object System.Drawing.Font("Consolas", 8.8, [System.Drawing.FontStyle]::Bold); $lblRuntimeCb.ForeColor = $cOrange; $lblRuntimeCb.AutoSize = $true; $lblRuntimeCb.Location = New-Object System.Drawing.Point(14, 554); $centerDeck.Controls.Add($lblRuntimeCb)
+
+    $bCbErr = New-Object System.Windows.Forms.Button; $bCbErr.Text = "TABELA ERROS"; $bCbErr.Size = New-Object System.Drawing.Size(140, 36); $bCbErr.Location = New-Object System.Drawing.Point(14, 582); $bCbErr.FlatStyle = "Flat"; $bCbErr.FlatAppearance.BorderSize = 1; $bCbErr.FlatAppearance.BorderColor = $cOrange; $bCbErr.BackColor = $cCard; $bCbErr.ForeColor = $cOrange; $bCbErr.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $bCbErr.Add_Click({ Open-TabelaDeErros }); $centerDeck.Controls.Add($bCbErr)
+    $bCbClr = New-Object System.Windows.Forms.Button; $bCbClr.Text = "LIMPAR LOG"; $bCbClr.Size = New-Object System.Drawing.Size(140, 36); $bCbClr.Location = New-Object System.Drawing.Point(164, 582); $bCbClr.FlatStyle = "Flat"; $bCbClr.FlatAppearance.BorderSize = 1; $bCbClr.FlatAppearance.BorderColor = $cBorder; $bCbClr.BackColor = $cCard; $bCbClr.ForeColor = $cText; $bCbClr.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $bCbClr.Add_Click({ $logBox.Clear(); Update-CustomScroll }); $centerDeck.Controls.Add($bCbClr)
+    $sair = New-Object System.Windows.Forms.Button; $sair.Text = "SAIR"; $sair.Size = New-Object System.Drawing.Size(152, 36); $sair.Location = New-Object System.Drawing.Point(314, 582); $sair.FlatStyle = "Flat"; $sair.FlatAppearance.BorderSize = 0; $sair.BackColor = $cRed; $sair.ForeColor = [System.Drawing.Color]::White; $sair.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold); $sair.Add_Click({ $form.Close() }); $centerDeck.Controls.Add($sair)
+
+    # ASA DIREITA (X=838..1170, Y=48..678): APPS, RUNTIMES GAMER & LOJAS
+    $rightWing = New-Object System.Windows.Forms.Panel; $rightWing.Location = New-Object System.Drawing.Point(838, 48); $rightWing.Size = New-Object System.Drawing.Size(332, 630); $rightWing.BackColor = $cPanel; $form.Controls.Add($rightWing)
+    $lW2 = New-Object System.Windows.Forms.Label; $lW2.Text = "// ASA DIREITA: APPS, GAMER & LOJAS"; $lW2.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $lW2.ForeColor = $cOrange; $lW2.Location = New-Object System.Drawing.Point(10, 8); $lW2.AutoSize = $true; $rightWing.Controls.Add($lW2)
+
+    Add-WingBtn $rightWing 10 32  152 38 "Google Chrome" $cRed { Start-Task "Chrome" (Lote @(Passo 1 1 "Chrome" (W "Google.Chrome"))) }
+    Add-WingBtn $rightWing 170 32 152 38 "WinRAR + Reg." $cOrange { Start-Task "WinRAR" (Lote @(Passo 1 1 "WinRAR" (W "RARLab.WinRAR"))) }
+    Add-WingBtn $rightWing 10 76  152 38 "MSI Afterburner" $cRed { Start-Task "Afterburner" (Lote @(Passo 1 1 "MSI Afterburner" (W "Guru3D.Afterburner"))) }
+    Add-WingBtn $rightWing 170 76 152 38 "Adobe Reader" $cCyan { Start-Task "Adobe Reader" (Lote @(Passo 1 1 "Adobe Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit"))) }
+    Add-WingBtn $rightWing 10 120 152 38 "Sumatra PDF" $cOk { Start-Task "SumatraPDF" (Lote @(Passo 1 1 "SumatraPDF" (W "SumatraPDF.SumatraPDF"))) }
+    Add-WingBtn $rightWing 170 120 152 38 "Office 365" $cRed { Start-Task "Office e atalhos" (Lote @(Passo 1 1 "Office" "Install-OfficeDeployment")) }
+    Add-WingBtn $rightWing 10 164 312 36 "Criar Atalhos do Office no Desktop" $cOk { Start-Task "Atalhos do Office" (Lote @(Passo 1 1 "Atalhos Office" "Copy-OfficeShortcuts")) }
+
+    $lW2b = New-Object System.Windows.Forms.Label; $lW2b.Text = "// RUNTIMES GAMER"; $lW2b.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lW2b.ForeColor = $cRed; $lW2b.Location = New-Object System.Drawing.Point(10, 210); $lW2b.AutoSize = $true; $rightWing.Controls.Add($lW2b)
+    Add-WingBtn $rightWing 10 230 152 38 "Energia Máxima" $cOrange { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
+    Add-WingBtn $rightWing 170 230 152 38 "Visual C++ AIO" $cRed { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
+    Add-WingBtn $rightWing 10 274 152 38 "DirectX Runtimes" $cOk { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
+    Add-WingBtn $rightWing 170 274 152 38 ".NET Runtime 8" $cCyan { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
+    Add-WingBtn $rightWing 10 318 152 38 ".NET Framework 3.5" $cOrange { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
+    Add-WingBtn $rightWing 170 318 152 38 "App Oficial GPU" $cRed { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+
+    $lW2c = New-Object System.Windows.Forms.Label; $lW2c.Text = "// LOJAS DE JOGOS"; $lW2c.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lW2c.ForeColor = $cOrange; $lW2c.Location = New-Object System.Drawing.Point(10, 368); $lW2c.AutoSize = $true; $rightWing.Controls.Add($lW2c)
+    $cbStores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+    $cbStoreChks = @(); $si = 0
+    foreach ($sn in $cbStores.Keys) {
+        $si++; $col = ($si - 1) % 2; $row = [Math]::Floor(($si - 1) / 2)
+        $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = " $sn"; $ck.Font = New-Object System.Drawing.Font("Segoe UI", 8.8, [System.Drawing.FontStyle]::Bold); $ck.ForeColor = $cText; $ck.BackColor = $cCard; $ck.Padding = New-Object System.Windows.Forms.Padding(8, 0, 0, 0)
+        $ck.Location = New-Object System.Drawing.Point((10 + ($col * 160)), (390 + ($row * 44))); $ck.Size = New-Object System.Drawing.Size(152, 38); $ck.Tag = $cbStores[$sn]; $ck.Cursor = "Hand"
+        $cbStoreChks += $ck; $rightWing.Controls.Add($ck)
+    }
+    $chkCbAllSt = New-Object System.Windows.Forms.CheckBox; $chkCbAllSt.Text = "Marcar Todas"; $chkCbAllSt.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkCbAllSt.ForeColor = $cOrange; $chkCbAllSt.AutoSize = $true; $chkCbAllSt.Location = New-Object System.Drawing.Point(12, 530); $chkCbAllSt.Add_CheckedChanged({ foreach ($c in $cbStoreChks) { $c.Checked = $this.Checked } }); $rightWing.Controls.Add($chkCbAllSt)
+    $btnCbSt = New-Object System.Windows.Forms.Button; $btnCbSt.Text = "INSTALAR LOJAS SELECIONADAS"; $btnCbSt.Location = New-Object System.Drawing.Point(10, 560); $btnCbSt.Size = New-Object System.Drawing.Size(312, 58); $btnCbSt.FlatStyle = "Flat"; $btnCbSt.FlatAppearance.BorderSize = 0; $btnCbSt.BackColor = $cRed; $btnCbSt.ForeColor = [System.Drawing.Color]::White; $btnCbSt.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold); $btnCbSt.Cursor = "Hand"
+    $btnCbSt.Add_Click({
+        $sel = @($cbStoreChks | Where-Object { $_.Checked }); if ($sel.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Nenhuma loja selecionada!"); return }
+        $passos = @(); $i = 0; foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text.Trim())" (W "$($c.Tag)") }
+        Start-Task "Launchers ($($sel.Count) lojas)" (Lote $passos) -total $sel.Count
+    })
+    $rightWing.Controls.Add($btnCbSt)
+
+    function Update-CbNet {
+        try {
+            $nics = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' -and $_.NetworkInterfaceType -ne 'Tunnel' -and $_.Description -notmatch '(?i)Virtual|Hyper-V|VMware|VirtualBox|TAP-|VPN|Pseudo|Bluetooth' }
+            $eth = $nics | Where-Object { $_.NetworkInterfaceType -eq 'Ethernet' } | Select-Object -First 1
+            if ($eth) { $mbps = [Math]::Round($eth.Speed / 1000000); $lblCbNet.Text = "● Ethernet ($mbps Mbps)"; $lblCbNet.ForeColor = $cOk }
+            elseif ($nics) { $lblCbNet.Text = "▲ Wi-Fi Ativo"; $lblCbNet.ForeColor = $cOrange }
+            else { $lblCbNet.Text = "✕ Sem Rede"; $lblCbNet.ForeColor = $cRed }
+        } catch {}
+    }
+    Update-CbNet
+
+    $global:progressMax = 100.0; $global:progressVal = 0.0; $global:progressTarget = 0.0; $global:pulsePos = -90
+    $animTimer = New-Object System.Windows.Forms.Timer; $animTimer.Interval = 35
+    $animTimer.Add_Tick({
+        if ($global:tasks.Count -gt 0) {
+            if ($global:progressVal -lt $global:progressTarget) { $global:progressVal = [Math]::Min($global:progressTarget, $global:progressVal + [Math]::Max(0.002, ($global:progressTarget - $global:progressVal) * 0.015)); Update-CustomProgress $global:progressVal }
+            $progressPulse.Visible = $true; $global:pulsePos += 18; if ($global:pulsePos -gt 456) { $global:pulsePos = -90 }; $progressPulse.Left = $global:pulsePos
+        } else { $progressPulse.Visible = $false }
+    }); $animTimer.Start()
+    $netTimer = New-Object System.Windows.Forms.Timer; $netTimer.Interval = 2500; $netTimer.Add_Tick({ Update-CbNet }); $netTimer.Start()
+    $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 800; $timer.Add_Tick({ Invoke-TickTarefas }); $timer.Start()
+    $form.Add_FormClosed({ try { $timer.Stop(); $netTimer.Stop(); $animTimer.Stop() } catch {} })
+
+    $UI = @{ ProgressWidth = 456; LogLineMin = 14; ThumbMin = 26; DlgBack = $cBg; DlgPanel = $cPanel; DlgBtn = $cCard; DlgHover = $cHover; DlgFore = $cText; DlgMuted = $cMuted; DlgAccent = $cRed; BarStart = $cRed; StatusBatch = $cOrange; StatusSingle = $cCyan; StatusOk = $cOk; StatusErr = $cRed; BarOk = $cOk; BarErr = $cRed }
+    $lblRuntime = $lblRuntimeCb; $global:appStartTime = Get-Date
+    $form.Show(); Update-CustomScroll; Invoke-ChecagemInicial
+    [System.Windows.Forms.Application]::Run($form); Invoke-AoEncerrar
+    $netTimer.Dispose(); $animTimer.Dispose(); $timer.Dispose(); $form.Dispose()
+
+} elseif ($ModoExecucao -eq 'MICA') {
+    # =================================================================
+    # MODO 7: OBSIDIAN MICA // WINDOWS 11 SETTINGS MASTER-DETAIL
+    # Layout exclusivo:
+    # - Rail Lateral Esquerdo (0..210): Menu vertical estilo Windows 11
+    # - Centro (222..768): Lista de linhas estilo Settings (botao a direita)
+    # - Inspetor Direito (780..1150): Status, Progresso, Opcoes e Log a DIREITA!
+    # =================================================================
+    Add-Type -AssemblyName System.Windows.Forms
+    Initialize-SafeWinForms
+    Add-Type -AssemblyName System.Drawing
+    [System.Windows.Forms.Application]::EnableVisualStyles()
+
+    $cBg     = [System.Drawing.Color]::FromArgb(16, 18, 24)
+    $cRail   = [System.Drawing.Color]::FromArgb(12, 14, 19)
+    $cCard   = [System.Drawing.Color]::FromArgb(24, 27, 36)
+    $cRow    = [System.Drawing.Color]::FromArgb(30, 34, 45)
+    $cHover  = [System.Drawing.Color]::FromArgb(40, 46, 60)
+    $cBorder = [System.Drawing.Color]::FromArgb(52, 59, 76)
+    $cSky    = [System.Drawing.Color]::FromArgb(56, 189, 248)
+    $cMint   = [System.Drawing.Color]::FromArgb(52, 211, 153)
+    $cWarn   = [System.Drawing.Color]::FromArgb(251, 191, 36)
+    $cErr    = [System.Drawing.Color]::FromArgb(248, 113, 113)
+    $cText   = [System.Drawing.Color]::FromArgb(241, 245, 249)
+    $cMuted  = [System.Drawing.Color]::FromArgb(148, 163, 184)
+
+    # Splash Fluent Windows 11
+    $splash = New-Object System.Windows.Forms.Form; $splash.ClientSize = New-Object System.Drawing.Size(460, 220); $splash.StartPosition = "CenterScreen"; $splash.FormBorderStyle = "None"; $splash.BackColor = $cBg; $splash.Opacity = 0.0
+    $global:mcSp = 0
+    $splash.Add_Paint({
+        $g = $_.Graphics; $b1 = New-Object System.Drawing.SolidBrush($cSky); $b2 = New-Object System.Drawing.SolidBrush($cMint)
+        $g.FillRectangle($b1, 208, 34, 20, 20); $g.FillRectangle($b2, 232, 34, 20, 20); $g.FillRectangle($b2, 208, 58, 20, 20); $g.FillRectangle($b1, 232, 58, 20, 20)
+        $b1.Dispose(); $b2.Dispose()
+        $pF = New-Object System.Drawing.Pen($cBorder, 1.5); $g.DrawRectangle($pF, 0, 0, 459, 219); $pF.Dispose()
+    })
+    $lM1 = New-Object System.Windows.Forms.Label; $lM1.Text = "Obsidian Mica // Fluent Settings"; $lM1.Font = New-Object System.Drawing.Font("Segoe UI", 13, [System.Drawing.FontStyle]::Bold); $lM1.ForeColor = $cText; $lM1.TextAlign = "MiddleCenter"; $lM1.Size = New-Object System.Drawing.Size(420, 28); $lM1.Location = New-Object System.Drawing.Point(20, 102); $splash.Controls.Add($lM1)
+    $lM2 = New-Object System.Windows.Forms.Label; $lM2.Text = "Arquitetura Master-Detail 3 Colunas • Elson ($VersaoAtual)"; $lM2.Font = New-Object System.Drawing.Font("Segoe UI", 9); $lM2.ForeColor = $cSky; $lM2.TextAlign = "MiddleCenter"; $lM2.Size = New-Object System.Drawing.Size(420, 22); $lM2.Location = New-Object System.Drawing.Point(20, 134); $splash.Controls.Add($lM2)
+    $spT = New-Object System.Windows.Forms.Timer; $spT.Interval = 22
+    $spT.Add_Tick({ $global:mcSp++; if ($splash.Opacity -lt 1.0) { $splash.Opacity = [Math]::Min(1.0, $splash.Opacity + 0.15) }; if ($global:mcSp -ge 32) { $spT.Stop(); $splash.Close() } })
+    $splash.Add_Shown({ $spT.Start() }); [void]$splash.ShowDialog(); $spT.Dispose(); $splash.Dispose()
+
+    $form = New-Object System.Windows.Forms.Form; $form.Icon = [System.Drawing.SystemIcons]::Application; $form.Text = "Obsidian Mica // Fluent Workspace ($VersaoAtual)"
+    $form.ClientSize = New-Object System.Drawing.Size(1160, 680); $form.StartPosition = "CenterScreen"; $form.FormBorderStyle = "None"; $form.BackColor = $cBg; $form.ForeColor = $cText
+
+    # COLUNA 1: RAIL LATERAL ESQUERDO (0..210)
+    $global:mouseOffset = $null
+    $rail = New-Object System.Windows.Forms.Panel; $rail.Location = New-Object System.Drawing.Point(0, 0); $rail.Size = New-Object System.Drawing.Size(210, 680); $rail.BackColor = $cRail; $form.Controls.Add($rail)
+    $rail.Add_MouseDown({ if ($_.Button -eq "Left") { $global:mouseOffset = New-Object System.Drawing.Point($_.X, $_.Y) } })
+    $rail.Add_MouseMove({ if ($_.Button -eq "Left" -and $global:mouseOffset) { $p = [System.Windows.Forms.Control]::MousePosition; $p.Offset(-$global:mouseOffset.X, -$global:mouseOffset.Y); $form.Location = $p } })
+    $rail.Add_Paint({ $g = $_.Graphics; $p = New-Object System.Drawing.Pen($cBorder, 1); $g.DrawLine($p, 209, 0, 209, 680); $p.Dispose() })
+
+    $lblMicaBrand = New-Object System.Windows.Forms.Label; $lblMicaBrand.Text = "Obsidian Mica"; $lblMicaBrand.Font = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold); $lblMicaBrand.ForeColor = $cText; $lblMicaBrand.AutoSize = $true; $lblMicaBrand.Location = New-Object System.Drawing.Point(18, 18); $rail.Controls.Add($lblMicaBrand)
+    $lblMicaVer = New-Object System.Windows.Forms.Label; $lblMicaVer.Text = "Elson • $VersaoAtual"; $lblMicaVer.Font = New-Object System.Drawing.Font("Segoe UI", 8.5); $lblMicaVer.ForeColor = $cSky; $lblMicaVer.AutoSize = $true; $lblMicaVer.Location = New-Object System.Drawing.Point(19, 42); $rail.Controls.Add($lblMicaVer)
+
+    $micaPages = @{}; $micaNavs = @{}
+    function Show-MicaPage([string]$Key) {
+        foreach ($k in $micaPages.Keys) {
+            $act = ($k -eq $Key); $micaPages[$k].Visible = $act
+            if ($act) { $micaNavs[$k].BackColor = $cRow; $micaNavs[$k].ForeColor = $cSky } else { $micaNavs[$k].BackColor = $cRail; $micaNavs[$k].ForeColor = $cText }
+        }
+    }
+
+    $navDefs = @(
+        @{ Key = "Inicio";  Txt = "  🏠   Início e Lotes";     Y = 82 },
+        @{ Key = "Apps";    Txt = "  📦   Aplicativos";        Y = 130 },
+        @{ Key = "Gamer";   Txt = "  🎮   Kit Gamer";          Y = 178 },
+        @{ Key = "Lojas";   Txt = "  🛒   Lojas de Jogos";     Y = 226 },
+        @{ Key = "Sistema"; Txt = "  ⚙    Sistema e Drivers";  Y = 274 }
+    )
+    foreach ($nd in $navDefs) {
+        $nb = New-Object System.Windows.Forms.Button; $nb.Text = $nd.Txt; $nb.Location = New-Object System.Drawing.Point(12, $nd.Y); $nb.Size = New-Object System.Drawing.Size(186, 40)
+        $nb.FlatStyle = "Flat"; $nb.FlatAppearance.BorderSize = 0; $nb.TextAlign = "MiddleLeft"; $nb.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold); $nb.Cursor = "Hand"; $nb.Tag = $nd.Key
+        $nb.Add_Click({ Show-MicaPage $this.Tag }); $rail.Controls.Add($nb); $micaNavs[$nd.Key] = $nb
+
+        $pg = New-Object System.Windows.Forms.Panel; $pg.Location = New-Object System.Drawing.Point(222, 16); $pg.Size = New-Object System.Drawing.Size(546, 648); $pg.BackColor = $cBg; $pg.Visible = $false; $form.Controls.Add($pg); $micaPages[$nd.Key] = $pg
+    }
+
+    $lblMicaOs = New-Object System.Windows.Forms.Label; $lblMicaOs.Text = "$WinNome`r`nBuild $WinBuild"; $lblMicaOs.Font = New-Object System.Drawing.Font("Segoe UI", 8.5); $lblMicaOs.ForeColor = $cMuted; $lblMicaOs.Location = New-Object System.Drawing.Point(18, 534); $lblMicaOs.Size = New-Object System.Drawing.Size(176, 36); $rail.Controls.Add($lblMicaOs)
+    $lblMicaNet = New-Object System.Windows.Forms.Label; $lblMicaNet.Text = "Verificando rede..."; $lblMicaNet.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $lblMicaNet.ForeColor = $cMint; $lblMicaNet.Location = New-Object System.Drawing.Point(18, 576); $lblMicaNet.Size = New-Object System.Drawing.Size(176, 22); $rail.Controls.Add($lblMicaNet)
+    $sair = New-Object System.Windows.Forms.Button; $sair.Text = "Encerrar Assistente"; $sair.Location = New-Object System.Drawing.Point(14, 616); $sair.Size = New-Object System.Drawing.Size(182, 42); $sair.FlatStyle = "Flat"; $sair.FlatAppearance.BorderSize = 0; $sair.BackColor = $cErr; $sair.ForeColor = [System.Drawing.Color]::White; $sair.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold); $sair.Cursor = "Hand"; $sair.Add_Click({ $form.Close() }); $rail.Controls.Add($sair)
+
+    # COLUNA 2: SETTINGS ROWS (LINHAS HORIZONTAIS ESTILO WINDOWS 11)
+    function Add-SettingsRow($Page, [int]$Y, [int]$H, [string]$Title, [string]$Sub, [string]$BtnTxt, [System.Drawing.Color]$BtnCol, [scriptblock]$Act) {
+        $row = New-Object System.Windows.Forms.Panel; $row.Location = New-Object System.Drawing.Point(0, $Y); $row.Size = New-Object System.Drawing.Size(546, $H); $row.BackColor = $cRow
+        $row.Add_Paint({ $g = $_.Graphics; $p = New-Object System.Drawing.Pen($cBorder, 1); $g.DrawRectangle($p, 0, 0, ($this.Width - 1), ($this.Height - 1)); $p.Dispose() })
+        $lt = New-Object System.Windows.Forms.Label; $lt.Text = $Title; $lt.Font = New-Object System.Drawing.Font("Segoe UI", 9.8, [System.Drawing.FontStyle]::Bold); $lt.ForeColor = $cText; $lt.Location = New-Object System.Drawing.Point(16, 10); $lt.Size = New-Object System.Drawing.Size(375, 22); $row.Controls.Add($lt)
+        $ld = New-Object System.Windows.Forms.Label; $ld.Text = $Sub; $ld.Font = New-Object System.Drawing.Font("Segoe UI", 8.5); $ld.ForeColor = $cMuted; $ld.Location = New-Object System.Drawing.Point(16, 33); $ld.Size = New-Object System.Drawing.Size(375, ($H - 38)); $row.Controls.Add($ld)
+        $btn = New-Object System.Windows.Forms.Button; $btn.Text = $BtnTxt; $btn.Location = New-Object System.Drawing.Point(404, [int](($H - 36) / 2)); $btn.Size = New-Object System.Drawing.Size(126, 36); $btn.FlatStyle = "Flat"; $btn.FlatAppearance.BorderSize = 0; $btn.BackColor = $BtnCol; $btn.ForeColor = $cRail; $btn.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $btn.Cursor = "Hand"; $btn.Tag = $Act
+        $btn.Add_Click({ try { & $this.Tag } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
+        $row.Controls.Add($btn); $Page.Controls.Add($row)
+    }
+
+    # Pagina 1: Inicio
+    $p1 = $micaPages["Inicio"]
+    $h1 = New-Object System.Windows.Forms.Label; $h1.Text = "Pacotes Automatizados e Ativação"; $h1.Font = New-Object System.Drawing.Font("Segoe UI", 14, [System.Drawing.FontStyle]::Bold); $h1.ForeColor = $cText; $h1.AutoSize = $true; $h1.Location = New-Object System.Drawing.Point(0, 0); $p1.Controls.Add($h1)
+    Add-SettingsRow $p1 42  84 "Instalar Tudo + Office 365 (5 módulos)" "Google Chrome, Acrobat Reader, WinRAR, MSI Afterburner e Office 365 com atalhos." "Instalar Tudo" $cSky { Start-Task "TUDO com Office" (Lote @((Passo 1 5 "Chrome" (W "Google.Chrome")),(Passo 2 5 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 5 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 5 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 5 5 "Office" "Install-OfficeDeployment"))) -total 5 }
+    Add-SettingsRow $p1 136 84 "Instalar Tudo Sem MSI Afterburner (4 módulos)" "Ideal para notebooks e estações corporativas: Chrome, Acrobat Reader, WinRAR e Office." "Instalar Lote" $cMint { Start-Task "INSTALAR TUDO (Sem MSI)" (Lote @((Passo 1 4 "Chrome" (W "Google.Chrome")),(Passo 2 4 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 4 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 4 "Office" "Install-OfficeDeployment"))) -total 4 }
+    Add-SettingsRow $p1 230 84 "Pacote Essencial Leve (3 módulos)" "Instalação rápida de Chrome, Adobe Acrobat Reader e WinRAR registrado." "Instalar 3x" $cSky { Start-Task "TUDO Sem MSI e sem Office" (Lote @((Passo 1 3 "Chrome" (W "Google.Chrome")),(Passo 2 3 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 3 "WinRAR" (W "RARLab.WinRAR")))) -total 3 }
+    Add-SettingsRow $p1 324 84 "Kit Gamer Completo (7 módulos)" "Desempenho Máximo, Afterburner, .NET 8, Visual C++ AIO, DirectX, App GPU e .NET 3.5." "Instalar Kit" $cMint { Start-Task "Kit Gamer" (Lote @((Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),(Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),(Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),(Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),(Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3"))) -total 7 }
+    Add-SettingsRow $p1 418 72 "Ativação Digital do Windows (Windows AT)" "Executa ativação permanente via script oficial." "Ativar Win" $cWarn { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru }
+    Add-SettingsRow $p1 500 72 "Ativação do Microsoft Office (Office AT)" "Aplica método Ohook para licenciamento do Office." "Ativar Office" $cWarn { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru }
+
+    # Pagina 2: Aplicativos
+    $p2 = $micaPages["Apps"]
+    $h2 = New-Object System.Windows.Forms.Label; $h2.Text = "Aplicativos Individuais"; $h2.Font = New-Object System.Drawing.Font("Segoe UI", 14, [System.Drawing.FontStyle]::Bold); $h2.ForeColor = $cText; $h2.AutoSize = $true; $h2.Location = New-Object System.Drawing.Point(0, 0); $p2.Controls.Add($h2)
+    Add-SettingsRow $p2 42  76 "Google Chrome" "Navegador web + fixação automática na barra de tarefas." "Instalar" $cSky { Start-Task "Chrome" (Lote @(Passo 1 1 "Chrome" (W "Google.Chrome"))) }
+    Add-SettingsRow $p2 126 76 "WinRAR 64-bit + Licença" "Compactador de arquivos com registro automático." "Instalar" $cMint { Start-Task "WinRAR" (Lote @(Passo 1 1 "WinRAR" (W "RARLab.WinRAR"))) }
+    Add-SettingsRow $p2 210 76 "MSI Afterburner" "Monitoramento de hardware e controle de GPU." "Instalar" $cSky { Start-Task "Afterburner" (Lote @(Passo 1 1 "MSI Afterburner" (W "Guru3D.Afterburner"))) }
+    Add-SettingsRow $p2 294 76 "Adobe Acrobat Reader 64-bit" "Leitor padrão de documentos PDF." "Instalar" $cSky { Start-Task "Adobe Reader" (Lote @(Passo 1 1 "Adobe Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit"))) }
+    Add-SettingsRow $p2 378 76 "Sumatra PDF (Leve)" "Alternativa ultrarrápida ao Adobe Reader." "Instalar" $cMint { Start-Task "SumatraPDF" (Lote @(Passo 1 1 "SumatraPDF" (W "SumatraPDF.SumatraPDF"))) }
+    Add-SettingsRow $p2 462 76 "Microsoft Office 365" "Implantação automatizada do pacote Office + atalhos." "Instalar" $cSky { Start-Task "Office e atalhos" (Lote @(Passo 1 1 "Office" "Install-OfficeDeployment")) }
+    Add-SettingsRow $p2 546 76 "Criar Atalhos do Office" "Gera pasta organizada de atalhos na Área de Trabalho." "Criar" $cMint { Start-Task "Atalhos do Office" (Lote @(Passo 1 1 "Atalhos Office" "Copy-OfficeShortcuts")) }
+
+    # Pagina 3: Kit Gamer
+    $p3 = $micaPages["Gamer"]
+    $h3 = New-Object System.Windows.Forms.Label; $h3.Text = "Otimização e Bibliotecas Gamer"; $h3.Font = New-Object System.Drawing.Font("Segoe UI", 14, [System.Drawing.FontStyle]::Bold); $h3.ForeColor = $cText; $h3.AutoSize = $true; $h3.Location = New-Object System.Drawing.Point(0, 0); $p3.Controls.Add($h3)
+    Add-SettingsRow $p3 42  88 "Plano de Energia: Desempenho Máximo" "Desbloqueia e ativa o perfil oculto de energia extrema." "Ativar" $cMint { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
+    Add-SettingsRow $p3 140 88 "Visual C++ Redistributable AIO" "Bibliotecas x64 e x86 (2015-2022) para jogos." "Instalar" $cSky { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
+    Add-SettingsRow $p3 238 88 "DirectX Runtimes Completos" "Bibliotecas gráficas DirectX End-User." "Instalar" $cMint { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
+    Add-SettingsRow $p3 336 88 ".NET Desktop Runtime 8" "Runtime moderno para aplicativos desktop." "Instalar" $cSky { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
+    Add-SettingsRow $p3 434 88 ".NET Framework 3.5 (SP1)" "Habilitação via DISM / Windows Update / Mídia." "Ativar" $cWarn { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
+    Add-SettingsRow $p3 532 88 "Aplicativo Oficial da GPU" "Detecta e instala NVIDIA, AMD Radeon ou Intel." "Detectar" $cSky { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+
+    # Pagina 4: Lojas
+    $p4 = $micaPages["Lojas"]
+    $h4 = New-Object System.Windows.Forms.Label; $h4.Text = "Lojas e Plataformas de Jogos"; $h4.Font = New-Object System.Drawing.Font("Segoe UI", 14, [System.Drawing.FontStyle]::Bold); $h4.ForeColor = $cText; $h4.AutoSize = $true; $h4.Location = New-Object System.Drawing.Point(0, 0); $p4.Controls.Add($h4)
+    $mcStores = [ordered]@{ "Steam (Valve)" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App (Electronic Arts)" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net (Blizzard)" = "Blizzard.BattleNet" }
+    $mcStoreChks = @(); $si = 0
+    foreach ($sn in $mcStores.Keys) {
+        $si++
+        $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = "   $sn"; $ck.Font = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold); $ck.ForeColor = $cText; $ck.BackColor = $cRow; $ck.Padding = New-Object System.Windows.Forms.Padding(14, 0, 0, 0)
+        $ck.Location = New-Object System.Drawing.Point(0, (44 + (($si - 1) * 74))); $ck.Size = New-Object System.Drawing.Size(546, 64); $ck.Tag = $mcStores[$sn]; $ck.Cursor = "Hand"
+        $mcStoreChks += $ck; $p4.Controls.Add($ck)
+    }
+    $chkMcAllSt = New-Object System.Windows.Forms.CheckBox; $chkMcAllSt.Text = "Selecionar todas as lojas"; $chkMcAllSt.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold); $chkMcAllSt.ForeColor = $cSky; $chkMcAllSt.AutoSize = $true; $chkMcAllSt.Location = New-Object System.Drawing.Point(4, 502); $chkMcAllSt.Add_CheckedChanged({ foreach ($c in $mcStoreChks) { $c.Checked = $this.Checked } }); $p4.Controls.Add($chkMcAllSt)
+    $btnMcSt = New-Object System.Windows.Forms.Button; $btnMcSt.Text = "Instalar Lojas Selecionadas"; $btnMcSt.Location = New-Object System.Drawing.Point(0, 542); $btnMcSt.Size = New-Object System.Drawing.Size(546, 54); $btnMcSt.FlatStyle = "Flat"; $btnMcSt.FlatAppearance.BorderSize = 0; $btnMcSt.BackColor = $cSky; $btnMcSt.ForeColor = $cRail; $btnMcSt.Font = New-Object System.Drawing.Font("Segoe UI", 10.5, [System.Drawing.FontStyle]::Bold); $btnMcSt.Cursor = "Hand"
+    $btnMcSt.Add_Click({
+        $sel = @($mcStoreChks | Where-Object { $_.Checked }); if ($sel.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Nenhuma loja selecionada!"); return }
+        $passos = @(); $i = 0; foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text.Trim())" (W "$($c.Tag)") }
+        Start-Task "Launchers ($($sel.Count) lojas)" (Lote $passos) -total $sel.Count
+    })
+    $p4.Controls.Add($btnMcSt)
+
+    # Pagina 5: Sistema & Personalizada
+    $p5 = $micaPages["Sistema"]
+    $h5 = New-Object System.Windows.Forms.Label; $h5.Text = "Sistema, Drivers e Seleção Personalizada"; $h5.Font = New-Object System.Drawing.Font("Segoe UI", 14, [System.Drawing.FontStyle]::Bold); $h5.ForeColor = $cText; $h5.AutoSize = $true; $h5.Location = New-Object System.Drawing.Point(0, 0); $p5.Controls.Add($h5)
+    Add-SettingsRow $p5 42  96 "Windows Update" "Verifica, baixa e instala atualizações acumulativas do Windows." "Atualizar" $cSky { Start-Task "Atualizar Windows" (Lote @(Passo 1 1 "Windows Update" "Invoke-WindowsUpdate")) }
+    Add-SettingsRow $p5 148 96 "Atualização de Drivers" "Busca e instala drivers disponíveis via Windows Update." "Buscar Drivers" $cMint { Start-Task "Atualizar Drivers" (Lote @(Passo 1 1 "Drivers Update" "Invoke-DriverUpdate")) }
+    Add-SettingsRow $p5 254 96 "Backup de Drivers" "Exporta todos os drivers de terceiros antes de formatar." "Fazer Backup" $cMint { Start-DriversBackup }
+    Add-SettingsRow $p5 360 96 "Restaurar Drivers" "Reinstala drivers salvos a partir de uma pasta de backup." "Restaurar" $cWarn { Start-DriversRestore }
+    Add-SettingsRow $p5 466 112 "Instalação Personalizada Total (21 Módulos)" "Abre o seletor completo para combinar programas, runtimes, lojas e updates." "Abrir Matriz" $cSky {
+        $mM = New-Object System.Windows.Forms.Form; $mM.ClientSize = New-Object System.Drawing.Size(470, 540); $mM.StartPosition = "CenterParent"; $mM.FormBorderStyle = "None"; $mM.BackColor = $cRail; $mM.ForeColor = $cText
+        $bC = New-Object System.Windows.Forms.Button; $bC.Text = "✕"; $bC.Size = New-Object System.Drawing.Size(42, 32); $bC.Location = New-Object System.Drawing.Point(428, 0); $bC.FlatStyle = "Flat"; $bC.FlatAppearance.BorderSize = 0; $bC.ForeColor = $cText; $bC.Add_Click({ $mM.Close() }); $mM.Controls.Add($bC)
+        $lT = New-Object System.Windows.Forms.Label; $lT.Text = "Seleção Personalizada (21 Módulos):"; $lT.Font = New-Object System.Drawing.Font("Segoe UI", 10.5, [System.Drawing.FontStyle]::Bold); $lT.ForeColor = $cSky; $lT.AutoSize = $true; $lT.Location = New-Object System.Drawing.Point(18, 14); $mM.Controls.Add($lT)
+        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"; ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"; "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
+        $cList = @(); $ix = 0; foreach ($in in $allItems.Keys) { $ix++; $cI = ($ix - 1) % 2; $rI = [Math]::Floor(($ix - 1) / 2); $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = $in; $ck.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ck.ForeColor = $cText; $ck.Size = New-Object System.Drawing.Size(205, 28); $ck.Location = New-Object System.Drawing.Point((22 + ($cI * 220)), (52 + ($rI * 36))); $ck.Tag = $allItems[$in]; $cList += $ck; $mM.Controls.Add($ck) }
+        $ckAll = New-Object System.Windows.Forms.CheckBox; $ckAll.Text = "Marcar / Desmarcar Todos"; $ckAll.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ckAll.AutoSize = $true; $ckAll.Location = New-Object System.Drawing.Point(255, 444); $ckAll.ForeColor = $cMint; $ckAll.Add_CheckedChanged({ foreach ($c in $cList) { $c.Checked = $this.Checked } }); $mM.Controls.Add($ckAll)
+        $bOk = New-Object System.Windows.Forms.Button; $bOk.Text = "Instalar Selecionados"; $bOk.Size = New-Object System.Drawing.Size(420, 44); $bOk.Location = New-Object System.Drawing.Point(25, 478); $bOk.FlatStyle = "Flat"; $bOk.FlatAppearance.BorderSize = 0; $bOk.BackColor = $cSky; $bOk.ForeColor = $cRail; $bOk.Font = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold)
+        $bOk.Add_Click({ $sel = @($cList | Where-Object { $_.Checked }); if ($sel.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Nenhum item selecionado!"); return }; $passos = @(); $i = 0; foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text)" $c.Tag }; $mM.Close(); Start-Task "Personalizada ($($sel.Count) itens)" (Lote $passos) -total $sel.Count })
+        $mM.Controls.Add($bOk); [void]$mM.ShowDialog($form); $mM.Dispose()
+    }
+
+    Show-MicaPage "Inicio"
+
+    # COLUNA 3: PAINEL INSPETOR DIREITO (X=780..1148, Y=16..664) — LOG E CONTROLES NA DIREITA!
+    $inspector = New-Object System.Windows.Forms.Panel; $inspector.Location = New-Object System.Drawing.Point(780, 16); $inspector.Size = New-Object System.Drawing.Size(368, 648); $inspector.BackColor = $cCard; $form.Controls.Add($inspector)
+    $inspector.Add_Paint({ $g = $_.Graphics; $p = New-Object System.Drawing.Pen($cBorder, 1.2); $g.DrawRectangle($p, 0, 0, 367, 647); $p.Dispose() })
+
+    $bMin = New-Object System.Windows.Forms.Button; $bMin.Text = "—"; $bMin.Size = New-Object System.Drawing.Size(36, 28); $bMin.Location = New-Object System.Drawing.Point(292, 4); $bMin.FlatStyle = "Flat"; $bMin.FlatAppearance.BorderSize = 0; $bMin.ForeColor = $cText; $bMin.Add_Click({ $form.WindowState = "Minimized" }); $inspector.Controls.Add($bMin)
+    $bCls = New-Object System.Windows.Forms.Button; $bCls.Text = "✕"; $bCls.Size = New-Object System.Drawing.Size(36, 28); $bCls.Location = New-Object System.Drawing.Point(328, 4); $bCls.FlatStyle = "Flat"; $bCls.FlatAppearance.BorderSize = 0; $bCls.ForeColor = $cText; $bCls.Add_MouseEnter({ $this.BackColor = $cErr }); $bCls.Add_MouseLeave({ $this.BackColor = $cCard }); $bCls.Add_Click({ $form.Close() }); $inspector.Controls.Add($bCls)
+
+    $lblInsp1 = New-Object System.Windows.Forms.Label; $lblInsp1.Text = "Status da Execução"; $lblInsp1.Font = New-Object System.Drawing.Font("Segoe UI", 10.5, [System.Drawing.FontStyle]::Bold); $lblInsp1.ForeColor = $cText; $lblInsp1.AutoSize = $true; $lblInsp1.Location = New-Object System.Drawing.Point(14, 12); $inspector.Controls.Add($lblInsp1)
+    $lblStatus = New-Object System.Windows.Forms.Label; $lblStatus.Text = "Pronto para iniciar."; $lblStatus.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $lblStatus.ForeColor = $cSky; $lblStatus.Location = New-Object System.Drawing.Point(14, 38); $lblStatus.Size = New-Object System.Drawing.Size(340, 20); $inspector.Controls.Add($lblStatus)
+
+    $progressBarBg = New-Object System.Windows.Forms.Panel; $progressBarBg.Location = New-Object System.Drawing.Point(14, 64); $progressBarBg.Size = New-Object System.Drawing.Size(340, 8); $progressBarBg.BackColor = $cRail; $inspector.Controls.Add($progressBarBg)
+    $progressBarFill = New-Object System.Windows.Forms.Panel; $progressBarFill.Location = New-Object System.Drawing.Point(0, 0); $progressBarFill.Size = New-Object System.Drawing.Size(0, 8); $progressBarFill.BackColor = $cSky; $progressBarBg.Controls.Add($progressBarFill)
+    $progressPulse = New-Object System.Windows.Forms.Panel; $progressPulse.Location = New-Object System.Drawing.Point(-80, 0); $progressPulse.Size = New-Object System.Drawing.Size(80, 8); $progressPulse.BackColor = $cMint; $progressPulse.Visible = $false; $progressBarBg.Controls.Add($progressPulse); $progressPulse.BringToFront()
+
+    $lblRuntimeMica = New-Object System.Windows.Forms.Label; $lblRuntimeMica.Text = "Tempo: Tarefa 00m 00s | Total 00m 00s"; $lblRuntimeMica.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lblRuntimeMica.ForeColor = $cMint; $lblRuntimeMica.AutoSize = $true; $lblRuntimeMica.Location = New-Object System.Drawing.Point(14, 82); $inspector.Controls.Add($lblRuntimeMica)
+
+    $chkReiniciar = New-Object System.Windows.Forms.CheckBox; $chkReiniciar.Text = "Reiniciar"; $chkReiniciar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkReiniciar.AutoSize = $true; $chkReiniciar.Location = New-Object System.Drawing.Point(14, 110); $chkReiniciar.ForeColor = $cWarn; $chkReiniciar.Add_CheckedChanged({ if ($chkReiniciar.Checked) { $chkSair.Checked = $false; $chkDesligar.Checked = $false } }); $inspector.Controls.Add($chkReiniciar)
+    $chkDesligar = New-Object System.Windows.Forms.CheckBox; $chkDesligar.Text = "Desligar"; $chkDesligar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkDesligar.AutoSize = $true; $chkDesligar.Location = New-Object System.Drawing.Point(108, 110); $chkDesligar.ForeColor = $cErr; $chkDesligar.Add_CheckedChanged({ if ($chkDesligar.Checked) { $chkSair.Checked = $false; $chkReiniciar.Checked = $false } }); $inspector.Controls.Add($chkDesligar)
+    $chkSair = New-Object System.Windows.Forms.CheckBox; $chkSair.Text = "Sair ao fim"; $chkSair.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkSair.AutoSize = $true; $chkSair.Location = New-Object System.Drawing.Point(198, 110); $chkSair.ForeColor = $cText; $chkSair.Add_CheckedChanged({ if ($chkSair.Checked) { $chkReiniciar.Checked = $false; $chkDesligar.Checked = $false } }); $inspector.Controls.Add($chkSair)
+    $chkRelatorio = New-Object System.Windows.Forms.CheckBox; $chkRelatorio.Text = "Relatório HTML"; $chkRelatorio.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkRelatorio.AutoSize = $true; $chkRelatorio.Location = New-Object System.Drawing.Point(14, 136); $chkRelatorio.ForeColor = $cSky; $inspector.Controls.Add($chkRelatorio)
+    $chkTeste = New-Object System.Windows.Forms.CheckBox; $chkTeste.Text = "Modo Teste"; $chkTeste.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkTeste.AutoSize = $true; $chkTeste.Location = New-Object System.Drawing.Point(142, 136); $chkTeste.ForeColor = $cMint; $inspector.Controls.Add($chkTeste)
+
+    $lblInsp2 = New-Object System.Windows.Forms.Label; $lblInsp2.Text = "Registro de Atividade"; $lblInsp2.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold); $lblInsp2.ForeColor = $cMuted; $lblInsp2.AutoSize = $true; $lblInsp2.Location = New-Object System.Drawing.Point(14, 168); $inspector.Controls.Add($lblInsp2)
+    $bMcErr = New-Object System.Windows.Forms.Button; $bMcErr.Text = "Erros"; $bMcErr.Size = New-Object System.Drawing.Size(64, 24); $bMcErr.Location = New-Object System.Drawing.Point(290, 164); $bMcErr.FlatStyle = "Flat"; $bMcErr.FlatAppearance.BorderSize = 1; $bMcErr.FlatAppearance.BorderColor = $cBorder; $bMcErr.BackColor = $cRow; $bMcErr.ForeColor = $cSky; $bMcErr.Font = New-Object System.Drawing.Font("Segoe UI", 8, [System.Drawing.FontStyle]::Bold); $bMcErr.Add_Click({ Open-TabelaDeErros }); $inspector.Controls.Add($bMcErr)
+
+    $logContainer = New-Object System.Windows.Forms.Panel; $logContainer.Location = New-Object System.Drawing.Point(14, 194); $logContainer.Size = New-Object System.Drawing.Size(340, 440); $logContainer.BackColor = $cRail; $logContainer.BorderStyle = "FixedSingle"; $inspector.Controls.Add($logContainer)
+    $logBox = New-Object System.Windows.Forms.TextBox; $logBox.Multiline = $true; $logBox.ReadOnly = $true; $logBox.WordWrap = $true; $logBox.ScrollBars = "None"; $logBox.Location = New-Object System.Drawing.Point(8, 8); $logBox.Size = New-Object System.Drawing.Size(308, 422); $logBox.BackColor = $cRail; $logBox.ForeColor = $cText; $logBox.Font = New-Object System.Drawing.Font("Consolas", 8.8, [System.Drawing.FontStyle]::Bold); $logBox.BorderStyle = "None"; $logContainer.Controls.Add($logBox)
+    Initialize-LogErroClique
+
+    $customScrollBg = New-Object System.Windows.Forms.Panel; $customScrollBg.Location = New-Object System.Drawing.Point(322, 0); $customScrollBg.Size = New-Object System.Drawing.Size(16, 440); $customScrollBg.BackColor = $cRow; $logContainer.Controls.Add($customScrollBg)
+    $customScrollThumb = New-Object System.Windows.Forms.Panel; $customScrollThumb.Location = New-Object System.Drawing.Point(2, 2); $customScrollThumb.Size = New-Object System.Drawing.Size(12, 434); $customScrollThumb.BackColor = $cSky; $customScrollBg.Controls.Add($customScrollThumb)
+
+    $global:scrollDragging = $false; $global:scrollDragOffsetY = 0
+    $logBox.Add_MouseWheel({ param($s, $e) $dl = if ($e.Delta -gt 0) { -3 } else { 3 }; [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$dl); Update-CustomScroll })
+    $logBox.Add_KeyUp({ Update-CustomScroll }); $logBox.Add_TextChanged({ Update-CustomScroll })
+    $customScrollThumb.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $global:scrollDragging = $true; $global:scrollDragOffsetY = $e.Y } })
+    $customScrollThumb.Add_MouseMove({ if ($global:scrollDragging) { Set-LogScrollByThumbTop (($customScrollBg.PointToClient([System.Windows.Forms.Cursor]::Position)).Y - $global:scrollDragOffsetY) } })
+    $customScrollThumb.Add_MouseUp({ $global:scrollDragging = $false })
+    $customScrollBg.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { Set-LogScrollByThumbTop ($e.Y - [int]($customScrollThumb.Height / 2)) } })
+
+    function Update-MicaNet {
+        try {
+            $nics = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' -and $_.NetworkInterfaceType -ne 'Tunnel' -and $_.Description -notmatch '(?i)Virtual|Hyper-V|VMware|VirtualBox|TAP-|VPN|Pseudo|Bluetooth' }
+            $eth = $nics | Where-Object { $_.NetworkInterfaceType -eq 'Ethernet' } | Select-Object -First 1
+            if ($eth) { $mbps = [Math]::Round($eth.Speed / 1000000); $lblMicaNet.Text = "● Ethernet ($mbps Mbps)"; $lblMicaNet.ForeColor = $cMint }
+            elseif ($nics) { $lblMicaNet.Text = "▲ Wi-Fi Ativo"; $lblMicaNet.ForeColor = $cWarn }
+            else { $lblMicaNet.Text = "✕ Sem Rede"; $lblMicaNet.ForeColor = $cErr }
+        } catch {}
+    }
+    Update-MicaNet
+
+    $global:progressMax = 100.0; $global:progressVal = 0.0; $global:progressTarget = 0.0; $global:pulsePos = -80
+    $animTimer = New-Object System.Windows.Forms.Timer; $animTimer.Interval = 35
+    $animTimer.Add_Tick({
+        if ($global:tasks.Count -gt 0) {
+            if ($global:progressVal -lt $global:progressTarget) { $global:progressVal = [Math]::Min($global:progressTarget, $global:progressVal + [Math]::Max(0.002, ($global:progressTarget - $global:progressVal) * 0.015)); Update-CustomProgress $global:progressVal }
+            $progressPulse.Visible = $true; $global:pulsePos += 14; if ($global:pulsePos -gt 340) { $global:pulsePos = -80 }; $progressPulse.Left = $global:pulsePos
+        } else { $progressPulse.Visible = $false }
+    }); $animTimer.Start()
+    $netTimer = New-Object System.Windows.Forms.Timer; $netTimer.Interval = 2500; $netTimer.Add_Tick({ Update-MicaNet }); $netTimer.Start()
+    $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 800; $timer.Add_Tick({ Invoke-TickTarefas }); $timer.Start()
+    $form.Add_FormClosed({ try { $timer.Stop(); $netTimer.Stop(); $animTimer.Stop() } catch {} })
+
+    $UI = @{ ProgressWidth = 340; LogLineMin = 14; ThumbMin = 26; DlgBack = $cRail; DlgPanel = $cCard; DlgBtn = $cRow; DlgHover = $cHover; DlgFore = $cText; DlgMuted = $cMuted; DlgAccent = $cSky; BarStart = $cSky; StatusBatch = $cSky; StatusSingle = $cMint; StatusOk = $cMint; StatusErr = $cErr; BarOk = $cMint; BarErr = $cErr }
+    $lblRuntime = $lblRuntimeMica; $global:appStartTime = Get-Date
+    $form.Show(); Update-CustomScroll; Invoke-ChecagemInicial
+    [System.Windows.Forms.Application]::Run($form); Invoke-AoEncerrar
+    $netTimer.Dispose(); $animTimer.Dispose(); $timer.Dispose(); $form.Dispose()
+
+} elseif ($ModoExecucao -eq 'MATRIX') {
+    # =================================================================
+    # MODO 8: ROOT SHELL // SPLIT HORIZONTAL CLI (LOG NA METADE SUPERIOR!)
+    # Layout exclusivo:
+    # - Metade Superior (Y=32..326): Terminal STDOUT Full-Width + Progresso ASCII
+    # - Faixa Central (Y=332..368): Atalhos de Linha de Comando [F1..F6]
+    # - Metade Inferior Esquerda (0..260): Arvore de Diretorios /root/...
+    # - Metade Inferior Direita (268..1140): Scripts Executaveis & Flags
+    # =================================================================
+    Add-Type -AssemblyName System.Windows.Forms
+    Initialize-SafeWinForms
+    Add-Type -AssemblyName System.Drawing
+    [System.Windows.Forms.Application]::EnableVisualStyles()
+
+    $cBg     = [System.Drawing.Color]::FromArgb(0, 0, 0)
+    $cDark   = [System.Drawing.Color]::FromArgb(3, 14, 6)
+    $cCell   = [System.Drawing.Color]::FromArgb(6, 24, 10)
+    $cHover  = [System.Drawing.Color]::FromArgb(12, 48, 20)
+    $cBorder = [System.Drawing.Color]::FromArgb(0, 140, 38)
+    $cGreen  = [System.Drawing.Color]::FromArgb(0, 255, 65)
+    $cLime   = [System.Drawing.Color]::FromArgb(134, 239, 172)
+    $cWarn   = [System.Drawing.Color]::FromArgb(250, 204, 21)
+    $cErr    = [System.Drawing.Color]::FromArgb(255, 51, 85)
+
+    # Splash Matrix Rain
+    $splash = New-Object System.Windows.Forms.Form; $splash.ClientSize = New-Object System.Drawing.Size(480, 220); $splash.StartPosition = "CenterScreen"; $splash.FormBorderStyle = "None"; $splash.BackColor = $cBg; $splash.Opacity = 0.0
+    $global:mxSp = 0
+    $splash.Add_Paint({
+        $g = $_.Graphics; $st = $global:mxSp; $f = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $b1 = New-Object System.Drawing.SolidBrush($cGreen); $b2 = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(90, 0, 255, 65))
+        for ($c = 0; $c -lt 24; $c++) { $rx = 12 + ($c * 19); $ry = (($st * 15) + ($c * 31)) % 200; $g.DrawString($(if ((($c + $st) % 2) -eq 0) { "1" } else { "0" }), $f, $b1, $rx, $ry); if ($ry -gt 16) { $g.DrawString("0", $f, $b2, $rx, ($ry - 16)) } }
+        $f.Dispose(); $b1.Dispose(); $b2.Dispose()
+        $pF = New-Object System.Drawing.Pen($cGreen, 1.5); $g.DrawRectangle($pF, 0, 0, 479, 219); $pF.Dispose()
+    })
+    $lX1 = New-Object System.Windows.Forms.Label; $lX1.Text = "ROOT@SHELL:~# // MATRIX TERMINAL"; $lX1.Font = New-Object System.Drawing.Font("Consolas", 13, [System.Drawing.FontStyle]::Bold); $lX1.ForeColor = $cGreen; $lX1.BackColor = $cBg; $lX1.TextAlign = "MiddleCenter"; $lX1.Size = New-Object System.Drawing.Size(420, 28); $lX1.Location = New-Object System.Drawing.Point(30, 86); $splash.Controls.Add($lX1)
+    $lX2 = New-Object System.Windows.Forms.Label; $lX2.Text = "SPLIT-SCREEN CLI • ELSON ($VersaoAtual)"; $lX2.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lX2.ForeColor = $cLime; $lX2.BackColor = $cBg; $lX2.TextAlign = "MiddleCenter"; $lX2.Size = New-Object System.Drawing.Size(420, 20); $lX2.Location = New-Object System.Drawing.Point(30, 118); $splash.Controls.Add($lX2)
+    $spT = New-Object System.Windows.Forms.Timer; $spT.Interval = 22
+    $spT.Add_Tick({ $global:mxSp++; if ($splash.Opacity -lt 1.0) { $splash.Opacity = [Math]::Min(1.0, $splash.Opacity + 0.15) }; $splash.Invalidate(); if ($global:mxSp -ge 34) { $spT.Stop(); $splash.Close() } })
+    $splash.Add_Shown({ $spT.Start() }); [void]$splash.ShowDialog(); $spT.Dispose(); $splash.Dispose()
+
+    $form = New-Object System.Windows.Forms.Form; $form.Icon = [System.Drawing.SystemIcons]::Application; $form.Text = "ROOT@SHELL:~# ($VersaoAtual)"
+    $form.ClientSize = New-Object System.Drawing.Size(1140, 680); $form.StartPosition = "CenterScreen"; $form.FormBorderStyle = "None"; $form.BackColor = $cBg; $form.ForeColor = $cGreen; $form.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold)
+
+    # TOP CLI BAR
+    $global:mouseOffset = $null
+    $topCli = New-Object System.Windows.Forms.Panel; $topCli.Location = New-Object System.Drawing.Point(0, 0); $topCli.Size = New-Object System.Drawing.Size(1140, 30); $topCli.BackColor = $cDark; $form.Controls.Add($topCli)
+    $topCli.Add_MouseDown({ if ($_.Button -eq "Left") { $global:mouseOffset = New-Object System.Drawing.Point($_.X, $_.Y) } })
+    $topCli.Add_MouseMove({ if ($_.Button -eq "Left" -and $global:mouseOffset) { $p = [System.Windows.Forms.Control]::MousePosition; $p.Offset(-$global:mouseOffset.X, -$global:mouseOffset.Y); $form.Location = $p } })
+    $lblCli = New-Object System.Windows.Forms.Label; $lblCli.Text = "root@elson-bancada:~# ./assistente_formatacao.sh --ver=$VersaoAtual --os=`"$WinNome`""; $lblCli.ForeColor = $cGreen; $lblCli.AutoSize = $true; $lblCli.Location = New-Object System.Drawing.Point(10, 7); $topCli.Controls.Add($lblCli)
+    $bMin = New-Object System.Windows.Forms.Button; $bMin.Text = "_"; $bMin.Size = New-Object System.Drawing.Size(36, 30); $bMin.Location = New-Object System.Drawing.Point(1064, 0); $bMin.FlatStyle = "Flat"; $bMin.FlatAppearance.BorderSize = 0; $bMin.ForeColor = $cGreen; $bMin.Add_Click({ $form.WindowState = "Minimized" }); $topCli.Controls.Add($bMin)
+    $bCls = New-Object System.Windows.Forms.Button; $bCls.Text = "X"; $bCls.Size = New-Object System.Drawing.Size(40, 30); $bCls.Location = New-Object System.Drawing.Point(1100, 0); $bCls.FlatStyle = "Flat"; $bCls.FlatAppearance.BorderSize = 0; $bCls.ForeColor = $cErr; $bCls.Add_Click({ $form.Close() }); $topCli.Controls.Add($bCls)
+
+    # METADE SUPERIOR: STDOUT TERMINAL FULL-WIDTH (Y=34..324)
+    $lblStatus = New-Object System.Windows.Forms.Label; $lblStatus.Text = "[STATUS] Aguardando comando no terminal..."; $lblStatus.ForeColor = $cLime; $lblStatus.Location = New-Object System.Drawing.Point(12, 36); $lblStatus.Size = New-Object System.Drawing.Size(760, 18); $form.Controls.Add($lblStatus)
+    $lblRuntimeMx = New-Object System.Windows.Forms.Label; $lblRuntimeMx.Text = "Tempo: Tarefa 00m 00s | Total 00m 00s"; $lblRuntimeMx.ForeColor = $cGreen; $lblRuntimeMx.AutoSize = $true; $lblRuntimeMx.Location = New-Object System.Drawing.Point(820, 36); $form.Controls.Add($lblRuntimeMx)
+
+    $progressBarBg = New-Object System.Windows.Forms.Panel; $progressBarBg.Location = New-Object System.Drawing.Point(12, 58); $progressBarBg.Size = New-Object System.Drawing.Size(1116, 8); $progressBarBg.BackColor = $cCell; $form.Controls.Add($progressBarBg)
+    $progressBarFill = New-Object System.Windows.Forms.Panel; $progressBarFill.Location = New-Object System.Drawing.Point(0, 0); $progressBarFill.Size = New-Object System.Drawing.Size(0, 8); $progressBarFill.BackColor = $cGreen; $progressBarBg.Controls.Add($progressBarFill)
+    $progressPulse = New-Object System.Windows.Forms.Panel; $progressPulse.Location = New-Object System.Drawing.Point(-140, 0); $progressPulse.Size = New-Object System.Drawing.Size(140, 8); $progressPulse.BackColor = $cLime; $progressPulse.Visible = $false; $progressBarBg.Controls.Add($progressPulse); $progressPulse.BringToFront()
+
+    $logContainer = New-Object System.Windows.Forms.Panel; $logContainer.Location = New-Object System.Drawing.Point(12, 72); $logContainer.Size = New-Object System.Drawing.Size(1116, 250); $logContainer.BackColor = $cBg; $logContainer.BorderStyle = "FixedSingle"; $form.Controls.Add($logContainer)
+    $logBox = New-Object System.Windows.Forms.TextBox; $logBox.Multiline = $true; $logBox.ReadOnly = $true; $logBox.WordWrap = $true; $logBox.ScrollBars = "None"; $logBox.Location = New-Object System.Drawing.Point(8, 6); $logBox.Size = New-Object System.Drawing.Size(1082, 236); $logBox.BackColor = $cBg; $logBox.ForeColor = $cGreen; $logBox.Font = New-Object System.Drawing.Font("Consolas", 9.2, [System.Drawing.FontStyle]::Bold); $logBox.BorderStyle = "None"; $logContainer.Controls.Add($logBox)
+    Initialize-LogErroClique
+
+    $customScrollBg = New-Object System.Windows.Forms.Panel; $customScrollBg.Location = New-Object System.Drawing.Point(1098, 0); $customScrollBg.Size = New-Object System.Drawing.Size(16, 250); $customScrollBg.BackColor = $cDark; $logContainer.Controls.Add($customScrollBg)
+    $customScrollThumb = New-Object System.Windows.Forms.Panel; $customScrollThumb.Location = New-Object System.Drawing.Point(2, 2); $customScrollThumb.Size = New-Object System.Drawing.Size(12, 244); $customScrollThumb.BackColor = $cGreen; $customScrollBg.Controls.Add($customScrollThumb)
+
+    $global:scrollDragging = $false; $global:scrollDragOffsetY = 0
+    $logBox.Add_MouseWheel({ param($s, $e) $dl = if ($e.Delta -gt 0) { -3 } else { 3 }; [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$dl); Update-CustomScroll })
+    $logBox.Add_KeyUp({ Update-CustomScroll }); $logBox.Add_TextChanged({ Update-CustomScroll })
+    $customScrollThumb.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $global:scrollDragging = $true; $global:scrollDragOffsetY = $e.Y } })
+    $customScrollThumb.Add_MouseMove({ if ($global:scrollDragging) { Set-LogScrollByThumbTop (($customScrollBg.PointToClient([System.Windows.Forms.Cursor]::Position)).Y - $global:scrollDragOffsetY) } })
+    $customScrollThumb.Add_MouseUp({ $global:scrollDragging = $false })
+    $customScrollBg.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { Set-LogScrollByThumbTop ($e.Y - [int]($customScrollThumb.Height / 2)) } })
+
+    # FAIXA CENTRAL DE ATALHOS CLI (Y=330..368)
+    $cliStrip = New-Object System.Windows.Forms.Panel; $cliStrip.Location = New-Object System.Drawing.Point(12, 330); $cliStrip.Size = New-Object System.Drawing.Size(1116, 38); $cliStrip.BackColor = $cDark; $form.Controls.Add($cliStrip)
+    function Add-FKey([int]$X, [int]$W, [string]$Txt, [System.Drawing.Color]$Col, [scriptblock]$Act) {
+        $b = New-Object System.Windows.Forms.Button; $b.Text = $Txt; $b.Location = New-Object System.Drawing.Point($X, 4); $b.Size = New-Object System.Drawing.Size($W, 30); $b.FlatStyle = "Flat"; $b.FlatAppearance.BorderSize = 1; $b.FlatAppearance.BorderColor = $Col; $b.BackColor = $cCell; $b.ForeColor = $Col; $b.Cursor = "Hand"; $b.Tag = $Act
+        $b.Add_Click({ try { & $this.Tag } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } }); $cliStrip.Controls.Add($b)
+    }
+    Add-FKey 6   196 "[F1] TUDO + OFFICE" $cGreen { Start-Task "TUDO com Office" (Lote @((Passo 1 5 "Chrome" (W "Google.Chrome")),(Passo 2 5 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 5 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 5 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 5 5 "Office" "Install-OfficeDeployment"))) -total 5 }
+    Add-FKey 208 176 "[F2] SEM MSI (4x)" $cLime { Start-Task "INSTALAR TUDO (Sem MSI)" (Lote @((Passo 1 4 "Chrome" (W "Google.Chrome")),(Passo 2 4 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 4 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 4 "Office" "Install-OfficeDeployment"))) -total 4 }
+    Add-FKey 390 176 "[F3] ESSENCIAL 3x" $cLime { Start-Task "TUDO Sem MSI e sem Office" (Lote @((Passo 1 3 "Chrome" (W "Google.Chrome")),(Passo 2 3 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 3 "WinRAR" (W "RARLab.WinRAR")))) -total 3 }
+    Add-FKey 572 176 "[F4] KIT GAMER 7x" $cGreen { Start-Task "Kit Gamer" (Lote @((Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),(Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),(Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),(Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),(Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3"))) -total 7 }
+    Add-FKey 754 114 "[WIN_AT]" $cWarn { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru }
+    Add-FKey 874 114 "[OFF_AT]" $cWarn { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru }
+    $sair = New-Object System.Windows.Forms.Button; $sair.Text = "[EXIT]"; $sair.Location = New-Object System.Drawing.Point(994, 4); $sair.Size = New-Object System.Drawing.Size(114, 30); $sair.FlatStyle = "Flat"; $sair.FlatAppearance.BorderSize = 0; $sair.BackColor = $cErr; $sair.ForeColor = [System.Drawing.Color]::White; $sair.Cursor = "Hand"; $sair.Add_Click({ $form.Close() }); $cliStrip.Controls.Add($sair)
+
+    # METADE INFERIOR: ARVORE DE DIRETORIOS (ESQUERDA) + SCRIPTS & FLAGS (DIREITA)
+    $dirPane = New-Object System.Windows.Forms.Panel; $dirPane.Location = New-Object System.Drawing.Point(12, 376); $dirPane.Size = New-Object System.Drawing.Size(266, 292); $dirPane.BackColor = $cDark; $dirPane.BorderStyle = "FixedSingle"; $form.Controls.Add($dirPane)
+    $lDir = New-Object System.Windows.Forms.Label; $lDir.Text = "DIRECTORY TREE (/root)"; $lDir.ForeColor = $cLime; $lDir.Location = New-Object System.Drawing.Point(10, 8); $lDir.AutoSize = $true; $dirPane.Controls.Add($lDir)
+
+    $mxViews = @{}; $mxBtns = @{}
+    function Select-MxDir([string]$K) {
+        foreach ($k in $mxViews.Keys) {
+            $a = ($k -eq $K); $mxViews[$k].Visible = $a
+            if ($a) { $mxBtns[$k].BackColor = $cGreen; $mxBtns[$k].ForeColor = $cBg } else { $mxBtns[$k].BackColor = $cCell; $mxBtns[$k].ForeColor = $cGreen }
+        }
+    }
+    $dirs = @(
+        @{ K = "Apps";   T = "├── /bin/apps (7)";     Y = 34 },
+        @{ K = "Gamer";  T = "├── /opt/gamer (6)";    Y = 76 },
+        @{ K = "Lojas";  T = "├── /var/stores (6)";   Y = 118 },
+        @{ K = "Sys";    T = "└── /sbin/system (5)";  Y = 160 }
+    )
+    foreach ($d in $dirs) {
+        $b = New-Object System.Windows.Forms.Button; $b.Text = $d.T; $b.Location = New-Object System.Drawing.Point(10, $d.Y); $b.Size = New-Object System.Drawing.Size(244, 36); $b.FlatStyle = "Flat"; $b.FlatAppearance.BorderSize = 1; $b.FlatAppearance.BorderColor = $cBorder; $b.TextAlign = "MiddleLeft"; $b.Cursor = "Hand"; $b.Tag = $d.K
+        $b.Add_Click({ Select-MxDir $this.Tag }); $dirPane.Controls.Add($b); $mxBtns[$d.K] = $b
+
+        $vp = New-Object System.Windows.Forms.Panel; $vp.Location = New-Object System.Drawing.Point(286, 376); $vp.Size = New-Object System.Drawing.Size(842, 232); $vp.BackColor = $cDark; $vp.BorderStyle = "FixedSingle"; $vp.Visible = $false; $form.Controls.Add($vp); $mxViews[$d.K] = $vp
+    }
+    $lblMxNet = New-Object System.Windows.Forms.Label; $lblMxNet.Text = "eth0: probing..."; $lblMxNet.ForeColor = $cGreen; $lblMxNet.Location = New-Object System.Drawing.Point(10, 214); $lblMxNet.Size = New-Object System.Drawing.Size(244, 20); $dirPane.Controls.Add($lblMxNet)
+    $bMxErr = New-Object System.Windows.Forms.Button; $bMxErr.Text = "./show_errors.sh"; $bMxErr.Location = New-Object System.Drawing.Point(10, 244); $bMxErr.Size = New-Object System.Drawing.Size(244, 34); $bMxErr.FlatStyle = "Flat"; $bMxErr.FlatAppearance.BorderSize = 1; $bMxErr.FlatAppearance.BorderColor = $cLime; $bMxErr.BackColor = $cCell; $bMxErr.ForeColor = $cLime; $bMxErr.Add_Click({ Open-TabelaDeErros }); $dirPane.Controls.Add($bMxErr)
+
+    # Barra fixa de Flags CLI na base direita (Y=614..668)
+    $flagBar = New-Object System.Windows.Forms.Panel; $flagBar.Location = New-Object System.Drawing.Point(286, 614); $flagBar.Size = New-Object System.Drawing.Size(842, 54); $flagBar.BackColor = $cDark; $flagBar.BorderStyle = "FixedSingle"; $form.Controls.Add($flagBar)
+    $chkReiniciar = New-Object System.Windows.Forms.CheckBox; $chkReiniciar.Text = "--reboot"; $chkReiniciar.AutoSize = $true; $chkReiniciar.Location = New-Object System.Drawing.Point(14, 16); $chkReiniciar.ForeColor = $cWarn; $chkReiniciar.Add_CheckedChanged({ if ($chkReiniciar.Checked) { $chkSair.Checked = $false; $chkDesligar.Checked = $false } }); $flagBar.Controls.Add($chkReiniciar)
+    $chkDesligar = New-Object System.Windows.Forms.CheckBox; $chkDesligar.Text = "--shutdown"; $chkDesligar.AutoSize = $true; $chkDesligar.Location = New-Object System.Drawing.Point(130, 16); $chkDesligar.ForeColor = $cErr; $chkDesligar.Add_CheckedChanged({ if ($chkDesligar.Checked) { $chkSair.Checked = $false; $chkReiniciar.Checked = $false } }); $flagBar.Controls.Add($chkDesligar)
+    $chkSair = New-Object System.Windows.Forms.CheckBox; $chkSair.Text = "--exit"; $chkSair.AutoSize = $true; $chkSair.Location = New-Object System.Drawing.Point(260, 16); $chkSair.ForeColor = $cGreen; $chkSair.Add_CheckedChanged({ if ($chkSair.Checked) { $chkReiniciar.Checked = $false; $chkDesligar.Checked = $false } }); $flagBar.Controls.Add($chkSair)
+    $chkRelatorio = New-Object System.Windows.Forms.CheckBox; $chkRelatorio.Text = "--html-report"; $chkRelatorio.AutoSize = $true; $chkRelatorio.Location = New-Object System.Drawing.Point(360, 16); $chkRelatorio.ForeColor = $cLime; $flagBar.Controls.Add($chkRelatorio)
+    $chkTeste = New-Object System.Windows.Forms.CheckBox; $chkTeste.Text = "--dry-run (teste)"; $chkTeste.AutoSize = $true; $chkTeste.Location = New-Object System.Drawing.Point(510, 16); $chkTeste.ForeColor = $cWarn; $flagBar.Controls.Add($chkTeste)
+
+    function Add-CliCmd($Pane, [int]$X, [int]$Y, [int]$W, [int]$H, [string]$CmdTxt, [scriptblock]$Act) {
+        $b = New-Object System.Windows.Forms.Button; $b.Text = "> $CmdTxt"; $b.Location = New-Object System.Drawing.Point($X, $Y); $b.Size = New-Object System.Drawing.Size($W, $H); $b.FlatStyle = "Flat"; $b.FlatAppearance.BorderSize = 1; $b.FlatAppearance.BorderColor = $cBorder; $b.BackColor = $cCell; $b.ForeColor = $cGreen; $b.TextAlign = "MiddleLeft"; $b.Cursor = "Hand"; $b.Tag = $Act
+        $b.Add_MouseEnter({ $this.BackColor = $cHover }); $b.Add_MouseLeave({ $this.BackColor = $cCell })
+        $b.Add_Click({ try { & $this.Tag } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } }); $Pane.Controls.Add($b)
+    }
+
+    # Dir 1: /bin/apps
+    $va = $mxViews["Apps"]
+    Add-CliCmd $va 12 12 400 44 "install_chrome.sh --pin-taskbar" { Start-Task "Chrome" (Lote @(Passo 1 1 "Chrome" (W "Google.Chrome"))) }
+    Add-CliCmd $va 426 12 400 44 "install_winrar.sh --auto-key" { Start-Task "WinRAR" (Lote @(Passo 1 1 "WinRAR" (W "RARLab.WinRAR"))) }
+    Add-CliCmd $va 12 66 400 44 "install_afterburner.sh --gpu-osd" { Start-Task "Afterburner" (Lote @(Passo 1 1 "MSI Afterburner" (W "Guru3D.Afterburner"))) }
+    Add-CliCmd $va 426 66 400 44 "install_adobe_reader_x64.sh" { Start-Task "Adobe Reader" (Lote @(Passo 1 1 "Adobe Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit"))) }
+    Add-CliCmd $va 12 120 400 44 "install_sumatra_pdf_lite.sh" { Start-Task "SumatraPDF" (Lote @(Passo 1 1 "SumatraPDF" (W "SumatraPDF.SumatraPDF"))) }
+    Add-CliCmd $va 426 120 400 44 "deploy_office_365.sh --shortcuts" { Start-Task "Office e atalhos" (Lote @(Passo 1 1 "Office" "Install-OfficeDeployment")) }
+    Add-CliCmd $va 12 174 814 44 "create_office_desktop_shortcuts.sh" { Start-Task "Atalhos do Office" (Lote @(Passo 1 1 "Atalhos Office" "Copy-OfficeShortcuts")) }
+
+    # Dir 2: /opt/gamer
+    $vg = $mxViews["Gamer"]
+    Add-CliCmd $vg 12 14 400 62 "powercfg_ultimate_performance.sh" { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
+    Add-CliCmd $vg 426 14 400 62 "install_vcredist_aio_x64_x86.sh" { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
+    Add-CliCmd $vg 12 86 400 62 "install_directx_runtimes.sh" { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
+    Add-CliCmd $vg 426 86 400 62 "install_dotnet_desktop_8.sh" { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
+    Add-CliCmd $vg 12 158 400 62 "enable_netfx3_dism.sh" { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
+    Add-CliCmd $vg 426 158 400 62 "autodetect_gpu_suite.sh" { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+
+    # Dir 3: /var/stores
+    $vl = $mxViews["Lojas"]
+    $mxStores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+    $mxStoreChks = @(); $si = 0
+    foreach ($sn in $mxStores.Keys) {
+        $si++; $c = ($si - 1) % 3; $r = [Math]::Floor(($si - 1) / 3)
+        $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = " $sn"; $ck.ForeColor = $cGreen; $ck.BackColor = $cCell; $ck.Padding = New-Object System.Windows.Forms.Padding(10, 0, 0, 0)
+        $ck.Location = New-Object System.Drawing.Point((12 + ($c * 274)), (14 + ($r * 66))); $ck.Size = New-Object System.Drawing.Size(264, 54); $ck.Tag = $mxStores[$sn]; $ck.Cursor = "Hand"
+        $mxStoreChks += $ck; $vl.Controls.Add($ck)
+    }
+    $chkMxAllSt = New-Object System.Windows.Forms.CheckBox; $chkMxAllSt.Text = "select --all"; $chkMxAllSt.ForeColor = $cLime; $chkMxAllSt.AutoSize = $true; $chkMxAllSt.Location = New-Object System.Drawing.Point(16, 168); $chkMxAllSt.Add_CheckedChanged({ foreach ($c in $mxStoreChks) { $c.Checked = $this.Checked } }); $vl.Controls.Add($chkMxAllSt)
+    $btnMxSt = New-Object System.Windows.Forms.Button; $btnMxSt.Text = "./install_selected_launchers.sh"; $btnMxSt.Location = New-Object System.Drawing.Point(286, 156); $btnMxSt.Size = New-Object System.Drawing.Size(540, 54); $btnMxSt.FlatStyle = "Flat"; $btnMxSt.FlatAppearance.BorderSize = 0; $btnMxSt.BackColor = $cGreen; $btnMxSt.ForeColor = $cBg; $btnMxSt.Cursor = "Hand"
+    $btnMxSt.Add_Click({
+        $sel = @($mxStoreChks | Where-Object { $_.Checked }); if ($sel.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Nenhuma loja selecionada!"); return }
+        $passos = @(); $i = 0; foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text.Trim())" (W "$($c.Tag)") }
+        Start-Task "Launchers ($($sel.Count) lojas)" (Lote $passos) -total $sel.Count
+    })
+    $vl.Controls.Add($btnMxSt)
+
+    # Dir 4: /sbin/system
+    $vs = $mxViews["Sys"]
+    Add-CliCmd $vs 12 14 400 62 "run_windows_update.sh" { Start-Task "Atualizar Windows" (Lote @(Passo 1 1 "Windows Update" "Invoke-WindowsUpdate")) }
+    Add-CliCmd $vs 426 14 400 62 "run_driver_update.sh" { Start-Task "Atualizar Drivers" (Lote @(Passo 1 1 "Drivers Update" "Invoke-DriverUpdate")) }
+    Add-CliCmd $vs 12 86 400 62 "export_drivers_backup.sh" { Start-DriversBackup }
+    Add-CliCmd $vs 426 86 400 62 "restore_drivers_backup.sh" { Start-DriversRestore }
+    Add-CliCmd $vs 12 158 814 62 "open_custom_matrix_21_modules.sh" {
+        $mX = New-Object System.Windows.Forms.Form; $mX.ClientSize = New-Object System.Drawing.Size(470, 540); $mX.StartPosition = "CenterParent"; $mX.FormBorderStyle = "None"; $mX.BackColor = $cBg; $mX.ForeColor = $cGreen
+        $bC = New-Object System.Windows.Forms.Button; $bC.Text = "X"; $bC.Size = New-Object System.Drawing.Size(42, 32); $bC.Location = New-Object System.Drawing.Point(428, 0); $bC.FlatStyle = "Flat"; $bC.FlatAppearance.BorderSize = 0; $bC.ForeColor = $cErr; $bC.Add_Click({ $mX.Close() }); $mX.Controls.Add($bC)
+        $lT = New-Object System.Windows.Forms.Label; $lT.Text = "ROOT // CUSTOM MATRIX (21 MODULES):"; $lT.ForeColor = $cGreen; $lT.AutoSize = $true; $lT.Location = New-Object System.Drawing.Point(18, 14); $mX.Controls.Add($lT)
+        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"; ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"; "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
+        $cList = @(); $ix = 0; foreach ($in in $allItems.Keys) { $ix++; $cI = ($ix - 1) % 2; $rI = [Math]::Floor(($ix - 1) / 2); $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = $in; $ck.ForeColor = $cGreen; $ck.Size = New-Object System.Drawing.Size(205, 28); $ck.Location = New-Object System.Drawing.Point((22 + ($cI * 220)), (52 + ($rI * 36))); $ck.Tag = $allItems[$in]; $cList += $ck; $mX.Controls.Add($ck) }
+        $ckAll = New-Object System.Windows.Forms.CheckBox; $ckAll.Text = "select --all"; $ckAll.AutoSize = $true; $ckAll.Location = New-Object System.Drawing.Point(255, 444); $ckAll.ForeColor = $cLime; $ckAll.Add_CheckedChanged({ foreach ($c in $cList) { $c.Checked = $this.Checked } }); $mX.Controls.Add($ckAll)
+        $bOk = New-Object System.Windows.Forms.Button; $bOk.Text = "./exec_selected.sh"; $bOk.Size = New-Object System.Drawing.Size(420, 44); $bOk.Location = New-Object System.Drawing.Point(25, 478); $bOk.FlatStyle = "Flat"; $bOk.FlatAppearance.BorderSize = 0; $bOk.BackColor = $cGreen; $bOk.ForeColor = $cBg
+        $bOk.Add_Click({ $sel = @($cList | Where-Object { $_.Checked }); if ($sel.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Nenhum item selecionado!"); return }; $passos = @(); $i = 0; foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text)" $c.Tag }; $mX.Close(); Start-Task "Personalizada ($($sel.Count) itens)" (Lote $passos) -total $sel.Count })
+        $mX.Controls.Add($bOk); [void]$mX.ShowDialog($form); $mX.Dispose()
+    }
+
+    Select-MxDir "Apps"
+
+    function Update-MxNet {
+        try {
+            $nics = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' -and $_.NetworkInterfaceType -ne 'Tunnel' -and $_.Description -notmatch '(?i)Virtual|Hyper-V|VMware|VirtualBox|TAP-|VPN|Pseudo|Bluetooth' }
+            $eth = $nics | Where-Object { $_.NetworkInterfaceType -eq 'Ethernet' } | Select-Object -First 1
+            if ($eth) { $mbps = [Math]::Round($eth.Speed / 1000000); $lblMxNet.Text = "eth0: UP ($mbps Mbps)"; $lblMxNet.ForeColor = $cGreen }
+            elseif ($nics) { $lblMxNet.Text = "wlan0: UP (Wi-Fi)"; $lblMxNet.ForeColor = $cWarn }
+            else { $lblMxNet.Text = "net: DOWN"; $lblMxNet.ForeColor = $cErr }
+        } catch {}
+    }
+    Update-MxNet
+
+    $global:progressMax = 100.0; $global:progressVal = 0.0; $global:progressTarget = 0.0; $global:pulsePos = -140
+    $animTimer = New-Object System.Windows.Forms.Timer; $animTimer.Interval = 35
+    $animTimer.Add_Tick({
+        if ($global:tasks.Count -gt 0) {
+            if ($global:progressVal -lt $global:progressTarget) { $global:progressVal = [Math]::Min($global:progressTarget, $global:progressVal + [Math]::Max(0.002, ($global:progressTarget - $global:progressVal) * 0.015)); Update-CustomProgress $global:progressVal }
+            $progressPulse.Visible = $true; $global:pulsePos += 30; if ($global:pulsePos -gt 1116) { $global:pulsePos = -140 }; $progressPulse.Left = $global:pulsePos
+        } else { $progressPulse.Visible = $false }
+    }); $animTimer.Start()
+    $netTimer = New-Object System.Windows.Forms.Timer; $netTimer.Interval = 2500; $netTimer.Add_Tick({ Update-MxNet }); $netTimer.Start()
+    $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 800; $timer.Add_Tick({ Invoke-TickTarefas }); $timer.Start()
+    $form.Add_FormClosed({ try { $timer.Stop(); $netTimer.Stop(); $animTimer.Stop() } catch {} })
+
+    $UI = @{ ProgressWidth = 1116; LogLineMin = 14; ThumbMin = 24; DlgBack = $cBg; DlgPanel = $cDark; DlgBtn = $cCell; DlgHover = $cHover; DlgFore = $cGreen; DlgMuted = $cLime; DlgAccent = $cGreen; BarStart = $cGreen; StatusBatch = $cLime; StatusSingle = $cGreen; StatusOk = $cGreen; StatusErr = $cErr; BarOk = $cGreen; BarErr = $cErr }
+    $lblRuntime = $lblRuntimeMx; $global:appStartTime = Get-Date
+    $form.Show(); Update-CustomScroll; Invoke-ChecagemInicial
+    [System.Windows.Forms.Application]::Run($form); Invoke-AoEncerrar
+    $netTimer.Dispose(); $animTimer.Dispose(); $timer.Dispose(); $form.Dispose()
+
+} elseif ($ModoExecucao -eq 'OUTRUN') {
+    # =================================================================
+    # MODO 9: OUTRUN GRID 1986 // PALCO ASSIMETRICO + CONSOLE TRIPARTIDO
+    # Layout exclusivo:
+    # - Marquise Superior com Sol Synthwave Centralizado
+    # - Palco Central Assimetrico (Hero Esquerdo + Pilha Direita nos pacotes)
+    # - Base Tripartida: Chaves Arcade (Esq) | Log & Progresso (Centro) | Botoes Fliperama (Dir)
+    # =================================================================
+    Add-Type -AssemblyName System.Windows.Forms
+    Initialize-SafeWinForms
+    Add-Type -AssemblyName System.Drawing
+    [System.Windows.Forms.Application]::EnableVisualStyles()
+
+    $cBg     = [System.Drawing.Color]::FromArgb(16, 7, 34)
+    $cTop    = [System.Drawing.Color]::FromArgb(10, 4, 22)
+    $cStage  = [System.Drawing.Color]::FromArgb(25, 12, 50)
+    $cCard   = [System.Drawing.Color]::FromArgb(36, 17, 70)
+    $cHover  = [System.Drawing.Color]::FromArgb(58, 24, 108)
+    $cBorder = [System.Drawing.Color]::FromArgb(150, 40, 156)
+    $cPink   = [System.Drawing.Color]::FromArgb(255, 42, 133)
+    $cTeal   = [System.Drawing.Color]::FromArgb(0, 245, 212)
+    $cGold   = [System.Drawing.Color]::FromArgb(255, 184, 0)
+    $cErr    = [System.Drawing.Color]::FromArgb(255, 56, 96)
+    $cText   = [System.Drawing.Color]::FromArgb(253, 242, 255)
+    $cMuted  = [System.Drawing.Color]::FromArgb(196, 162, 226)
+
+    # Splash Synthwave 1986
+    $splash = New-Object System.Windows.Forms.Form; $splash.ClientSize = New-Object System.Drawing.Size(500, 240); $splash.StartPosition = "CenterScreen"; $splash.FormBorderStyle = "None"; $splash.BackColor = $cBg; $splash.Opacity = 0.0
+    $global:orSp = 0
+    $splash.Add_Paint({
+        $g = $_.Graphics; $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $sr = New-Object System.Drawing.Rectangle(205, 16, 90, 90); $sb = New-Object System.Drawing.Drawing2D.LinearGradientBrush($sr, $cGold, $cPink, 90.0); $g.FillEllipse($sb, $sr); $sb.Dispose()
+        $cb = New-Object System.Drawing.SolidBrush($cBg); foreach ($y in @(62, 72, 81, 89, 96)) { $g.FillRectangle($cb, 200, $y, 100, 3) }; $cb.Dispose()
+        $pg = New-Object System.Drawing.Pen($cPink, 1.3); $g.DrawLine($pg, 0, 106, 500, 106); for ($gx = -160; $gx -le 660; $gx += 60) { $g.DrawLine($pg, 250, 106, $gx, 240) }; $pg.Dispose()
+        $pf = New-Object System.Drawing.Pen($cTeal, 1.5); $g.DrawRectangle($pf, 0, 0, 499, 239); $pf.Dispose()
+    })
+    $lO1 = New-Object System.Windows.Forms.Label; $lO1.Text = "OUTRUN GRID 1986 // ARCADE CABINET"; $lO1.Font = New-Object System.Drawing.Font("Consolas", 13, [System.Drawing.FontStyle]::Bold); $lO1.ForeColor = $cText; $lO1.BackColor = [System.Drawing.Color]::Transparent; $lO1.TextAlign = "MiddleCenter"; $lO1.Size = New-Object System.Drawing.Size(460, 28); $lO1.Location = New-Object System.Drawing.Point(20, 134); $splash.Controls.Add($lO1)
+    $lO2 = New-Object System.Windows.Forms.Label; $lO2.Text = "PALCO ASSIMÉTRICO + DECK TRIPARTIDO • ELSON ($VersaoAtual)"; $lO2.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lO2.ForeColor = $cTeal; $lO2.BackColor = [System.Drawing.Color]::Transparent; $lO2.TextAlign = "MiddleCenter"; $lO2.Size = New-Object System.Drawing.Size(460, 20); $lO2.Location = New-Object System.Drawing.Point(20, 168); $splash.Controls.Add($lO2)
+    $spT = New-Object System.Windows.Forms.Timer; $spT.Interval = 22
+    $spT.Add_Tick({ $global:orSp++; if ($splash.Opacity -lt 1.0) { $splash.Opacity = [Math]::Min(1.0, $splash.Opacity + 0.15) }; if ($global:orSp -ge 34) { $spT.Stop(); $splash.Close() } })
+    $splash.Add_Shown({ $spT.Start() }); [void]$splash.ShowDialog(); $spT.Dispose(); $splash.Dispose()
+
+    $form = New-Object System.Windows.Forms.Form; $form.Icon = [System.Drawing.SystemIcons]::Application; $form.Text = "OUTRUN GRID 1986 // ARCADE ($VersaoAtual)"
+    $form.ClientSize = New-Object System.Drawing.Size(1160, 690); $form.StartPosition = "CenterScreen"; $form.FormBorderStyle = "None"; $form.BackColor = $cBg; $form.ForeColor = $cText
+
+    # MARQUISE ARCADE SUPERIOR
+    $global:mouseOffset = $null
+    $marquee = New-Object System.Windows.Forms.Panel; $marquee.Location = New-Object System.Drawing.Point(0, 0); $marquee.Size = New-Object System.Drawing.Size(1160, 60); $marquee.BackColor = $cTop; $form.Controls.Add($marquee)
+    $marquee.Add_MouseDown({ if ($_.Button -eq "Left") { $global:mouseOffset = New-Object System.Drawing.Point($_.X, $_.Y) } })
+    $marquee.Add_MouseMove({ if ($_.Button -eq "Left" -and $global:mouseOffset) { $p = [System.Windows.Forms.Control]::MousePosition; $p.Offset(-$global:mouseOffset.X, -$global:mouseOffset.Y); $form.Location = $p } })
+    $marquee.Add_Paint({
+        $g = $_.Graphics; $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $sr = New-Object System.Drawing.Rectangle(555, 6, 48, 48); $sb = New-Object System.Drawing.Drawing2D.LinearGradientBrush($sr, $cGold, $cPink, 90.0); $g.FillEllipse($sb, $sr); $sb.Dispose()
+        $pL = New-Object System.Drawing.Pen($cPink, 2); $g.DrawLine($pL, 0, 58, 1160, 58); $pL.Dispose()
+    })
+    $lblOrTitle = New-Object System.Windows.Forms.Label; $lblOrTitle.Text = "☀ OUTRUN GRID 1986 // ARCADE DEPLOY"; $lblOrTitle.Font = New-Object System.Drawing.Font("Consolas", 12, [System.Drawing.FontStyle]::Bold); $lblOrTitle.ForeColor = $cGold; $lblOrTitle.AutoSize = $true; $lblOrTitle.Location = New-Object System.Drawing.Point(16, 10); $marquee.Controls.Add($lblOrTitle)
+    $lblOrSub = New-Object System.Windows.Forms.Label; $lblOrSub.Text = "$WinNome • ELSON ($VersaoAtual)"; $lblOrSub.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lblOrSub.ForeColor = $cTeal; $lblOrSub.AutoSize = $true; $lblOrSub.Location = New-Object System.Drawing.Point(18, 34); $marquee.Controls.Add($lblOrSub)
+
+    $lblRuntimeOr = New-Object System.Windows.Forms.Label; $lblRuntimeOr.Text = "Tempo: Tarefa 00m 00s | Total 00m 00s"; $lblRuntimeOr.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $lblRuntimeOr.ForeColor = $cTeal; $lblRuntimeOr.AutoSize = $true; $lblRuntimeOr.Location = New-Object System.Drawing.Point(630, 10); $marquee.Controls.Add($lblRuntimeOr)
+    $lblOrNet = New-Object System.Windows.Forms.Label; $lblOrNet.Text = "Rede: verificando..."; $lblOrNet.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lblOrNet.ForeColor = $cGold; $lblOrNet.AutoSize = $true; $lblOrNet.Location = New-Object System.Drawing.Point(630, 34); $marquee.Controls.Add($lblOrNet)
+
+    $bMin = New-Object System.Windows.Forms.Button; $bMin.Text = "—"; $bMin.Size = New-Object System.Drawing.Size(40, 32); $bMin.Location = New-Object System.Drawing.Point(1076, 0); $bMin.FlatStyle = "Flat"; $bMin.FlatAppearance.BorderSize = 0; $bMin.ForeColor = $cText; $bMin.Add_Click({ $form.WindowState = "Minimized" }); $marquee.Controls.Add($bMin)
+    $bCls = New-Object System.Windows.Forms.Button; $bCls.Text = "✕"; $bCls.Size = New-Object System.Drawing.Size(44, 32); $bCls.Location = New-Object System.Drawing.Point(1116, 0); $bCls.FlatStyle = "Flat"; $bCls.FlatAppearance.BorderSize = 0; $bCls.ForeColor = $cText; $bCls.Add_MouseEnter({ $this.BackColor = $cErr }); $bCls.Add_MouseLeave({ $this.BackColor = $cTop }); $bCls.Add_Click({ $form.Close() }); $marquee.Controls.Add($bCls)
+
+    # PILULAS DE NAVEGACAO SYNTHWAVE
+    $orStages = @{}; $orPills = @{}
+    function Select-OrStage([string]$K) {
+        foreach ($k in $orStages.Keys) {
+            $a = ($k -eq $K); $orStages[$k].Visible = $a
+            if ($a) { $orPills[$k].BackColor = $cPink; $orPills[$k].ForeColor = [System.Drawing.Color]::White } else { $orPills[$k].BackColor = $cStage; $orPills[$k].ForeColor = $cTeal }
+        }
+    }
+    $pills = @(
+        @{ K = "Turbo";   T = "★ TURBO 80s";    X = 14 },
+        @{ K = "Apps";    T = "★ SOFTWARES";    X = 244 },
+        @{ K = "Gamer";   T = "★ ARCADE GAMER"; X = 474 },
+        @{ K = "Lojas";   T = "★ LAUNCHERS";    X = 704 },
+        @{ K = "Sistema"; T = "★ SISTEMA";      X = 934 }
+    )
+    foreach ($pl in $pills) {
+        $b = New-Object System.Windows.Forms.Button; $b.Text = $pl.T; $b.Location = New-Object System.Drawing.Point($pl.X, 68); $b.Size = New-Object System.Drawing.Size(212, 34); $b.FlatStyle = "Flat"; $b.FlatAppearance.BorderSize = 1; $b.FlatAppearance.BorderColor = $cPink; $b.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold); $b.Cursor = "Hand"; $b.Tag = $pl.K
+        $b.Add_Click({ Select-OrStage $this.Tag }); $form.Controls.Add($b); $orPills[$pl.K] = $b
+
+        $st = New-Object System.Windows.Forms.Panel; $st.Location = New-Object System.Drawing.Point(14, 110); $st.Size = New-Object System.Drawing.Size(1132, 342); $st.BackColor = $cStage; $st.Visible = $false
+        $st.Add_Paint({ $g = $_.Graphics; $p = New-Object System.Drawing.Pen($cBorder, 1.5); $g.DrawRectangle($p, 0, 0, 1131, 341); $p.Dispose() })
+        $form.Controls.Add($st); $orStages[$pl.K] = $st
+    }
+
+    function Add-ArcadeTile($Stage, [int]$X, [int]$Y, [int]$W, [int]$H, [string]$Title, [string]$Desc, [System.Drawing.Color]$Col, [scriptblock]$Act) {
+        $p = New-Object System.Windows.Forms.Panel; $p.Location = New-Object System.Drawing.Point($X, $Y); $p.Size = New-Object System.Drawing.Size($W, $H); $p.BackColor = $cCard; $p.Cursor = "Hand"; $p.Tag = @{ Act = $Act; Col = $Col }
+        $p.Add_Paint({
+            $g = $_.Graphics; $pen = New-Object System.Drawing.Pen($this.Tag.Col, 1.5); $g.DrawRectangle($pen, 0, 0, ($this.Width - 1), ($this.Height - 1)); $pen.Dispose()
+            $br = New-Object System.Drawing.SolidBrush($this.Tag.Col); $g.FillRectangle($br, 0, ($this.Height - 4), $this.Width, 4); $br.Dispose()
+        })
+        $lt = New-Object System.Windows.Forms.Label; $lt.Text = $Title; $lt.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold); $lt.ForeColor = $Col; $lt.Location = New-Object System.Drawing.Point(14, 12); $lt.Size = New-Object System.Drawing.Size(($W - 28), 22); $lt.Cursor = "Hand"; $p.Controls.Add($lt)
+        $ld = New-Object System.Windows.Forms.Label; $ld.Text = $Desc; $ld.Font = New-Object System.Drawing.Font("Segoe UI", 8.8); $ld.ForeColor = $cText; $ld.Location = New-Object System.Drawing.Point(14, 38); $ld.Size = New-Object System.Drawing.Size(($W - 28), ($H - 48)); $ld.Cursor = "Hand"; $p.Controls.Add($ld)
+        $p.Add_MouseEnter({ $this.BackColor = $cHover }); $p.Add_MouseLeave({ if (-not $this.ClientRectangle.Contains($this.PointToClient([System.Windows.Forms.Cursor]::Position))) { $this.BackColor = $cCard } })
+        $p.Add_Click({ try { & $this.Tag.Act } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
+        foreach ($s in @($lt, $ld)) { $s.Add_MouseEnter({ $this.Parent.BackColor = $cHover }); $s.Add_MouseLeave({ $pr = $this.Parent; if (-not $pr.ClientRectangle.Contains($pr.PointToClient([System.Windows.Forms.Cursor]::Position))) { $pr.BackColor = $cCard } }); $s.Add_Click({ try { & $this.Parent.Tag.Act } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } }) }
+        $Stage.Controls.Add($p)
+    }
+
+    # Stage 1: Turbo 80s (Layout Assimetrico: Hero Esquerdo Gigante + Pilha Direita!)
+    $s1 = $orStages["Turbo"]
+    Add-ArcadeTile $s1 16 16 480 310 "★ SUPER COMBO: TUDO + OFFICE 365 (5x)" "Implantação completa em lote único:`r`n• Google Chrome (fixado na barra)`r`n• Adobe Acrobat Reader 64-bit`r`n• WinRAR registrado`r`n• MSI Afterburner`r`n• Microsoft Office 365 + Atalhos no Desktop" $cPink {
+        Start-Task "TUDO com Office" (Lote @((Passo 1 5 "Chrome" (W "Google.Chrome")),(Passo 2 5 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 5 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 5 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 5 5 "Office" "Install-OfficeDeployment"))) -total 5
+    }
+    Add-ArcadeTile $s1 512 16  604 94 "INSTALAR TUDO SEM MSI (4x)" "Chrome • Adobe Reader • WinRAR • Office 365 + Atalhos" $cTeal {
+        Start-Task "INSTALAR TUDO (Sem MSI)" (Lote @((Passo 1 4 "Chrome" (W "Google.Chrome")),(Passo 2 4 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 4 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 4 "Office" "Install-OfficeDeployment"))) -total 4
+    }
+    Add-ArcadeTile $s1 512 122 296 96 "PACOTE ESSENCIAL (3x)" "Chrome • Adobe • WinRAR" $cGold {
+        Start-Task "TUDO Sem MSI e sem Office" (Lote @((Passo 1 3 "Chrome" (W "Google.Chrome")),(Passo 2 3 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 3 "WinRAR" (W "RARLab.WinRAR")))) -total 3
+    }
+    Add-ArcadeTile $s1 820 122 296 96 "KIT GAMER COMPLETO (7x)" "Energia • MSI • .NET • VC++ • DX • GPU" $cPink {
+        Start-Task "Kit Gamer" (Lote @((Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),(Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),(Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),(Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),(Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3"))) -total 7
+    }
+    Add-ArcadeTile $s1 512 230 296 96 "WINDOWS AT (ATIVAR)" "Ativação digital permanente" $cGold { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru }
+    Add-ArcadeTile $s1 820 230 296 96 "OFFICE AT (OHOOK)" "Ativação Ohook do Office" $cTeal { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru }
+
+    # Stage 2: Softwares
+    $s2 = $orStages["Apps"]
+    Add-ArcadeTile $s2 16 16  356 146 "GOOGLE CHROME" "Navegador + fixação na Barra de Tarefas" $cPink { Start-Task "Chrome" (Lote @(Passo 1 1 "Chrome" (W "Google.Chrome"))) }
+    Add-ArcadeTile $s2 388 16 356 146 "WINRAR + LICENÇA" "Compactador 64-bit com registro automático" $cGold { Start-Task "WinRAR" (Lote @(Passo 1 1 "WinRAR" (W "RARLab.WinRAR"))) }
+    Add-ArcadeTile $s2 760 16 356 146 "MSI AFTERBURNER" "Telemetria e curva de GPU" $cTeal { Start-Task "Afterburner" (Lote @(Passo 1 1 "MSI Afterburner" (W "Guru3D.Afterburner"))) }
+    Add-ArcadeTile $s2 16 178 264 148 "ADOBE READER" "Leitor oficial PDF 64-bit" $cErr { Start-Task "Adobe Reader" (Lote @(Passo 1 1 "Adobe Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit"))) }
+    Add-ArcadeTile $s2 294 178 264 148 "SUMATRA PDF" "Alternativa ultraleve" $cTeal { Start-Task "SumatraPDF" (Lote @(Passo 1 1 "SumatraPDF" (W "SumatraPDF.SumatraPDF"))) }
+    Add-ArcadeTile $s2 572 178 264 148 "OFFICE 365" "Instalação + Atalhos" $cPink { Start-Task "Office e atalhos" (Lote @(Passo 1 1 "Office" "Install-OfficeDeployment")) }
+    Add-ArcadeTile $s2 850 178 266 148 "ATALHOS OFFICE" "Cria pasta no Desktop" $cGold { Start-Task "Atalhos do Office" (Lote @(Passo 1 1 "Atalhos Office" "Copy-OfficeShortcuts")) }
+
+    # Stage 3: Arcade Gamer
+    $s3 = $orStages["Gamer"]
+    Add-ArcadeTile $s3 16 16  356 146 "DESEMPENHO MÁXIMO" "Plano oculto de energia extrema" $cPink { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
+    Add-ArcadeTile $s3 388 16 356 146 "VISUAL C++ AIO" "Pacotes x64 e x86 (2015-2022)" $cTeal { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
+    Add-ArcadeTile $s3 760 16 356 146 "DIRECTX RUNTIMES" "Bibliotecas gráficas DirectX" $cGold { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
+    Add-ArcadeTile $s3 16 178 356 148 ".NET RUNTIME 8" "Desktop Runtime moderno" $cTeal { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
+    Add-ArcadeTile $s3 388 178 356 148 ".NET FRAMEWORK 3.5" "Ativação via DISM / Update" $cGold { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
+    Add-ArcadeTile $s3 760 178 356 148 "APP OFICIAL DA GPU" "NVIDIA, AMD ou Intel automático" $cPink { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+
+    # Stage 4: Launchers
+    $s4 = $orStages["Lojas"]
+    $orStores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+    $orStoreChks = @(); $si = 0
+    foreach ($sn in $orStores.Keys) {
+        $si++; $c = ($si - 1) % 3; $r = [Math]::Floor(($si - 1) / 3)
+        $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = "  $sn"; $ck.Font = New-Object System.Drawing.Font("Consolas", 10.5, [System.Drawing.FontStyle]::Bold); $ck.ForeColor = $cText; $ck.BackColor = $cCard; $ck.Padding = New-Object System.Windows.Forms.Padding(16, 0, 0, 0)
+        $ck.Location = New-Object System.Drawing.Point((16 + ($c * 372)), (22 + ($r * 108))); $ck.Size = New-Object System.Drawing.Size(356, 90); $ck.Tag = $orStores[$sn]; $ck.Cursor = "Hand"
+        $orStoreChks += $ck; $s4.Controls.Add($ck)
+    }
+    $chkOrAllSt = New-Object System.Windows.Forms.CheckBox; $chkOrAllSt.Text = "MARCAR TODAS AS LOJAS"; $chkOrAllSt.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold); $chkOrAllSt.ForeColor = $cTeal; $chkOrAllSt.AutoSize = $true; $chkOrAllSt.Location = New-Object System.Drawing.Point(20, 266); $chkOrAllSt.Add_CheckedChanged({ foreach ($c in $orStoreChks) { $c.Checked = $this.Checked } }); $s4.Controls.Add($chkOrAllSt)
+    $btnOrSt = New-Object System.Windows.Forms.Button; $btnOrSt.Text = "★ INSTALAR LOJAS SELECIONADAS"; $btnOrSt.Location = New-Object System.Drawing.Point(388, 250); $btnOrSt.Size = New-Object System.Drawing.Size(728, 66); $btnOrSt.FlatStyle = "Flat"; $btnOrSt.FlatAppearance.BorderSize = 0; $btnOrSt.BackColor = $cPink; $btnOrSt.ForeColor = [System.Drawing.Color]::White; $btnOrSt.Font = New-Object System.Drawing.Font("Consolas", 11, [System.Drawing.FontStyle]::Bold); $btnOrSt.Cursor = "Hand"
+    $btnOrSt.Add_Click({
+        $sel = @($orStoreChks | Where-Object { $_.Checked }); if ($sel.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Nenhuma loja selecionada!"); return }
+        $passos = @(); $i = 0; foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text.Trim())" (W "$($c.Tag)") }
+        Start-Task "Launchers ($($sel.Count) lojas)" (Lote $passos) -total $sel.Count
+    })
+    $s4.Controls.Add($btnOrSt)
+
+    # Stage 5: Sistema
+    $s5 = $orStages["Sistema"]
+    Add-ArcadeTile $s5 16 16  264 310 "WINDOWS UPDATE" "Verifica, baixa e instala atualizações acumulativas do Windows." $cTeal { Start-Task "Atualizar Windows" (Lote @(Passo 1 1 "Windows Update" "Invoke-WindowsUpdate")) }
+    Add-ArcadeTile $s5 294 16 264 310 "DRIVERS UPDATE" "Busca e instala drivers via Windows Update." $cPink { Start-Task "Atualizar Drivers" (Lote @(Passo 1 1 "Drivers Update" "Invoke-DriverUpdate")) }
+    Add-ArcadeTile $s5 572 16 264 310 "BACKUP DRIVERS" "Exporta drivers instalados antes de formatar." $cGold { Start-DriversBackup }
+    Add-ArcadeTile $s5 850 16 266 310 "RESTAURAR DRIVERS" "Reinstala drivers a partir do backup." $cTeal { Start-DriversRestore }
+
+    # DECK INFERIOR TRIPARTIDO (Y=460..680): CHAVES ESQ | LOG CENTRO | BOTOES DIR
+    $deckLeft = New-Object System.Windows.Forms.Panel; $deckLeft.Location = New-Object System.Drawing.Point(14, 460); $deckLeft.Size = New-Object System.Drawing.Size(224, 220); $deckLeft.BackColor = $cStage; $deckLeft.BorderStyle = "FixedSingle"; $form.Controls.Add($deckLeft)
+    $lDL = New-Object System.Windows.Forms.Label; $lDL.Text = "CHAVES ARCADE"; $lDL.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $lDL.ForeColor = $cGold; $lDL.Location = New-Object System.Drawing.Point(12, 10); $lDL.AutoSize = $true; $deckLeft.Controls.Add($lDL)
+    $chkReiniciar = New-Object System.Windows.Forms.CheckBox; $chkReiniciar.Text = "Reiniciar ao fim"; $chkReiniciar.Font = New-Object System.Drawing.Font("Segoe UI", 8.8, [System.Drawing.FontStyle]::Bold); $chkReiniciar.AutoSize = $true; $chkReiniciar.Location = New-Object System.Drawing.Point(14, 38); $chkReiniciar.ForeColor = $cGold; $chkReiniciar.Add_CheckedChanged({ if ($chkReiniciar.Checked) { $chkSair.Checked = $false; $chkDesligar.Checked = $false } }); $deckLeft.Controls.Add($chkReiniciar)
+    $chkDesligar = New-Object System.Windows.Forms.CheckBox; $chkDesligar.Text = "Desligar ao fim"; $chkDesligar.Font = New-Object System.Drawing.Font("Segoe UI", 8.8, [System.Drawing.FontStyle]::Bold); $chkDesligar.AutoSize = $true; $chkDesligar.Location = New-Object System.Drawing.Point(14, 70); $chkDesligar.ForeColor = $cErr; $chkDesligar.Add_CheckedChanged({ if ($chkDesligar.Checked) { $chkSair.Checked = $false; $chkReiniciar.Checked = $false } }); $deckLeft.Controls.Add($chkDesligar)
+    $chkSair = New-Object System.Windows.Forms.CheckBox; $chkSair.Text = "Sair ao concluir"; $chkSair.Font = New-Object System.Drawing.Font("Segoe UI", 8.8, [System.Drawing.FontStyle]::Bold); $chkSair.AutoSize = $true; $chkSair.Location = New-Object System.Drawing.Point(14, 102); $chkSair.ForeColor = $cText; $chkSair.Add_CheckedChanged({ if ($chkSair.Checked) { $chkReiniciar.Checked = $false; $chkDesligar.Checked = $false } }); $deckLeft.Controls.Add($chkSair)
+    $chkRelatorio = New-Object System.Windows.Forms.CheckBox; $chkRelatorio.Text = "Gerar Relatório"; $chkRelatorio.Font = New-Object System.Drawing.Font("Segoe UI", 8.8, [System.Drawing.FontStyle]::Bold); $chkRelatorio.AutoSize = $true; $chkRelatorio.Location = New-Object System.Drawing.Point(14, 134); $chkRelatorio.ForeColor = $cTeal; $deckLeft.Controls.Add($chkRelatorio)
+    $chkTeste = New-Object System.Windows.Forms.CheckBox; $chkTeste.Text = "Modo Teste"; $chkTeste.Font = New-Object System.Drawing.Font("Segoe UI", 8.8, [System.Drawing.FontStyle]::Bold); $chkTeste.AutoSize = $true; $chkTeste.Location = New-Object System.Drawing.Point(14, 166); $chkTeste.ForeColor = $cPink; $deckLeft.Controls.Add($chkTeste)
+
+    $deckMid = New-Object System.Windows.Forms.Panel; $deckMid.Location = New-Object System.Drawing.Point(246, 460); $deckMid.Size = New-Object System.Drawing.Size(690, 220); $deckMid.BackColor = $cTop; $deckMid.BorderStyle = "FixedSingle"; $form.Controls.Add($deckMid)
+    $lblStatus = New-Object System.Windows.Forms.Label; $lblStatus.Text = "INSERT COIN // PRONTO PARA EXECUTAR"; $lblStatus.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $lblStatus.ForeColor = $cTeal; $lblStatus.Location = New-Object System.Drawing.Point(10, 8); $lblStatus.Size = New-Object System.Drawing.Size(668, 18); $deckMid.Controls.Add($lblStatus)
+    $progressBarBg = New-Object System.Windows.Forms.Panel; $progressBarBg.Location = New-Object System.Drawing.Point(10, 30); $progressBarBg.Size = New-Object System.Drawing.Size(668, 8); $progressBarBg.BackColor = $cCard; $deckMid.Controls.Add($progressBarBg)
+    $progressBarFill = New-Object System.Windows.Forms.Panel; $progressBarFill.Location = New-Object System.Drawing.Point(0, 0); $progressBarFill.Size = New-Object System.Drawing.Size(0, 8); $progressBarFill.BackColor = $cPink; $progressBarBg.Controls.Add($progressBarFill)
+    $progressPulse = New-Object System.Windows.Forms.Panel; $progressPulse.Location = New-Object System.Drawing.Point(-110, 0); $progressPulse.Size = New-Object System.Drawing.Size(110, 8); $progressPulse.BackColor = $cTeal; $progressPulse.Visible = $false; $progressBarBg.Controls.Add($progressPulse); $progressPulse.BringToFront()
+
+    $logContainer = New-Object System.Windows.Forms.Panel; $logContainer.Location = New-Object System.Drawing.Point(10, 44); $logContainer.Size = New-Object System.Drawing.Size(668, 166); $logContainer.BackColor = $cTop; $deckMid.Controls.Add($logContainer)
+    $logBox = New-Object System.Windows.Forms.TextBox; $logBox.Multiline = $true; $logBox.ReadOnly = $true; $logBox.WordWrap = $true; $logBox.ScrollBars = "None"; $logBox.Location = New-Object System.Drawing.Point(4, 4); $logBox.Size = New-Object System.Drawing.Size(642, 158); $logBox.BackColor = $cTop; $logBox.ForeColor = $cTeal; $logBox.Font = New-Object System.Drawing.Font("Consolas", 8.8, [System.Drawing.FontStyle]::Bold); $logBox.BorderStyle = "None"; $logContainer.Controls.Add($logBox)
+    Initialize-LogErroClique
+
+    $customScrollBg = New-Object System.Windows.Forms.Panel; $customScrollBg.Location = New-Object System.Drawing.Point(650, 0); $customScrollBg.Size = New-Object System.Drawing.Size(16, 166); $customScrollBg.BackColor = $cStage; $logContainer.Controls.Add($customScrollBg)
+    $customScrollThumb = New-Object System.Windows.Forms.Panel; $customScrollThumb.Location = New-Object System.Drawing.Point(2, 2); $customScrollThumb.Size = New-Object System.Drawing.Size(12, 160); $customScrollThumb.BackColor = $cPink; $customScrollBg.Controls.Add($customScrollThumb)
+
+    $global:scrollDragging = $false; $global:scrollDragOffsetY = 0
+    $logBox.Add_MouseWheel({ param($s, $e) $dl = if ($e.Delta -gt 0) { -3 } else { 3 }; [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$dl); Update-CustomScroll })
+    $logBox.Add_KeyUp({ Update-CustomScroll }); $logBox.Add_TextChanged({ Update-CustomScroll })
+    $customScrollThumb.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $global:scrollDragging = $true; $global:scrollDragOffsetY = $e.Y } })
+    $customScrollThumb.Add_MouseMove({ if ($global:scrollDragging) { Set-LogScrollByThumbTop (($customScrollBg.PointToClient([System.Windows.Forms.Cursor]::Position)).Y - $global:scrollDragOffsetY) } })
+    $customScrollThumb.Add_MouseUp({ $global:scrollDragging = $false })
+    $customScrollBg.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { Set-LogScrollByThumbTop ($e.Y - [int]($customScrollThumb.Height / 2)) } })
+
+    $deckRight = New-Object System.Windows.Forms.Panel; $deckRight.Location = New-Object System.Drawing.Point(944, 460); $deckRight.Size = New-Object System.Drawing.Size(202, 220); $deckRight.BackColor = $cStage; $deckRight.BorderStyle = "FixedSingle"; $form.Controls.Add($deckRight)
+    $bOrCust = New-Object System.Windows.Forms.Button; $bOrCust.Text = "★ MATRIZ 21x"; $bOrCust.Location = New-Object System.Drawing.Point(12, 14); $bOrCust.Size = New-Object System.Drawing.Size(176, 62); $bOrCust.FlatStyle = "Flat"; $bOrCust.FlatAppearance.BorderSize = 0; $bOrCust.BackColor = $cGold; $bOrCust.ForeColor = $cTop; $bOrCust.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold); $bOrCust.Cursor = "Hand"
+    $bOrCust.Add_Click({
+        $mO = New-Object System.Windows.Forms.Form; $mO.ClientSize = New-Object System.Drawing.Size(470, 540); $mO.StartPosition = "CenterParent"; $mO.FormBorderStyle = "None"; $mO.BackColor = $cTop; $mO.ForeColor = $cText
+        $bC = New-Object System.Windows.Forms.Button; $bC.Text = "✕"; $bC.Size = New-Object System.Drawing.Size(42, 32); $bC.Location = New-Object System.Drawing.Point(428, 0); $bC.FlatStyle = "Flat"; $bC.FlatAppearance.BorderSize = 0; $bC.ForeColor = $cText; $bC.Add_Click({ $mO.Close() }); $mO.Controls.Add($bC)
+        $lT = New-Object System.Windows.Forms.Label; $lT.Text = "OUTRUN // MATRIZ 21 MÓDULOS:"; $lT.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold); $lT.ForeColor = $cGold; $lT.AutoSize = $true; $lT.Location = New-Object System.Drawing.Point(18, 14); $mO.Controls.Add($lT)
+        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"; ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"; "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
+        $cList = @(); $ix = 0; foreach ($in in $allItems.Keys) { $ix++; $cI = ($ix - 1) % 2; $rI = [Math]::Floor(($ix - 1) / 2); $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = $in; $ck.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ck.ForeColor = $cText; $ck.Size = New-Object System.Drawing.Size(205, 28); $ck.Location = New-Object System.Drawing.Point((22 + ($cI * 220)), (52 + ($rI * 36))); $ck.Tag = $allItems[$in]; $cList += $ck; $mO.Controls.Add($ck) }
+        $ckAll = New-Object System.Windows.Forms.CheckBox; $ckAll.Text = "Marcar / Desmarcar Todos"; $ckAll.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ckAll.AutoSize = $true; $ckAll.Location = New-Object System.Drawing.Point(255, 444); $ckAll.ForeColor = $cTeal; $ckAll.Add_CheckedChanged({ foreach ($c in $cList) { $c.Checked = $this.Checked } }); $mO.Controls.Add($ckAll)
+        $bOk = New-Object System.Windows.Forms.Button; $bOk.Text = "INICIAR SELEÇÃO"; $bOk.Size = New-Object System.Drawing.Size(420, 44); $bOk.Location = New-Object System.Drawing.Point(25, 478); $bOk.FlatStyle = "Flat"; $bOk.FlatAppearance.BorderSize = 0; $bOk.BackColor = $cPink; $bOk.ForeColor = [System.Drawing.Color]::White; $bOk.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
+        $bOk.Add_Click({ $sel = @($cList | Where-Object { $_.Checked }); if ($sel.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Nenhum item selecionado!"); return }; $passos = @(); $i = 0; foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text)" $c.Tag }; $mO.Close(); Start-Task "Personalizada ($($sel.Count) itens)" (Lote $passos) -total $sel.Count })
+        $mO.Controls.Add($bOk); [void]$mO.ShowDialog($form); $mO.Dispose()
+    })
+    $deckRight.Controls.Add($bOrCust)
+
+    $bOrErr = New-Object System.Windows.Forms.Button; $bOrErr.Text = "TABELA DE ERROS"; $bOrErr.Location = New-Object System.Drawing.Point(12, 86); $bOrErr.Size = New-Object System.Drawing.Size(176, 52); $bOrErr.FlatStyle = "Flat"; $bOrErr.FlatAppearance.BorderSize = 1; $bOrErr.FlatAppearance.BorderColor = $cTeal; $bOrErr.BackColor = $cCard; $bOrErr.ForeColor = $cTeal; $bOrErr.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $bOrErr.Cursor = "Hand"; $bOrErr.Add_Click({ Open-TabelaDeErros }); $deckRight.Controls.Add($bOrErr)
+    $sair = New-Object System.Windows.Forms.Button; $sair.Text = "QUIT / SAIR"; $sair.Location = New-Object System.Drawing.Point(12, 148); $sair.Size = New-Object System.Drawing.Size(176, 58); $sair.FlatStyle = "Flat"; $sair.FlatAppearance.BorderSize = 0; $sair.BackColor = $cErr; $sair.ForeColor = [System.Drawing.Color]::White; $sair.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold); $sair.Cursor = "Hand"; $sair.Add_Click({ $form.Close() }); $deckRight.Controls.Add($sair)
+
+    Select-OrStage "Turbo"
+
+    function Update-OrNet {
+        try {
+            $nics = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' -and $_.NetworkInterfaceType -ne 'Tunnel' -and $_.Description -notmatch '(?i)Virtual|Hyper-V|VMware|VirtualBox|TAP-|VPN|Pseudo|Bluetooth' }
+            $eth = $nics | Where-Object { $_.NetworkInterfaceType -eq 'Ethernet' } | Select-Object -First 1
+            if ($eth) { $mbps = [Math]::Round($eth.Speed / 1000000); $lblOrNet.Text = "● Ethernet ($mbps Mbps)"; $lblOrNet.ForeColor = $cTeal }
+            elseif ($nics) { $lblOrNet.Text = "▲ Wi-Fi Ativo"; $lblOrNet.ForeColor = $cGold }
+            else { $lblOrNet.Text = "✕ Sem Rede"; $lblOrNet.ForeColor = $cErr }
+        } catch {}
+    }
+    Update-OrNet
+
+    $global:progressMax = 100.0; $global:progressVal = 0.0; $global:progressTarget = 0.0; $global:pulsePos = -110
+    $animTimer = New-Object System.Windows.Forms.Timer; $animTimer.Interval = 35
+    $animTimer.Add_Tick({
+        if ($global:tasks.Count -gt 0) {
+            if ($global:progressVal -lt $global:progressTarget) { $global:progressVal = [Math]::Min($global:progressTarget, $global:progressVal + [Math]::Max(0.002, ($global:progressTarget - $global:progressVal) * 0.015)); Update-CustomProgress $global:progressVal }
+            $progressPulse.Visible = $true; $global:pulsePos += 22; if ($global:pulsePos -gt 668) { $global:pulsePos = -110 }; $progressPulse.Left = $global:pulsePos
+        } else { $progressPulse.Visible = $false }
+    }); $animTimer.Start()
+    $netTimer = New-Object System.Windows.Forms.Timer; $netTimer.Interval = 2500; $netTimer.Add_Tick({ Update-OrNet }); $netTimer.Start()
+    $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 800; $timer.Add_Tick({ Invoke-TickTarefas }); $timer.Start()
+    $form.Add_FormClosed({ try { $timer.Stop(); $netTimer.Stop(); $animTimer.Stop() } catch {} })
+
+    $UI = @{ ProgressWidth = 668; LogLineMin = 14; ThumbMin = 24; DlgBack = $cTop; DlgPanel = $cStage; DlgBtn = $cCard; DlgHover = $cHover; DlgFore = $cText; DlgMuted = $cMuted; DlgAccent = $cPink; BarStart = $cPink; StatusBatch = $cGold; StatusSingle = $cTeal; StatusOk = $cTeal; StatusErr = $cErr; BarOk = $cTeal; BarErr = $cErr }
+    $lblRuntime = $lblRuntimeOr; $global:appStartTime = Get-Date
+    $form.Show(); Update-CustomScroll; Invoke-ChecagemInicial
+    [System.Windows.Forms.Application]::Run($form); Invoke-AoEncerrar
+    $netTimer.Dispose(); $animTimer.Dispose(); $timer.Dispose(); $form.Dispose()
+} elseif ($ModoExecucao -eq 'HELIX') {
+    # =================================================================
+    # MODO 10: HELIX CORE // REATOR ORBITAL & BANCADA INVERTIDA
+    # Layout totalmente invertido:
+    # - Ala Esquerda (Topo ao Rodape): Barra de Progresso no Topo-Esquerda + Log Vertical Full-Height
+    # - Topo-Direita: Controles de Janela, Timers e Checkboxes Pos-Conclusao
+    # - Centro-Direita: Reator Orbital GDI+ com 5 Satelites + Nucleo Central + Pods Escalonados
+    # - Base-Direita: Telemetria de Hardware/Rede + Chaves Instantaneas
+    # =================================================================
+    Add-Type -AssemblyName System.Windows.Forms
+    Initialize-SafeWinForms
+    Add-Type -AssemblyName System.Drawing
+    [System.Windows.Forms.Application]::EnableVisualStyles()
+
+    if (-not ('HelixGfx' -as [type])) {
+        try {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+
+public static class HelixGfx {
+    public static GraphicsPath ChamferRect(Rectangle b, int cut) {
+        GraphicsPath p = new GraphicsPath();
+        if (cut <= 0) {
+            p.AddRectangle(b);
+            return p;
+        }
+        p.AddPolygon(new Point[] {
+            new Point(b.X + cut, b.Y),
+            new Point(b.Right - cut, b.Y),
+            new Point(b.Right, b.Y + cut),
+            new Point(b.Right, b.Bottom - cut),
+            new Point(b.Right - cut, b.Bottom),
+            new Point(b.X + cut, b.Bottom),
+            new Point(b.X, b.Bottom - cut),
+            new Point(b.X, b.Y + cut)
+        });
+        p.CloseFigure();
+        return p;
+    }
+}
+'@ -ReferencedAssemblies System.Drawing
+        } catch {}
+    }
+
+    # Paleta Exclusiva Modo 10: Obsidian Void + Amber Gold + Electric Violet + Ice Cyan
+    $cBg      = [System.Drawing.Color]::FromArgb(9, 10, 16)
+    $cWing    = [System.Drawing.Color]::FromArgb(6, 7, 12)
+    $cPanel   = [System.Drawing.Color]::FromArgb(14, 16, 26)
+    $cPod     = [System.Drawing.Color]::FromArgb(20, 23, 37)
+    $cPodHov  = [System.Drawing.Color]::FromArgb(32, 28, 52)
+    $cBorder  = [System.Drawing.Color]::FromArgb(54, 46, 86)
+    $cAmber   = [System.Drawing.Color]::FromArgb(255, 176, 32)
+    $cViolet  = [System.Drawing.Color]::FromArgb(168, 85, 247)
+    $cCyan    = [System.Drawing.Color]::FromArgb(34, 211, 238)
+    $cOk      = [System.Drawing.Color]::FromArgb(16, 235, 150)
+    $cErr     = [System.Drawing.Color]::FromArgb(255, 56, 96)
+    $cText    = [System.Drawing.Color]::FromArgb(245, 246, 252)
+    $cMuted   = [System.Drawing.Color]::FromArgb(152, 160, 188)
+
+    # =================================================================
+    # SPLASH ORBITAL GDI+ (ANEIS CONTRA-ROTATIVOS + NUCLEO)
+    # =================================================================
+    $splash = New-Object System.Windows.Forms.Form
+    $splash.ClientSize = New-Object System.Drawing.Size(500, 280)
+    $splash.StartPosition = "CenterScreen"
+    $splash.FormBorderStyle = "None"
+    $splash.BackColor = $cBg
+    $splash.Opacity = 0.0
+    $global:hxStep = 0
+
+    $splash.Add_Paint({
+        $g = $_.Graphics
+        $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $st = $global:hxStep
+        $cx = 250; $cy = 104
+
+        $pOuter = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(130, 168, 85, 247), 2)
+        $pInner = New-Object System.Drawing.Pen($cAmber, 2.5)
+        $pCyan  = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(160, 34, 211, 238), 1.5)
+
+        $g.DrawEllipse($pOuter, ($cx - 72), ($cy - 72), 144, 144)
+        $g.DrawArc($pInner, ($cx - 54), ($cy - 54), 108, 108, ($st * 9), 220)
+        $g.DrawArc($pCyan,  ($cx - 38), ($cy - 38), 76, 76, (360 - ($st * 12)), 250)
+
+        # 5 Orbiting Satellites
+        $brSat = New-Object System.Drawing.SolidBrush($cAmber)
+        for ($i = 0; $i -lt 5; $i++) {
+            $rad = (($st * 5) + ($i * 72)) * [Math]::PI / 180.0
+            $sx = $cx + [int]([Math]::Cos($rad) * 72) - 4
+            $sy = $cy + [int]([Math]::Sin($rad) * 72) - 4
+            $g.FillEllipse($brSat, $sx, $sy, 8, 8)
+        }
+        $brCore = New-Object System.Drawing.SolidBrush($cViolet)
+        $g.FillEllipse($brCore, ($cx - 12), ($cy - 12), 24, 24)
+
+        $pFrame = New-Object System.Drawing.Pen($cAmber, 1.5)
+        $g.DrawRectangle($pFrame, 0, 0, 499, 279)
+
+        $pOuter.Dispose(); $pInner.Dispose(); $pCyan.Dispose(); $brSat.Dispose(); $brCore.Dispose(); $pFrame.Dispose()
+    })
+
+    $lblSp1 = New-Object System.Windows.Forms.Label; $lblSp1.Text = "HELIX CORE // ORBITAL WORKSTATION"; $lblSp1.Font = New-Object System.Drawing.Font("Consolas", 13, [System.Drawing.FontStyle]::Bold); $lblSp1.ForeColor = $cText; $lblSp1.BackColor = [System.Drawing.Color]::Transparent; $lblSp1.TextAlign = "MiddleCenter"; $lblSp1.Size = New-Object System.Drawing.Size(460, 26); $lblSp1.Location = New-Object System.Drawing.Point(20, 190); $splash.Controls.Add($lblSp1)
+    $lblSp2 = New-Object System.Windows.Forms.Label; $lblSp2.Text = "MODO 10 • ARQUITETURA INVERTIDA DE BANCADA"; $lblSp2.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lblSp2.ForeColor = $cAmber; $lblSp2.BackColor = [System.Drawing.Color]::Transparent; $lblSp2.TextAlign = "MiddleCenter"; $lblSp2.Size = New-Object System.Drawing.Size(460, 18); $lblSp2.Location = New-Object System.Drawing.Point(20, 218); $splash.Controls.Add($lblSp2)
+    $lblSp3 = New-Object System.Windows.Forms.Label; $lblSp3.Text = "ELSON (CRIATIVIDADE E TUDO) • $VersaoAtual"; $lblSp3.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold); $lblSp3.ForeColor = $cMuted; $lblSp3.BackColor = [System.Drawing.Color]::Transparent; $lblSp3.TextAlign = "MiddleCenter"; $lblSp3.Size = New-Object System.Drawing.Size(460, 18); $lblSp3.Location = New-Object System.Drawing.Point(20, 240); $splash.Controls.Add($lblSp3)
+
+    $spTimer = New-Object System.Windows.Forms.Timer; $spTimer.Interval = 22
+    $spTimer.Add_Tick({
+        $global:hxStep++
+        if ($splash.Opacity -lt 1.0) { $splash.Opacity = [Math]::Min(1.0, $splash.Opacity + 0.14) }
+        $splash.Invalidate()
+        if ($global:hxStep -ge 42) { $spTimer.Stop(); $splash.Close() }
+    })
+    $splash.Add_Shown({ $spTimer.Start() })
+    [void]$splash.ShowDialog()
+    $spTimer.Dispose(); $splash.Dispose()
+
+    # =================================================================
+    # JANELA PRINCIPAL (1180 x 720) — LAYOUT 100% INVERTIDO
+    # =================================================================
+    $form = New-Object System.Windows.Forms.Form
+    $form.Icon = [System.Drawing.SystemIcons]::Application
+    $form.Text = "HELIX CORE // MODO 10 ORBITAL ($VersaoAtual)"
+    $form.ClientSize = New-Object System.Drawing.Size(1180, 720)
+    $form.StartPosition = "CenterScreen"
+    $form.FormBorderStyle = "None"
+    $form.BackColor = $cBg
+    $form.ForeColor = $cText
+    $form.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+
+    # =================================================================
+    # ZONA A (ESQUERDA FULL-HEIGHT 0..388):
+    # PROGRESSO NO TOPO-ESQUERDA + LOG VERTICAL FULL-HEIGHT (TOPO AO FIM)
+    # =================================================================
+    $leftWing = New-Object System.Windows.Forms.Panel
+    $leftWing.Location = New-Object System.Drawing.Point(0, 0)
+    $leftWing.Size = New-Object System.Drawing.Size(388, 720)
+    $leftWing.BackColor = $cWing
+    $leftWing.Add_Paint({
+        $g = $_.Graphics
+        $pSep = New-Object System.Drawing.Pen($cAmber, 1.5)
+        $g.DrawLine($pSep, 387, 0, 387, 720)
+        $pSep.Dispose()
+    })
+    $form.Controls.Add($leftWing)
+
+    $lblLogHdr = New-Object System.Windows.Forms.Label
+    $lblLogHdr.Text = "◈ BLACK-BOX // LOG VERTICAL"
+    $lblLogHdr.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold)
+    $lblLogHdr.ForeColor = $cAmber
+    $lblLogHdr.AutoSize = $true
+    $lblLogHdr.Location = New-Object System.Drawing.Point(12, 12)
+    $leftWing.Controls.Add($lblLogHdr)
+
+    $btnLogErr = New-Object System.Windows.Forms.Button
+    $btnLogErr.Text = "ERROS"; $btnLogErr.Size = New-Object System.Drawing.Size(58, 22); $btnLogErr.Location = New-Object System.Drawing.Point(254, 9)
+    $btnLogErr.FlatStyle = "Flat"; $btnLogErr.FlatAppearance.BorderSize = 1; $btnLogErr.FlatAppearance.BorderColor = $cBorder
+    $btnLogErr.BackColor = $cPanel; $btnLogErr.ForeColor = $cCyan; $btnLogErr.Font = New-Object System.Drawing.Font("Consolas", 7.5, [System.Drawing.FontStyle]::Bold); $btnLogErr.Cursor = "Hand"
+    $btnLogErr.Add_Click({ Open-TabelaDeErros })
+    $leftWing.Controls.Add($btnLogErr)
+
+    $btnLogClr = New-Object System.Windows.Forms.Button
+    $btnLogClr.Text = "LIMPAR"; $btnLogClr.Size = New-Object System.Drawing.Size(58, 22); $btnLogClr.Location = New-Object System.Drawing.Point(316, 9)
+    $btnLogClr.FlatStyle = "Flat"; $btnLogClr.FlatAppearance.BorderSize = 1; $btnLogClr.FlatAppearance.BorderColor = $cBorder
+    $btnLogClr.BackColor = $cPanel; $btnLogClr.ForeColor = $cMuted; $btnLogClr.Font = New-Object System.Drawing.Font("Consolas", 7.5, [System.Drawing.FontStyle]::Bold); $btnLogClr.Cursor = "Hand"
+    $btnLogClr.Add_Click({ $logBox.Clear(); Update-CustomScroll })
+    $leftWing.Controls.Add($btnLogClr)
+
+    # Status e Barra de Progresso no TOPO-ESQUERDA (antes do Log!)
+    $lblStatus = New-Object System.Windows.Forms.Label
+    $lblStatus.Text = "Reator em standby. Selecione um módulo..."
+    $lblStatus.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold)
+    $lblStatus.ForeColor = $cCyan
+    $lblStatus.Location = New-Object System.Drawing.Point(12, 38)
+    $lblStatus.Size = New-Object System.Drawing.Size(362, 18)
+    $leftWing.Controls.Add($lblStatus)
+
+    $progressBarBg = New-Object System.Windows.Forms.Panel
+    $progressBarBg.Location = New-Object System.Drawing.Point(12, 60)
+    $progressBarBg.Size = New-Object System.Drawing.Size(362, 10)
+    $progressBarBg.BackColor = $cPanel
+    $leftWing.Controls.Add($progressBarBg)
+
+    $progressBarFill = New-Object System.Windows.Forms.Panel
+    $progressBarFill.Location = New-Object System.Drawing.Point(0, 0)
+    $progressBarFill.Size = New-Object System.Drawing.Size(0, 10)
+    $progressBarFill.BackColor = $cAmber
+    $progressBarBg.Controls.Add($progressBarFill)
+
+    $progressPulse = New-Object System.Windows.Forms.Panel
+    $progressPulse.Location = New-Object System.Drawing.Point(-90, 0)
+    $progressPulse.Size = New-Object System.Drawing.Size(90, 10)
+    $progressPulse.BackColor = $cViolet
+    $progressPulse.Visible = $false
+    $progressBarBg.Controls.Add($progressPulse)
+    $progressPulse.BringToFront()
+
+    # Log Vertical ocupando toda a altura esquerda (Y=78 ate Y=708 -> 630px de altura!)
+    $logContainer = New-Object System.Windows.Forms.Panel
+    $logContainer.Location = New-Object System.Drawing.Point(12, 78)
+    $logContainer.Size = New-Object System.Drawing.Size(362, 630)
+    $logContainer.BackColor = $cPanel
+    $logContainer.BorderStyle = "FixedSingle"
+    $leftWing.Controls.Add($logContainer)
+
+    $logBox = New-Object System.Windows.Forms.TextBox
+    $logBox.Multiline = $true; $logBox.ReadOnly = $true; $logBox.WordWrap = $true; $logBox.ScrollBars = "None"
+    $logBox.Location = New-Object System.Drawing.Point(8, 8)
+    $logBox.Size = New-Object System.Drawing.Size(330, 612)
+    $logBox.BackColor = $cPanel; $logBox.ForeColor = $cText
+    $logBox.Font = New-Object System.Drawing.Font("Consolas", 8.8, [System.Drawing.FontStyle]::Bold)
+    $logBox.BorderStyle = "None"
+    $logContainer.Controls.Add($logBox)
+    Initialize-LogErroClique
+
+    $customScrollBg = New-Object System.Windows.Forms.Panel
+    $customScrollBg.Location = New-Object System.Drawing.Point(344, 0)
+    $customScrollBg.Size = New-Object System.Drawing.Size(16, 630)
+    $customScrollBg.BackColor = $cWing; $customScrollBg.Cursor = "Hand"
+    $logContainer.Controls.Add($customScrollBg)
+
+    $customScrollThumb = New-Object System.Windows.Forms.Panel
+    $customScrollThumb.Location = New-Object System.Drawing.Point(2, 2)
+    $customScrollThumb.Size = New-Object System.Drawing.Size(12, 624)
+    $customScrollThumb.BackColor = $cAmber; $customScrollThumb.Cursor = "Hand"
+    $customScrollBg.Controls.Add($customScrollThumb)
+
+    $global:scrollDragging = $false; $global:scrollDragOffsetY = 0
+    $logBox.Add_MouseWheel({ param($s, $e) $dl = if ($e.Delta -gt 0) { -3 } else { 3 }; [void][WinAPI.Desktop]::SendMessage($logBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]$dl); Update-CustomScroll })
+    $logBox.Add_KeyUp({ Update-CustomScroll }); $logBox.Add_TextChanged({ Update-CustomScroll })
+    $customScrollThumb.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { $global:scrollDragging = $true; $global:scrollDragOffsetY = $e.Y } })
+    $customScrollThumb.Add_MouseMove({ if ($global:scrollDragging) { Set-LogScrollByThumbTop (($customScrollBg.PointToClient([System.Windows.Forms.Cursor]::Position)).Y - $global:scrollDragOffsetY) } })
+    $customScrollThumb.Add_MouseUp({ $global:scrollDragging = $false })
+    $customScrollBg.Add_MouseDown({ param($s, $e) if ($e.Button -eq "Left") { Set-LogScrollByThumbTop ($e.Y - [int]($customScrollThumb.Height / 2)) } })
+
+    # =================================================================
+    # ZONA B (TOPO-DIREITA 388..1180, Y=0..56):
+    # CONTROLES DE JANELA + TIMERS + CHECKBOXES POS-CONCLUSAO NO TOPO!
+    # =================================================================
+    $global:mouseOffset = $null
+    $topDock = New-Object System.Windows.Forms.Panel
+    $topDock.Location = New-Object System.Drawing.Point(388, 0)
+    $topDock.Size = New-Object System.Drawing.Size(792, 56)
+    $topDock.BackColor = $cPanel
+    $topDock.Add_Paint({
+        $g = $_.Graphics
+        $pB = New-Object System.Drawing.Pen($cBorder, 1)
+        $g.DrawLine($pB, 0, 55, 792, 55)
+        $pB.Dispose()
+    })
+    $form.Controls.Add($topDock)
+
+    $topDock.Add_MouseDown({ if ($_.Button -eq "Left") { $global:mouseOffset = New-Object System.Drawing.Point($_.X, $_.Y) } })
+    $topDock.Add_MouseMove({
+        if ($_.Button -eq "Left" -and $global:mouseOffset) {
+            $pos = [System.Windows.Forms.Control]::MousePosition
+            $pos.Offset(-($global:mouseOffset.X + 388), -$global:mouseOffset.Y)
+            $form.Location = $pos
+        }
+    })
+
+    $lblDeckBrand = New-Object System.Windows.Forms.Label
+    $lblDeckBrand.Text = "HELIX CORE // MODO 10"
+    $lblDeckBrand.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold)
+    $lblDeckBrand.ForeColor = $cAmber
+    $lblDeckBrand.AutoSize = $true
+    $lblDeckBrand.Location = New-Object System.Drawing.Point(14, 7)
+    $topDock.Controls.Add($lblDeckBrand)
+
+    $lblRuntimeHelix = New-Object System.Windows.Forms.Label
+    $lblRuntimeHelix.Text = "Tempo: Tarefa 00m 00s | Total 00m 00s"
+    $lblRuntimeHelix.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold)
+    $lblRuntimeHelix.ForeColor = $cCyan
+    $lblRuntimeHelix.AutoSize = $true
+    $lblRuntimeHelix.Location = New-Object System.Drawing.Point(215, 8)
+    $topDock.Controls.Add($lblRuntimeHelix)
+
+    # Checkboxes movidos do Rodape para o TOPO-DIREITA
+    $chkReiniciar = New-Object System.Windows.Forms.CheckBox; $chkReiniciar.Text = "Reiniciar"; $chkReiniciar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkReiniciar.AutoSize = $true; $chkReiniciar.Location = New-Object System.Drawing.Point(14, 30); $chkReiniciar.ForeColor = $cAmber; $chkReiniciar.Cursor = "Hand"; $chkReiniciar.Add_CheckedChanged({ if ($chkReiniciar.Checked) { $chkSair.Checked = $false; $chkDesligar.Checked = $false } }); $topDock.Controls.Add($chkReiniciar)
+    $chkDesligar = New-Object System.Windows.Forms.CheckBox; $chkDesligar.Text = "Desligar"; $chkDesligar.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkDesligar.AutoSize = $true; $chkDesligar.Location = New-Object System.Drawing.Point(104, 30); $chkDesligar.ForeColor = $cErr; $chkDesligar.Cursor = "Hand"; $chkDesligar.Add_CheckedChanged({ if ($chkDesligar.Checked) { $chkSair.Checked = $false; $chkReiniciar.Checked = $false } }); $topDock.Controls.Add($chkDesligar)
+    $chkSair = New-Object System.Windows.Forms.CheckBox; $chkSair.Text = "Sair ao fim"; $chkSair.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkSair.AutoSize = $true; $chkSair.Location = New-Object System.Drawing.Point(190, 30); $chkSair.ForeColor = $cText; $chkSair.Cursor = "Hand"; $chkSair.Add_CheckedChanged({ if ($chkSair.Checked) { $chkReiniciar.Checked = $false; $chkDesligar.Checked = $false } }); $topDock.Controls.Add($chkSair)
+    $chkRelatorio = New-Object System.Windows.Forms.CheckBox; $chkRelatorio.Text = "Relatório HTML"; $chkRelatorio.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkRelatorio.AutoSize = $true; $chkRelatorio.Location = New-Object System.Drawing.Point(290, 30); $chkRelatorio.ForeColor = $cCyan; $chkRelatorio.Cursor = "Hand"; $topDock.Controls.Add($chkRelatorio)
+    $chkTeste = New-Object System.Windows.Forms.CheckBox; $chkTeste.Text = "Modo Teste"; $chkTeste.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold); $chkTeste.AutoSize = $true; $chkTeste.Location = New-Object System.Drawing.Point(416, 30); $chkTeste.ForeColor = $cViolet; $chkTeste.Cursor = "Hand"; $topDock.Controls.Add($chkTeste)
+
+    $btnMin = New-Object System.Windows.Forms.Button; $btnMin.Text = "—"; $btnMin.Size = New-Object System.Drawing.Size(42, 34); $btnMin.Location = New-Object System.Drawing.Point(706, 0); $btnMin.FlatStyle = "Flat"; $btnMin.FlatAppearance.BorderSize = 0; $btnMin.BackColor = $cPanel; $btnMin.ForeColor = $cText; $btnMin.Cursor = "Hand"; $btnMin.Add_Click({ $form.WindowState = "Minimized" }); $topDock.Controls.Add($btnMin)
+    $btnClose = New-Object System.Windows.Forms.Button; $btnClose.Text = "✕"; $btnClose.Size = New-Object System.Drawing.Size(44, 34); $btnClose.Location = New-Object System.Drawing.Point(748, 0); $btnClose.FlatStyle = "Flat"; $btnClose.FlatAppearance.BorderSize = 0; $btnClose.BackColor = $cPanel; $btnClose.ForeColor = $cText; $btnClose.Cursor = "Hand"; $btnClose.Add_MouseEnter({ $this.BackColor = $cErr }); $btnClose.Add_MouseLeave({ $this.BackColor = $cPanel }); $btnClose.Add_Click({ $form.Close() }); $topDock.Controls.Add($btnClose)
+
+    # =================================================================
+    # ZONA C (CENTRO-DIREITA 388..1180, Y=56..636):
+    # REATOR ORBITAL GDI+ (ESQUERDA DO DECK) + PODS ESCALONADOS (DIREITA DO DECK)
+    # =================================================================
+    $arena = New-Object System.Windows.Forms.Panel
+    $arena.Location = New-Object System.Drawing.Point(388, 56)
+    $arena.Size = New-Object System.Drawing.Size(792, 580)
+    $arena.BackColor = $cBg
+    $form.Controls.Add($arena)
+
+    $global:helixRotor = 0
+    $global:helixSector = "TUDO"
+
+    $orbitalBox = New-Object System.Windows.Forms.Panel
+    $orbitalBox.Location = New-Object System.Drawing.Point(8, 8)
+    $orbitalBox.Size = New-Object System.Drawing.Size(346, 564)
+    $orbitalBox.BackColor = $cWing
+    $orbitalBox.Add_Paint({
+        $g = $_.Graphics
+        $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $rot = $global:helixRotor
+        $cx = 152; $cy = 282
+
+        # Outer Orbital Arc & Gyroscope Rings
+        $pGrid = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(30, 168, 85, 247), 1)
+        $g.DrawEllipse($pGrid, ($cx - 140), ($cy - 140), 280, 280)
+        $g.DrawEllipse($pGrid, ($cx - 102), ($cy - 102), 204, 204)
+        $g.DrawLine($pGrid, $cx, 35, $cx, 530)
+        $g.DrawLine($pGrid, 14, $cy, 332, $cy)
+
+        $pArc1 = New-Object System.Drawing.Pen($cAmber, 2.5)
+        $pArc2 = New-Object System.Drawing.Pen($cViolet, 2.5)
+        $pArc3 = New-Object System.Drawing.Pen($cCyan, 2.0)
+
+        $g.DrawArc($pArc1, ($cx - 122), ($cy - 122), 244, 244, $rot, 135)
+        $g.DrawArc($pArc1, ($cx - 122), ($cy - 122), 244, 244, ($rot + 180), 135)
+        $g.DrawArc($pArc2, ($cx - 88), ($cy - 88), 176, 176, (360 - ($rot * 2)), 240)
+        $g.DrawArc($pArc3, ($cx - 66), ($cy - 66), 132, 132, ($rot * 3), 200)
+
+        # Connector beams from Reactor Core to the 5 Orbital Satellites
+        $pBeam = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(85, 255, 176, 32), 1.3)
+        foreach ($sy in @(78, 178, 282, 386, 486)) {
+            $g.DrawLine($pBeam, $cx, $cy, 224, $sy)
+        }
+
+        $pBorder = New-Object System.Drawing.Pen($cBorder, 1)
+        $g.DrawRectangle($pBorder, 0, 0, 345, 563)
+
+        $pGrid.Dispose(); $pArc1.Dispose(); $pArc2.Dispose(); $pArc3.Dispose(); $pBeam.Dispose(); $pBorder.Dispose()
+    })
+    $arena.Controls.Add($orbitalBox)
+
+    $lblOrbTitle = New-Object System.Windows.Forms.Label
+    $lblOrbTitle.Text = "SELETOR ORBITAL DE SETOR"
+    $lblOrbTitle.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold)
+    $lblOrbTitle.ForeColor = $cViolet
+    $lblOrbTitle.BackColor = [System.Drawing.Color]::Transparent
+    $lblOrbTitle.AutoSize = $true
+    $lblOrbTitle.Location = New-Object System.Drawing.Point(14, 12)
+    $orbitalBox.Controls.Add($lblOrbTitle)
+
+    # Central Core Quick-Ignition Button inside the Orbital Gyroscope
+    $btnReactorCore = New-Object System.Windows.Forms.Button
+    $btnReactorCore.Text = "IGNIÇÃO`r`nTUDO+OFF"
+    $btnReactorCore.Size = New-Object System.Drawing.Size(96, 96)
+    $btnReactorCore.Location = New-Object System.Drawing.Point(104, 234)
+    $btnReactorCore.FlatStyle = "Flat"; $btnReactorCore.FlatAppearance.BorderSize = 2; $btnReactorCore.FlatAppearance.BorderColor = $cAmber
+    $btnReactorCore.BackColor = $cPod; $btnReactorCore.ForeColor = $cAmber
+    $btnReactorCore.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold)
+    $btnReactorCore.Cursor = "Hand"
+    $btnReactorCore.Add_MouseEnter({ $this.BackColor = $cAmber; $this.ForeColor = $cWing })
+    $btnReactorCore.Add_MouseLeave({ $this.BackColor = $cPod; $this.ForeColor = $cAmber })
+    $btnReactorCore.Add_Click({
+        Start-Task "TUDO com Office" (Lote @(
+            (Passo 1 5 "Chrome" (W "Google.Chrome")),
+            (Passo 2 5 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),
+            (Passo 3 5 "WinRAR" (W "RARLab.WinRAR")),
+            (Passo 4 5 "MSI Afterburner" (W "Guru3D.Afterburner")),
+            (Passo 5 5 "Office" "Install-OfficeDeployment")
+        )) -total 5
+    })
+    $orbitalBox.Controls.Add($btnReactorCore)
+
+    # 5 Orbital Satellite Nodes arranged along a curved arc on the right edge of the Gyroscope
+    $satViews = @{}
+    $satBtns  = @{}
+    function Set-HelixSector([string]$Sec) {
+        $global:helixSector = $Sec
+        $global:helixRotor = ($global:helixRotor + 48) % 360
+        $orbitalBox.Invalidate()
+        foreach ($k in $satViews.Keys) {
+            $active = ($k -eq $Sec)
+            $satViews[$k].Visible = $active
+            if ($active) {
+                $satBtns[$k].BackColor = $cAmber
+                $satBtns[$k].ForeColor = $cWing
+            } else {
+                $satBtns[$k].BackColor = $cPod
+                $satBtns[$k].ForeColor = $cText
+            }
+        }
+    }
+
+    $satSpecs = @(
+        @{ Key = "TUDO";    Label = "01 ● PACOTES";  X = 186; Y = 58 },
+        @{ Key = "APPS";    Label = "02 ● PROGRAMAS"; X = 212; Y = 158 },
+        @{ Key = "GAMER";   Label = "03 ● KIT GAMER"; X = 222; Y = 262 },
+        @{ Key = "LOJAS";   Label = "04 ● LOJAS";     X = 212; Y = 366 },
+        @{ Key = "SISTEMA"; Label = "05 ● SISTEMA";   X = 186; Y = 466 }
+    )
+
+    foreach ($sp in $satSpecs) {
+        $sb = New-Object System.Windows.Forms.Button
+        $sb.Text = $sp.Label
+        $sb.Location = New-Object System.Drawing.Point($sp.X, $sp.Y)
+        $sb.Size = New-Object System.Drawing.Size(116, 40)
+        $sb.FlatStyle = "Flat"; $sb.FlatAppearance.BorderSize = 1; $sb.FlatAppearance.BorderColor = $cAmber
+        $sb.Font = New-Object System.Drawing.Font("Consolas", 8.2, [System.Drawing.FontStyle]::Bold)
+        $sb.Cursor = "Hand"
+        $sb.Tag = $sp.Key
+        $sb.Add_Click({ Set-HelixSector $this.Tag })
+        $orbitalBox.Controls.Add($sb)
+        $satBtns[$sp.Key] = $sb
+
+        $sv = New-Object System.Windows.Forms.Panel
+        $sv.Location = New-Object System.Drawing.Point(362, 8)
+        $sv.Size = New-Object System.Drawing.Size(422, 564)
+        $sv.BackColor = $cBg
+        $sv.Visible = $false
+        $arena.Controls.Add($sv)
+        $satViews[$sp.Key] = $sv
+    }
+
+    # Helper: Staggered Diagonal / Chamfered Action Pods (Right-aligned index badge + alternating X indent!)
+    function Add-StaggeredPod {
+        param($Parent, [int]$Index, [int]$Y, [int]$H, [string]$Title, [string]$Desc, [System.Drawing.Color]$GlowCol, [scriptblock]$Action)
+        $indent = if (($Index % 2) -eq 1) { 4 } else { 28 }
+        $w = 414 - $indent
+        $pod = New-Object System.Windows.Forms.Panel
+        $pod.Location = New-Object System.Drawing.Point($indent, $Y)
+        $pod.Size = New-Object System.Drawing.Size($w, $H)
+        $pod.BackColor = $cPod
+        $pod.Cursor = "Hand"
+        $pod.Tag = @{ Action = $Action; Glow = $GlowCol; Num = ("{0:D2}" -f $Index) }
+
+        $pod.Add_Paint({
+            $g = $_.Graphics
+            $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+            $rect = New-Object System.Drawing.Rectangle(0, 0, ($this.Width - 1), ($this.Height - 1))
+            $path = [HelixGfx]::ChamferRect($rect, 10)
+            $pen = New-Object System.Drawing.Pen($this.Tag.Glow, 1.5)
+            $g.DrawPath($pen, $path)
+            $pen.Dispose(); $path.Dispose()
+
+            # Right-side telemetry badge (inverted side!)
+            $brTag = New-Object System.Drawing.SolidBrush($this.Tag.Glow)
+            $g.FillRectangle($brTag, ($this.Width - 40), 0, 40, $this.Height)
+            $fNum = New-Object System.Drawing.Font("Consolas", 11, [System.Drawing.FontStyle]::Bold)
+            $brDark = New-Object System.Drawing.SolidBrush($cWing)
+            $g.DrawString($this.Tag.Num, $fNum, $brDark, ($this.Width - 31), [int](($this.Height - 18) / 2))
+            $brTag.Dispose(); $fNum.Dispose(); $brDark.Dispose()
+        })
+
+        $lblT = New-Object System.Windows.Forms.Label
+        $lblT.Text = $Title
+        $lblT.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
+        $lblT.ForeColor = $cText
+        $lblT.BackColor = [System.Drawing.Color]::Transparent
+        $lblT.Location = New-Object System.Drawing.Point(14, 10)
+        $lblT.Size = New-Object System.Drawing.Size(($w - 60), 20)
+        $lblT.Cursor = "Hand"
+        $pod.Controls.Add($lblT)
+
+        $lblD = New-Object System.Windows.Forms.Label
+        $lblD.Text = $Desc
+        $lblD.Font = New-Object System.Drawing.Font("Segoe UI", 8.2)
+        $lblD.ForeColor = $cMuted
+        $lblD.BackColor = [System.Drawing.Color]::Transparent
+        $lblD.Location = New-Object System.Drawing.Point(14, 32)
+        $lblD.Size = New-Object System.Drawing.Size(($w - 60), ($H - 38))
+        $lblD.Cursor = "Hand"
+        $pod.Controls.Add($lblD)
+
+        $pod.Add_MouseEnter({ $this.BackColor = $cPodHov })
+        $pod.Add_MouseLeave({ if (-not $this.ClientRectangle.Contains($this.PointToClient([System.Windows.Forms.Cursor]::Position))) { $this.BackColor = $cPod } })
+        $pod.Add_Click({ try { & $this.Tag.Action } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
+        foreach ($sub in @($lblT, $lblD)) {
+            $sub.Add_MouseEnter({ $this.Parent.BackColor = $cPodHov })
+            $sub.Add_MouseLeave({ $p = $this.Parent; if (-not $p.ClientRectangle.Contains($p.PointToClient([System.Windows.Forms.Cursor]::Position))) { $p.BackColor = $cPod } })
+            $sub.Add_Click({ try { & $this.Parent.Tag.Action } catch { [System.Windows.Forms.MessageBox]::Show("Erro: $_") } })
+        }
+        $Parent.Controls.Add($pod)
+    }
+
+    # --- SETOR 01: PACOTES EM LOTE ---
+    $sv1 = $satViews["TUDO"]
+    Add-StaggeredPod -Parent $sv1 -Index 1 -Y 8   -H 124 -Title "INSTALAR TUDO + OFFICE 365 (5x)" -Desc "Chrome • Acrobat Reader • WinRAR • MSI Afterburner • Office 365 + Atalhos no Desktop" -GlowCol $cAmber -Action {
+        Start-Task "TUDO com Office" (Lote @(
+            (Passo 1 5 "Chrome" (W "Google.Chrome")),
+            (Passo 2 5 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),
+            (Passo 3 5 "WinRAR" (W "RARLab.WinRAR")),
+            (Passo 4 5 "MSI Afterburner" (W "Guru3D.Afterburner")),
+            (Passo 5 5 "Office" "Install-OfficeDeployment")
+        )) -total 5
+    }
+    Add-StaggeredPod -Parent $sv1 -Index 2 -Y 148 -H 124 -Title "INSTALAR TUDO SEM MSI (4x)" -Desc "Chrome • Acrobat Reader • WinRAR • Office 365 + Atalhos (Ideal para notebooks e escritórios)" -GlowCol $cOk -Action {
+        Start-Task "INSTALAR TUDO (Sem MSI)" (Lote @(
+            (Passo 1 4 "Chrome" (W "Google.Chrome")),
+            (Passo 2 4 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),
+            (Passo 3 4 "WinRAR" (W "RARLab.WinRAR")),
+            (Passo 4 4 "Office" "Install-OfficeDeployment")
+        )) -total 4
+    }
+    Add-StaggeredPod -Parent $sv1 -Index 3 -Y 288 -H 124 -Title "PACOTE ESSENCIAL LEVE (3x)" -Desc "Chrome • Acrobat Reader • WinRAR (Sem MSI Afterburner e sem pacote Office)" -GlowCol $cCyan -Action {
+        Start-Task "TUDO Sem MSI e sem Office" (Lote @(
+            (Passo 1 3 "Chrome" (W "Google.Chrome")),
+            (Passo 2 3 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),
+            (Passo 3 3 "WinRAR" (W "RARLab.WinRAR"))
+        )) -total 3
+    }
+    Add-StaggeredPod -Parent $sv1 -Index 4 -Y 428 -H 124 -Title "KIT GAMER COMPLETO (7x)" -Desc "Desempenho Máximo • Afterburner • .NET 8 • VC++ • DirectX • App GPU • .NET 3.5" -GlowCol $cViolet -Action {
+        Start-Task "Kit Gamer" (Lote @(
+            (Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),
+            (Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),
+            (Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),
+            (Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),
+            (Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),
+            (Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),
+            (Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3")
+        )) -total 7
+    }
+
+    # --- SETOR 02: PROGRAMAS INDIVIDUAIS ---
+    $sv2 = $satViews["APPS"]
+    Add-StaggeredPod -Parent $sv2 -Index 1 -Y 6   -H 72 -Title "GOOGLE CHROME" -Desc "Navegador + Fixação automática na Barra de Tarefas" -GlowCol $cAmber -Action { Start-Task "Chrome" (Lote @(Passo 1 1 "Chrome" (W "Google.Chrome"))) }
+    Add-StaggeredPod -Parent $sv2 -Index 2 -Y 86  -H 72 -Title "WINRAR + REGISTRO" -Desc "Compactador 64-bit com ativação automática" -GlowCol $cCyan -Action { Start-Task "WinRAR" (Lote @(Passo 1 1 "WinRAR" (W "RARLab.WinRAR"))) }
+    Add-StaggeredPod -Parent $sv2 -Index 3 -Y 166 -H 72 -Title "MSI AFTERBURNER" -Desc "Telemetria e curva de ventoinha da GPU" -GlowCol $cViolet -Action { Start-Task "Afterburner" (Lote @(Passo 1 1 "MSI Afterburner" (W "Guru3D.Afterburner"))) }
+    Add-StaggeredPod -Parent $sv2 -Index 4 -Y 246 -H 72 -Title "ADOBE ACROBAT READER" -Desc "Leitor oficial de documentos PDF 64-bit" -GlowCol $cErr -Action { Start-Task "Adobe Reader" (Lote @(Passo 1 1 "Adobe Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit"))) }
+    Add-StaggeredPod -Parent $sv2 -Index 5 -Y 326 -H 72 -Title "SUMATRA PDF (LEVE)" -Desc "Leitor ultrarrápido alternativo ao Adobe Reader" -GlowCol $cOk -Action { Start-Task "SumatraPDF" (Lote @(Passo 1 1 "SumatraPDF" (W "SumatraPDF.SumatraPDF"))) }
+    Add-StaggeredPod -Parent $sv2 -Index 6 -Y 406 -H 72 -Title "MICROSOFT OFFICE 365" -Desc "Implantação automatizada + Atalhos no Desktop" -GlowCol $cAmber -Action { Start-Task "Office e atalhos" (Lote @(Passo 1 1 "Office" "Install-OfficeDeployment")) }
+    Add-StaggeredPod -Parent $sv2 -Index 7 -Y 486 -H 70 -Title "CRIAR ATALHOS DO OFFICE" -Desc "Gera a pasta de atalhos na Área de Trabalho" -GlowCol $cCyan -Action { Start-Task "Atalhos do Office" (Lote @(Passo 1 1 "Atalhos Office" "Copy-OfficeShortcuts")) }
+
+    # --- SETOR 03: KIT GAMER ---
+    $sv3 = $satViews["GAMER"]
+    Add-StaggeredPod -Parent $sv3 -Index 1 -Y 8   -H 84 -Title "DESEMPENHO MÁXIMO" -Desc "Desbloqueia e ativa o plano oculto de energia extrema" -GlowCol $cAmber -Action { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
+    Add-StaggeredPod -Parent $sv3 -Index 2 -Y 100 -H 84 -Title "VISUAL C++ REDIST. AIO" -Desc "Pacotes x64 e x86 (2015-2022) para jogos modernos" -GlowCol $cViolet -Action { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
+    Add-StaggeredPod -Parent $sv3 -Index 3 -Y 192 -H 84 -Title "DIRECTX RUNTIMES" -Desc "Bibliotecas gráficas DirectX completas" -GlowCol $cOk -Action { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
+    Add-StaggeredPod -Parent $sv3 -Index 4 -Y 284 -H 84 -Title ".NET DESKTOP RUNTIME 8" -Desc "Runtime atual para aplicativos e ferramentas Windows" -GlowCol $cCyan -Action { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
+    Add-StaggeredPod -Parent $sv3 -Index 5 -Y 376 -H 84 -Title ".NET FRAMEWORK 3.5" -Desc "Habilitação via DISM / Windows Update / Mídia" -GlowCol $cAmber -Action { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
+    Add-StaggeredPod -Parent $sv3 -Index 6 -Y 468 -H 84 -Title "APP OFICIAL DA GPU" -Desc "Detecção automática NVIDIA, AMD Radeon ou Intel Arc" -GlowCol $cViolet -Action { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+
+    # --- SETOR 04: LOJAS DE JOGOS ---
+    $sv4 = $satViews["LOJAS"]
+    $hxStores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+    $hxStoreChks = @()
+    $si = 0
+    foreach ($sn in $hxStores.Keys) {
+        $si++
+        $indS = if (($si % 2) -eq 1) { 8 } else { 32 }
+        $chkS = New-Object System.Windows.Forms.CheckBox
+        $chkS.Text = "  [0$si]  $sn"
+        $chkS.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
+        $chkS.ForeColor = $cText; $chkS.BackColor = $cPod
+        $chkS.Padding = New-Object System.Windows.Forms.Padding(16, 0, 0, 0)
+        $chkS.Location = New-Object System.Drawing.Point($indS, (12 + (($si - 1) * 70)))
+        $chkS.Size = New-Object System.Drawing.Size((406 - $indS), 58)
+        $chkS.Tag = $hxStores[$sn]; $chkS.Cursor = "Hand"
+        $hxStoreChks += $chkS
+        $sv4.Controls.Add($chkS)
+    }
+    $chkHxAllSt = New-Object System.Windows.Forms.CheckBox; $chkHxAllSt.Text = "Selecionar Todas"; $chkHxAllSt.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold); $chkHxAllSt.ForeColor = $cCyan; $chkHxAllSt.AutoSize = $true; $chkHxAllSt.Location = New-Object System.Drawing.Point(12, 446); $chkHxAllSt.Cursor = "Hand"; $chkHxAllSt.Add_CheckedChanged({ foreach ($c in $hxStoreChks) { $c.Checked = $this.Checked } }); $sv4.Controls.Add($chkHxAllSt)
+    $btnHxInstSt = New-Object System.Windows.Forms.Button; $btnHxInstSt.Text = "INJETAR LOJAS SELECIONADAS"; $btnHxInstSt.Size = New-Object System.Drawing.Size(404, 54); $btnHxInstSt.Location = New-Object System.Drawing.Point(10, 486); $btnHxInstSt.FlatStyle = "Flat"; $btnHxInstSt.FlatAppearance.BorderSize = 0; $btnHxInstSt.BackColor = $cAmber; $btnHxInstSt.ForeColor = $cWing; $btnHxInstSt.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold); $btnHxInstSt.Cursor = "Hand"
+    $btnHxInstSt.Add_Click({
+        $sel = @($hxStoreChks | Where-Object { $_.Checked })
+        if ($sel.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Nenhuma loja selecionada!"); return }
+        $passos = @(); $i = 0; foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text.Substring(7).Trim())" (W "$($c.Tag)") }
+        Start-Task "Launchers ($($sel.Count) lojas)" (Lote $passos) -total $sel.Count
+    })
+    $sv4.Controls.Add($btnHxInstSt)
+
+    # --- SETOR 05: SISTEMA, DRIVERS & PERSONALIZADA ---
+    $sv5 = $satViews["SISTEMA"]
+    Add-StaggeredPod -Parent $sv5 -Index 1 -Y 8   -H 98 -Title "WINDOWS UPDATE" -Desc "Verifica, baixa e aplica atualizações acumulativas do Windows" -GlowCol $cCyan -Action { Start-Task "Atualizar Windows" (Lote @(Passo 1 1 "Windows Update" "Invoke-WindowsUpdate")) }
+    Add-StaggeredPod -Parent $sv5 -Index 2 -Y 118 -H 98 -Title "DRIVERS UPDATE" -Desc "Busca e instala drivers via catálogo Windows Update" -GlowCol $cViolet -Action { Start-Task "Atualizar Drivers" (Lote @(Passo 1 1 "Drivers Update" "Invoke-DriverUpdate")) }
+    Add-StaggeredPod -Parent $sv5 -Index 3 -Y 228 -H 98 -Title "BACKUP DE DRIVERS" -Desc "Exporta todos os drivers instalados antes de formatar" -GlowCol $cOk -Action { Start-DriversBackup }
+    Add-StaggeredPod -Parent $sv5 -Index 4 -Y 338 -H 98 -Title "RESTAURAR DRIVERS" -Desc "Reinstala drivers a partir da pasta de backup salva" -GlowCol $cAmber -Action { Start-DriversRestore }
+    Add-StaggeredPod -Parent $sv5 -Index 5 -Y 448 -H 104 -Title "INSTALAÇÃO PERSONALIZADA (21x)" -Desc "Abre a matriz completa de 21 módulos para seleção sob medida" -GlowCol $cErr -Action {
+        $modalH = New-Object System.Windows.Forms.Form; $modalH.ClientSize = New-Object System.Drawing.Size(470, 540); $modalH.StartPosition = "CenterParent"; $modalH.FormBorderStyle = "None"; $modalH.BackColor = $cWing; $modalH.ForeColor = $cText
+        $btnCMH = New-Object System.Windows.Forms.Button; $btnCMH.Text = "✕"; $btnCMH.Size = New-Object System.Drawing.Size(42, 32); $btnCMH.Location = New-Object System.Drawing.Point(428, 0); $btnCMH.FlatStyle = "Flat"; $btnCMH.FlatAppearance.BorderSize = 0; $btnCMH.ForeColor = $cText; $btnCMH.Add_Click({ $modalH.Close() }); $modalH.Controls.Add($btnCMH)
+        $lblMTH = New-Object System.Windows.Forms.Label; $lblMTH.Text = "MATRIZ PERSONALIZADA HELIX (21x):"; $lblMTH.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold); $lblMTH.ForeColor = $cAmber; $lblMTH.AutoSize = $true; $lblMTH.Location = New-Object System.Drawing.Point(18, 14); $modalH.Controls.Add($lblMTH)
+        $allItems = [ordered]@{
+            "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner")
+            "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
+            "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"
+            ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"
+            "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"
+            "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy")
+            "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet")
+            "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate"
+        }
+        $chkListH = @(); $idxH = 0
+        foreach ($in in $allItems.Keys) {
+            $idxH++; $colI = ($idxH - 1) % 2; $rowI = [Math]::Floor(($idxH - 1) / 2)
+            $chkH = New-Object System.Windows.Forms.CheckBox; $chkH.Text = $in; $chkH.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $chkH.ForeColor = $cText; $chkH.Size = New-Object System.Drawing.Size(205, 28); $chkH.Location = New-Object System.Drawing.Point((22 + ($colI * 220)), (52 + ($rowI * 36))); $chkH.Tag = $allItems[$in]
+            $chkListH += $chkH; $modalH.Controls.Add($chkH)
+        }
+        $chkAllH = New-Object System.Windows.Forms.CheckBox; $chkAllH.Text = "Marcar / Desmarcar Todos"; $chkAllH.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $chkAllH.AutoSize = $true; $chkAllH.Location = New-Object System.Drawing.Point(255, 444); $chkAllH.ForeColor = $cCyan; $chkAllH.Add_CheckedChanged({ foreach ($c in $chkListH) { $c.Checked = $this.Checked } }); $modalH.Controls.Add($chkAllH)
+        $btnOkH = New-Object System.Windows.Forms.Button; $btnOkH.Text = "EXECUTAR MATRIZ"; $btnOkH.Size = New-Object System.Drawing.Size(420, 44); $btnOkH.Location = New-Object System.Drawing.Point(25, 478); $btnOkH.FlatStyle = "Flat"; $btnOkH.FlatAppearance.BorderSize = 0; $btnOkH.BackColor = $cAmber; $btnOkH.ForeColor = $cWing; $btnOkH.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
+        $btnOkH.Add_Click({
+            $sel = @($chkListH | Where-Object { $_.Checked })
+            if ($sel.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Nenhum item selecionado!"); return }
+            $passos = @(); $i = 0; foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text)" $c.Tag }
+            $modalH.Close(); Start-Task "Personalizada ($($sel.Count) itens)" (Lote $passos) -total $sel.Count
+        })
+        $modalH.Controls.Add($btnOkH); [void]$modalH.ShowDialog($form); $modalH.Dispose()
+    }
+
+    Set-HelixSector "TUDO"
+
+    # =================================================================
+    # ZONA D (BASE-DIREITA 388..1180, Y=636..720):
+    # TELEMETRIA DE HARDWARE/REDE + CHAVES INSTANTANEAS & SAIR
+    # =================================================================
+    $botDock = New-Object System.Windows.Forms.Panel
+    $botDock.Location = New-Object System.Drawing.Point(388, 636)
+    $botDock.Size = New-Object System.Drawing.Size(792, 84)
+    $botDock.BackColor = $cPanel
+    $botDock.Add_Paint({
+        $g = $_.Graphics
+        $pT = New-Object System.Drawing.Pen($cBorder, 1)
+        $g.DrawLine($pT, 0, 0, 792, 0)
+        $pT.Dispose()
+    })
+    $form.Controls.Add($botDock)
+
+    $lblHxOs = New-Object System.Windows.Forms.Label
+    $lblHxOs.Text = "$WinNome (Build $WinBuild) • ELSON (CRIATIVIDADE E TUDO)"
+    $lblHxOs.Font = New-Object System.Drawing.Font("Consolas", 8.2, [System.Drawing.FontStyle]::Bold)
+    $lblHxOs.ForeColor = $cMuted
+    $lblHxOs.AutoSize = $true
+    $lblHxOs.Location = New-Object System.Drawing.Point(14, 14)
+    $botDock.Controls.Add($lblHxOs)
+
+    $lblHxNet = New-Object System.Windows.Forms.Label
+    $lblHxNet.Text = "Verificando link de rede..."
+    $lblHxNet.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold)
+    $lblHxNet.ForeColor = $cOk
+    $lblHxNet.AutoSize = $true
+    $lblHxNet.Location = New-Object System.Drawing.Point(14, 42)
+    $botDock.Controls.Add($lblHxNet)
+
+    function Update-HelixNet {
+        try {
+            $nics = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object {
+                $_.OperationalStatus -eq [System.Net.NetworkInformation.OperationalStatus]::Up -and
+                $_.NetworkInterfaceType -ne [System.Net.NetworkInformation.NetworkInterfaceType]::Loopback -and
+                $_.NetworkInterfaceType -ne [System.Net.NetworkInformation.NetworkInterfaceType]::Tunnel -and
+                $_.Description -notmatch '(?i)Virtual|Hyper-V|VMware|VirtualBox|TAP-|VPN|Pseudo|Bluetooth'
+            }
+            $eth = $nics | Where-Object { $_.NetworkInterfaceType -eq [System.Net.NetworkInformation.NetworkInterfaceType]::Ethernet } | Select-Object -First 1
+            $wifi = $nics | Where-Object { $_.NetworkInterfaceType -eq [System.Net.NetworkInformation.NetworkInterfaceType]::Wireless80211 } | Select-Object -First 1
+            if ($eth) {
+                $mbps = [Math]::Round($eth.Speed / 1000000)
+                $spd = if ($mbps -ge 1000) { "$([Math]::Round($mbps / 1000, 1)) Gbps" } elseif ($mbps -gt 0) { "$mbps Mbps" } else { "Ativo" }
+                $lblHxNet.Text = "● ETHERNET CONECTADO ($spd)"
+                $lblHxNet.ForeColor = $cOk
+            } elseif ($wifi) {
+                $lblHxNet.Text = "▲ WI-FI ATIVO (PREFIRA CABO)"
+                $lblHxNet.ForeColor = $cAmber
+            } else {
+                $lblHxNet.Text = "✕ SEM CONEXÃO DE REDE"
+                $lblHxNet.ForeColor = $cErr
+            }
+        } catch { $lblHxNet.Text = "Rede indisponível" }
+    }
+    Update-HelixNet
+
+    # 4 Instant Keys on Bottom-Right
+    $btnWinAt = New-Object System.Windows.Forms.Button; $btnWinAt.Text = "WINDOWS AT"; $btnWinAt.Size = New-Object System.Drawing.Size(112, 46); $btnWinAt.Location = New-Object System.Drawing.Point(344, 19); $btnWinAt.FlatStyle = "Flat"; $btnWinAt.FlatAppearance.BorderSize = 1; $btnWinAt.FlatAppearance.BorderColor = $cAmber; $btnWinAt.BackColor = $cPod; $btnWinAt.ForeColor = $cAmber; $btnWinAt.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $btnWinAt.Cursor = "Hand"
+    $btnWinAt.Add_Click({ Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru })
+    $botDock.Controls.Add($btnWinAt)
+
+    $btnOffAt = New-Object System.Windows.Forms.Button; $btnOffAt.Text = "OFFICE AT"; $btnOffAt.Size = New-Object System.Drawing.Size(106, 46); $btnOffAt.Location = New-Object System.Drawing.Point(464, 19); $btnOffAt.FlatStyle = "Flat"; $btnOffAt.FlatAppearance.BorderSize = 1; $btnOffAt.FlatAppearance.BorderColor = $cViolet; $btnOffAt.BackColor = $cPod; $btnOffAt.ForeColor = $cViolet; $btnOffAt.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $btnOffAt.Cursor = "Hand"
+    $btnOffAt.Add_Click({ Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru })
+    $botDock.Controls.Add($btnOffAt)
+
+    $btnGoCustom = New-Object System.Windows.Forms.Button; $btnGoCustom.Text = "CUSTOM 21x"; $btnGoCustom.Size = New-Object System.Drawing.Size(106, 46); $btnGoCustom.Location = New-Object System.Drawing.Point(578, 19); $btnGoCustom.FlatStyle = "Flat"; $btnGoCustom.FlatAppearance.BorderSize = 1; $btnGoCustom.FlatAppearance.BorderColor = $cCyan; $btnGoCustom.BackColor = $cPod; $btnGoCustom.ForeColor = $cCyan; $btnGoCustom.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $btnGoCustom.Cursor = "Hand"
+    $btnGoCustom.Add_Click({ Set-HelixSector "SISTEMA" })
+    $botDock.Controls.Add($btnGoCustom)
+
+    $sair = New-Object System.Windows.Forms.Button; $sair.Text = "SAIR"; $sair.Size = New-Object System.Drawing.Size(86, 46); $sair.Location = New-Object System.Drawing.Point(692, 19); $sair.FlatStyle = "Flat"; $sair.FlatAppearance.BorderSize = 0; $sair.BackColor = $cErr; $sair.ForeColor = [System.Drawing.Color]::White; $sair.Font = New-Object System.Drawing.Font("Consolas", 9.5, [System.Drawing.FontStyle]::Bold); $sair.Cursor = "Hand"
+    $sair.Add_Click({ $form.Close() })
+    $botDock.Controls.Add($sair)
+
+    # Timers & Animation Loop
+    $global:progressMax = 100.0; $global:progressVal = 0.0; $global:progressTarget = 0.0; $global:pulsePos = -90
+    $animTimer = New-Object System.Windows.Forms.Timer; $animTimer.Interval = 45
+    $animTimer.Add_Tick({
+        if ($global:tasks.Count -gt 0) {
+            if ($global:progressVal -lt $global:progressTarget) {
+                $step = [Math]::Max(0.002, ($global:progressTarget - $global:progressVal) * 0.015)
+                $global:progressVal = [Math]::Min($global:progressTarget, $global:progressVal + $step)
+                Update-CustomProgress $global:progressVal
+            }
+            $progressPulse.Visible = $true; $global:pulsePos += 14
+            if ($global:pulsePos -gt 362) { $global:pulsePos = -90 }
+            $progressPulse.Left = $global:pulsePos
+            $global:helixRotor = ($global:helixRotor + 5) % 360
+            $orbitalBox.Invalidate()
+        } else {
+            $progressPulse.Visible = $false
+        }
+    })
+    $animTimer.Start()
+
+    $netTimer = New-Object System.Windows.Forms.Timer; $netTimer.Interval = 2500
+    $netTimer.Add_Tick({ Update-HelixNet })
+    $netTimer.Start()
+
+    $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 800
+    $timer.Add_Tick({ Invoke-TickTarefas })
+    $timer.Start()
+
+    $form.Add_FormClosed({ try { $timer.Stop(); $netTimer.Stop(); $animTimer.Stop() } catch {} })
+
+    $UI = @{
+        ProgressWidth = 362; LogLineMin = 14; ThumbMin = 30
+        DlgBack = $cWing; DlgPanel = $cPanel; DlgBtn = $cPod; DlgHover = $cPodHov
+        DlgFore = $cText; DlgMuted = $cMuted; DlgAccent = $cAmber
+        BarStart = $cAmber; StatusBatch = $cAmber; StatusSingle = $cCyan
+        StatusOk = $cOk; StatusErr = $cErr; BarOk = $cOk; BarErr = $cErr
+    }
+    $lblRuntime = $lblRuntimeHelix
+    $global:appStartTime = Get-Date
+    $form.Show(); Update-CustomScroll
+    Invoke-ChecagemInicial
+    [System.Windows.Forms.Application]::Run($form)
+    Invoke-AoEncerrar
+    $netTimer.Stop(); $netTimer.Dispose(); $animTimer.Stop(); $animTimer.Dispose(); $timer.Stop(); $timer.Dispose(); $form.Dispose()
 }
 #PSEND
