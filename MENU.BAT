@@ -115,7 +115,7 @@ $WinNome      = $env:WIN_NOME
 #   https://raw.githubusercontent.com/SEU_USUARIO/SEU_REPOSITORIO/main/pasta/imagem.jpg
 # A imagem e baixada para a pasta Imagens do usuario e aplicada como papel de parede.
 # ---------------------------------------------------------------------
-$GtaImagemUrl = "https://raw.githubusercontent.com/Elsonsou124/etveel/main/APP.jpg"
+$GtaImagemUrl = 'https://raw.githubusercontent.com/Elsonsou124/etveel/main/APP.jpg'
 $drive        = $env:BATDRIVE
 $BASE         = "$drive\Windows\Tudo"
 $WINRARDIR    = "C:\Program Files\WinRAR"
@@ -860,7 +860,7 @@ function Set-GtaWallpaper {
     param([string]$Url = '')
     $global:LASTEXITCODE = 0
     if (-not $Url) {
-        Write-Host "##INFO Tema GTA 6: informe o link da imagem do GitHub na variavel GtaImagemUrl (no inicio do MENU.BAT). Papel de parede nao alterado."
+        Set-Falha 24 "link da imagem nao configurado (variavel GtaImagemUrl)"
         return
     }
     $Url = Resolve-UrlRawGitHub $Url
@@ -2580,6 +2580,8 @@ function Open-TabelaDeErros([int]$Destaque = 0) {
 }
 
 function Initialize-LogErroClique {
+    if ($global:LogClickPronto) { return }
+    $global:LogClickPronto = $true
     # Duplo clique numa linha do log que tenha "ERRO <numero>" abre a tabela de erros no Bloco de Notas
     try {
         $logBox.Add_MouseDoubleClick({
@@ -2592,6 +2594,18 @@ function Initialize-LogErroClique {
             } catch {}
         })
     } catch {}
+}
+
+function Invoke-FimWallpaper($t) {
+    # Unica mensagem que aparece no log sobre o papel de parede
+    if ($t.Erro -eq 0 -and $t.Ok -gt 0) { Log "Papel de parede aplicado."; return }
+    $num = 24
+    if ($t.UltimoErro -match 'ERRO (\d+)') { $num = [int]$matches[1] }
+    $inf = $ErroCatalogo[$num]
+    $nomeErro = ''
+    if ($inf) { $nomeErro = " (" + $inf.Nome + ")" }
+    Log ("Papel de parede não aplicado - ERRO " + $num + $nomeErro)
+    if ($inf) { Log ("         -> Como resolver o ERRO " + $num + ": " + $inf.Acao + "  (duplo clique aqui abre a tabela de erros)") }
 }
 
 function Invoke-ChecagemInicial {
@@ -2630,7 +2644,7 @@ function Invoke-AoEncerrar {
 # ---------------------------------------------------------------------
 # Tarefas
 # ---------------------------------------------------------------------
-function Start-Task($titulo, $script, $total = 1, [switch]$Silencioso, [switch]$SemPersistir) {
+function Start-Task($titulo, $script, $total = 1, [switch]$Silencioso, [switch]$SemPersistir, [switch]$Mudo, [scriptblock]$AoFinalizar) {
     $taskId = [guid]::NewGuid().ToString('N')
     $out = Join-Path $env:TEMP ("inst_" + $taskId + ".txt")
     $worker = Join-Path $env:TEMP ("inst_" + $taskId + ".ps1")
@@ -2646,10 +2660,10 @@ function Start-Task($titulo, $script, $total = 1, [switch]$Silencioso, [switch]$
     }
     $idFila = $null
     if (-not $SemPersistir) { $idFila = $taskId }
-    [void]$global:tasks.Add(@{ Nome = $titulo; Proc = $p; Out = $out; Worker = $worker; Lido = 0; Ok = 0; Ja = 0; Erro = 0; Teste = 0; Inicio = (Get-Date); Id = $idFila; Silencioso = [bool]$Silencioso })
+    [void]$global:tasks.Add(@{ Nome = $titulo; Proc = $p; Out = $out; Worker = $worker; Lido = 0; Ok = 0; Ja = 0; Erro = 0; Teste = 0; Inicio = (Get-Date); Id = $idFila; Silencioso = [bool]($Silencioso -or $Mudo); Mudo = [bool]$Mudo; AoFinalizar = $AoFinalizar; UltimoErro = "" })
     if (-not $SemPersistir) { Save-FilaItem $taskId $titulo $scriptOriginal $total }
 
-    if ($Silencioso) { Log "=== Iniciando: $titulo ==="; return }
+    if ($Silencioso -or $Mudo) { if (-not $Mudo) { Log "=== Iniciando: $titulo ===" }; return }
 
     $global:totalEtapas = $total
     $global:etapaAtual = 0
@@ -2703,7 +2717,7 @@ function Ler-Novas($t) {
         }
         elseif ($l -match '^##OK (.+)$') {
             $t.Ok++; Add-RelItem $t 'OK' $matches[1] ''
-            if ($t.Silencioso) { Log ("  [OK]   " + $matches[1]) } else { Log ("  [OK]   " + $matches[1] + " instalado") }
+            if ($t.Mudo) { } elseif ($t.Silencioso) { Log ("  [OK]   " + $matches[1]) } else { Log ("  [OK]   " + $matches[1] + " instalado") }
         }
         elseif ($l -match '^##JA (.+)$') { $t.Ja++; Add-RelItem $t 'JA' $matches[1] 'ja estava instalado'; Log ("  [JA]   " + $matches[1] + " ja estava instalado") }
         elseif ($l -match '^##TESTE (.+)$') { $t.Teste++; Add-RelItem $t 'TESTE' $matches[1] 'simulado, nada foi instalado'; Log ("  [TESTE] " + $matches[1] + " (simulado, nada foi instalado)") }
@@ -2712,14 +2726,17 @@ function Ler-Novas($t) {
             $txt = $matches[1]; $item = $txt; $det = ''
             if ($txt -match '^(.*?) \| (ERRO \d+ .*)$') { $item = $matches[1]; $det = $matches[2] }
             Add-RelItem $t 'ERRO' $item $det
-            Log ("  [ERRO] " + $txt)
-            if ($txt -match 'ERRO (\d+)') {
-                $numErro = [int]$matches[1]
-                $infErro = $ErroCatalogo[$numErro]
-                if ($infErro) { Log ("         -> Como resolver o ERRO " + $numErro + ": " + $infErro.Acao + "  (duplo clique aqui abre a tabela de erros)") }
+            $t.UltimoErro = $txt
+            if (-not $t.Mudo) {
+                Log ("  [ERRO] " + $txt)
+                if ($txt -match 'ERRO (\d+)') {
+                    $numErro = [int]$matches[1]
+                    $infErro = $ErroCatalogo[$numErro]
+                    if ($infErro) { Log ("         -> Como resolver o ERRO " + $numErro + ": " + $infErro.Acao + "  (duplo clique aqui abre a tabela de erros)") }
+                }
             }
         }
-        elseif ($l -match '^##INFO (.+)$') { Log ("         " + $matches[1]) }
+        elseif ($l -match '^##INFO (.+)$') { if (-not $t.Mudo) { Log ("         " + $matches[1]) } }
     }
     $t.Lido = $linhas.Count
 }
@@ -2863,10 +2880,11 @@ function Invoke-TickTarefas {
                 if (-not $t.Silencioso) { $global:lastTaskDuration = $durStr }
                 $sim = ''
                 if ($t.Teste -gt 0) { $sim = " | simulados: " + $t.Teste }
-                Log ("=== Fim: " + $t.Nome + " (" + $durStr + ") | instalados: " + $t.Ok + " | ja tinha: " + $t.Ja + " | erros: " + $t.Erro + $sim + " ===")
+                if (-not $t.Mudo) { Log ("=== Fim: " + $t.Nome + " (" + $durStr + ") | instalados: " + $t.Ok + " | ja tinha: " + $t.Ja + " | erros: " + $t.Erro + $sim + " ===") }
                 Remove-Item -LiteralPath $t.Worker -Force -ErrorAction SilentlyContinue
                 $global:tasks.Remove($t)
                 if ($t.Id) { Remove-FilaItem $t.Id }
+                if ($t.AoFinalizar) { try { & $t.AoFinalizar $t } catch {} }
                 if ($t.Silencioso) { continue }
                 $restantes = @($global:tasks | Where-Object { -not $_.Silencioso })
                 if ($restantes.Count -gt 0) {
@@ -4219,8 +4237,10 @@ if ($ModoExecucao -eq 'GUI') {
         StatusOk = $cNeonCyan; StatusErr = $cNeonPink; BarOk = $cNeonCyan; BarErr = $cNeonPink }
     $lblRuntime = $lblRuntimeGtaFooter
     $form.Show(); Update-CustomScroll
-    Invoke-ChecagemInicial
-    Start-Task "Papel de parede GTA 6" (Lote @((Passo 1 1 "Papel de parede GTA 6" ("Set-GtaWallpaper -Url '" + ([string]$GtaImagemUrl).Replace("'", "''") + "'") $true))) -Silencioso -SemPersistir
+    Initialize-LogErroClique
+    try {
+        Start-Task "Papel de parede GTA 6" (Lote @((Passo 1 1 "Papel de parede GTA 6" ("Set-GtaWallpaper -Url '" + ([string]$GtaImagemUrl).Replace("'", "''") + "'") $true))) -Mudo -SemPersistir -AoFinalizar { param($tarefa) Invoke-FimWallpaper $tarefa; Invoke-ChecagemInicial }
+    } catch { Invoke-ChecagemInicial }
     [System.Windows.Forms.Application]::Run($form)
     Invoke-AoEncerrar
     $netTimer.Stop(); $netTimer.Dispose(); $animTimer.Stop(); $animTimer.Dispose(); $timer.Stop(); $timer.Dispose(); $form.Dispose()
