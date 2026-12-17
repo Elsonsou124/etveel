@@ -23,7 +23,7 @@ exit /b
 :JA_ADMIN
 set "BATDRIVE=%~d0"
 set "INSTALLER_FILE=%~f0"
-set "APP_VER=v1.00"
+set "APP_VER=v1.01"
 set "ASSIST_RESUME=0"
 if /I "%~1"=="/RESUME" set "ASSIST_RESUME=1"
 
@@ -1996,6 +1996,68 @@ function Install-OfficeDeployment {
             if ($officeConcluidoFechado) { break }
 
             Start-Sleep -Seconds 2
+        }
+
+        # ===== BLOCO 2: segunda checagem da tela de conclusao (dupla verificacao) =====
+        try {
+            $regexConclusao2 = '(?i)(tudo (pronto|certo)|voc[eê] est[aá] pronto|est[aá] instalad[oa]|instalad[oa] agora|foram instalados|all set|installed|conclu[ií]d[oa]|finalizad[oa]|complete)'
+            $limpas = 0
+            $viuCenario2 = $false
+            $estavel2 = 0
+            $limite2 = (Get-Date).AddMinutes(10)
+            $logado = $false
+
+            while ($limpas -lt 2 -and (Get-Date) -lt $limite2) {
+                Start-Sleep -Seconds 5
+
+                $cenario2 = (Get-ItemProperty -Path $regPath -Name "ExecutingScenario" -ErrorAction SilentlyContinue).ExecutingScenario
+                if ($cenario2) { $viuCenario2 = $true; $estavel2 = 0 }
+                elseif ($viuCenario2) { $estavel2++ }
+
+                $wordOk2 = (Test-Path "$env:ProgramFiles\Microsoft Office\root\Office16\WINWORD.EXE") -or
+                           (Test-Path "${env:ProgramFiles(x86)}\Microsoft Office\root\Office16\WINWORD.EXE")
+                $estadoConcluido2 = $viuCenario2 -and $estavel2 -ge 3 -and $wordOk2
+
+                $procs2 = @(Get-Process -Name "OfficeC2RClient", "OfficeSetup*" -ErrorAction SilentlyContinue |
+                            Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero })
+
+                if ($cenario2) { $limpas = 0; continue }
+
+                if ($procs2.Count -gt 0) {
+                    $limpas = 0
+                    foreach ($p2 in $procs2) {
+                        try {
+                            $el = [System.Windows.Automation.AutomationElement]::FromHandle($p2.MainWindowHandle)
+                            $todos = @($el) + @($el.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition))
+                            $textos = @($todos | ForEach-Object { try { [string]$_.Current.Name } catch {} } | Where-Object { $_ })
+                            $texto2 = [string]::Join(' ', $textos)
+                            if (-not $logado) {
+                                $cortado = $texto2.Substring(0, [Math]::Min(300, $texto2.Length))
+                                Write-Host "##INFO [Checagem 2] Texto lido da janela: $cortado"
+                                $logado = $true
+                            }
+                            if ($texto2 -match $regexConclusao2 -or $estadoConcluido2) {
+                                Write-Host "##INFO [Checagem 2] Tela de conclusao ainda aberta. Fechando."
+                                $botao = $todos | Where-Object { try { $_.Current.Name -match '^(?i:Fechar|Close|Concluir|Finish|Finalizar|Done)$' -and $_.Current.IsEnabled } catch { $false } } | Select-Object -First 1
+                                $fechou = $false
+                                if ($botao) {
+                                    try { $botao.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); $fechou = $true } catch {}
+                                }
+                                if (-not $fechou) { try { [void]$p2.CloseMainWindow(); $fechou = $true } catch {} }
+                                if (-not $fechou) { Stop-Process -Id $p2.Id -Force -ErrorAction SilentlyContinue }
+                            }
+                        } catch {}
+                    }
+                    continue
+                }
+
+                $limpas++
+                Write-Host "##INFO [Checagem 2] Nenhuma janela do Office aberta ($limpas de 2)."
+            }
+            if ($limpas -ge 2) { Write-Host "##INFO [Checagem 2] Confirmado: tela de conclusao fechada." }
+            else { Write-Host "##INFO [Checagem 2] Tempo da verificacao esgotado. Seguindo." }
+        } catch {
+            Write-Host "##INFO [Checagem 2] Erro na verificacao: $($_.Exception.Message)"
         }
 
         $processo.Refresh()
