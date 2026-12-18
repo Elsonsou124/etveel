@@ -23,7 +23,7 @@ exit /b
 :JA_ADMIN
 set "BATDRIVE=%~d0"
 set "INSTALLER_FILE=%~f0"
-set "APP_VER=v1.01"
+set "APP_VER=v1.02"
 set "ASSIST_RESUME=0"
 if /I "%~1"=="/RESUME" set "ASSIST_RESUME=1"
 
@@ -3016,6 +3016,83 @@ function Invoke-TickTarefas {
         try { Add-Content -Path (Join-Path $env:TEMP 'assistente_erros.log') -Value ("{0:yyyy-MM-dd HH:mm:ss}  tick: {1}" -f (Get-Date), $_.Exception.Message) } catch {}
     }
 }
+
+# =====================================================================
+# AVISO DE WINDOWS ANTIGO (nao bloqueia nada, so avisa antes da tela principal)
+# Aparece sempre que o programa abre num Windows sem suporte ao WinGet
+# (abaixo da build 17763 = Windows 10 1809). Vale para todos os modos.
+# =====================================================================
+function Show-AvisoWindowsAntigo {
+    try {
+        if (Test-OsWinget) { return }
+        if ($env:ASSIST_RESUME -eq '1') { return }   # retomada apos reiniciar: nao interrompe a automacao
+
+        Add-Type -AssemblyName System.Windows.Forms -ErrorAction SilentlyContinue
+        Add-Type -AssemblyName System.Drawing -ErrorAction SilentlyContinue
+
+        $b = 0
+        if ($env:WIN_BUILD) { [void][int]::TryParse($env:WIN_BUILD, [ref]$b) }
+        if ($b -eq 0) { try { $b = [int][Environment]::OSVersion.Version.Build } catch {} }
+        $versoes = @{ 10240 = '1507'; 10586 = '1511'; 14393 = '1607'; 15063 = '1703'; 16299 = '1709'; 17134 = '1803' }
+        $nomeWin = if ($env:WIN_NOME) { $env:WIN_NOME } else { 'Windows 10' }
+        $verTxt = "$nomeWin (build $b)"
+        if ($versoes.ContainsKey($b)) { $verTxt = "$nomeWin versão $($versoes[$b]) (build $b)" }
+
+        $f = New-Object System.Windows.Forms.Form
+        $f.Text = 'Assistente de Formatação - Aviso'
+        $f.StartPosition = 'CenterScreen'
+        $f.FormBorderStyle = 'FixedDialog'
+        $f.MaximizeBox = $false; $f.MinimizeBox = $false
+        $f.TopMost = $true
+        $f.ShowInTaskbar = $true
+        $f.ClientSize = New-Object System.Drawing.Size(520, 330)
+        $f.BackColor = [System.Drawing.Color]::White
+        $f.Font = New-Object System.Drawing.Font('Segoe UI', 10)
+
+        $topo = New-Object System.Windows.Forms.Panel
+        $topo.Dock = 'Top'; $topo.Height = 74
+        $topo.BackColor = [System.Drawing.Color]::FromArgb(200, 25, 25)
+        $lblTopo = New-Object System.Windows.Forms.Label
+        $lblTopo.Text = [string][char]0x26A0 + '  ATENÇÃO: WINDOWS DESATUALIZADO'
+        $lblTopo.ForeColor = [System.Drawing.Color]::White
+        $lblTopo.Font = New-Object System.Drawing.Font('Segoe UI', 14, [System.Drawing.FontStyle]::Bold)
+        $lblTopo.AutoSize = $false; $lblTopo.Dock = 'Fill'
+        $lblTopo.TextAlign = 'MiddleCenter'
+        $topo.Controls.Add($lblTopo)
+
+        $lblVer = New-Object System.Windows.Forms.Label
+        $lblVer.Text = "Versão detectada: $verTxt"
+        $lblVer.ForeColor = [System.Drawing.Color]::FromArgb(180, 20, 20)
+        $lblVer.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
+        $lblVer.Location = New-Object System.Drawing.Point(24, 92)
+        $lblVer.Size = New-Object System.Drawing.Size(472, 24)
+
+        $lblMsg = New-Object System.Windows.Forms.Label
+        $lblMsg.Text = "Este Windows é antigo demais para instalar os programas automaticamente (o WinGet precisa do Windows 10 versão 1809 ou mais novo).`r`n`r`nPor isso, a instalação de pacotes e programas pode dar erro.`r`n`r`nATUALIZE O WINDOWS PRIMEIRO (Windows Update) e depois abra este programa de novo.`r`n`r`nO restante das opções continua liberado."
+        $lblMsg.ForeColor = [System.Drawing.Color]::FromArgb(40, 40, 40)
+        $lblMsg.Location = New-Object System.Drawing.Point(24, 124)
+        $lblMsg.Size = New-Object System.Drawing.Size(472, 150)
+
+        $btn = New-Object System.Windows.Forms.Button
+        $btn.Text = 'Entendi'
+        $btn.Size = New-Object System.Drawing.Size(140, 38)
+        $btn.Location = New-Object System.Drawing.Point(190, 280)
+        $btn.BackColor = [System.Drawing.Color]::FromArgb(200, 25, 25)
+        $btn.ForeColor = [System.Drawing.Color]::White
+        $btn.FlatStyle = 'Flat'
+        $btn.FlatAppearance.BorderSize = 0
+        $btn.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
+        $btn.DialogResult = [System.Windows.Forms.DialogResult]::OK
+        $f.AcceptButton = $btn
+
+        $f.Controls.Add($btn); $f.Controls.Add($lblMsg); $f.Controls.Add($lblVer); $f.Controls.Add($topo)
+        [void]$f.ShowDialog()
+        $f.Dispose()
+    } catch {
+        try { Add-Content -Path (Join-Path $env:TEMP 'assistente_erros.log') -Value ("{0:yyyy-MM-dd HH:mm:ss}  aviso windows antigo: {1}" -f (Get-Date), $_.Exception.Message) } catch {}
+    }
+}
+Show-AvisoWindowsAntigo
 
 if ($ModoExecucao -eq 'GUI') {
     Add-Type -AssemblyName System.Windows.Forms
