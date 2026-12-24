@@ -23,7 +23,7 @@ exit /b
 :JA_ADMIN
 set "BATDRIVE=%~d0"
 set "INSTALLER_FILE=%~f0"
-set "APP_VER=v1.06"
+set "APP_VER=v1.07"
 set "ASSIST_RESUME=0"
 set "ASSIST_REABRIR=0"
 if /I "%~1"=="/RESUME" set "ASSIST_RESUME=1"
@@ -573,13 +573,15 @@ function Invoke-ProcessWithTimeout {
         [int]$TimeoutSeconds = 180
     )
     try {
-        # Start-Process abre o programa com console proprio (escondido): se ele mexer no console ou
-        # mandar sinais de teclado, isso nao derruba o processo PowerShell que esta rodando a etapa.
-        $spArgs = @{ FilePath = $FilePath; WindowStyle = 'Hidden'; PassThru = $true; ErrorAction = 'Stop' }
-        if ($ArgumentList) { $spArgs['ArgumentList'] = $ArgumentList }
-        Write-DbgWinget ("Start-Process: " + $FilePath + ' ' + $ArgumentList)
-        $proc = Start-Process @spArgs
-        $null = $proc.Handle   # necessario para ler o ExitCode depois
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = $FilePath
+        $psi.Arguments = $ArgumentList
+        $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+        $psi.CreateNoWindow = $true
+        $psi.UseShellExecute = $false
+
+        Write-DbgWinget ("Iniciando processo: " + $FilePath + ' ' + $ArgumentList)
+        $proc = [System.Diagnostics.Process]::Start($psi)
         Write-DbgWinget ("processo filho iniciado, PID " + $proc.Id)
         if (-not $proc.WaitForExit($TimeoutSeconds * 1000)) {
             Write-Host "##INFO Tempo limite ($($TimeoutSeconds)s) atingido para $([IO.Path]::GetFileName($FilePath)). Encerrando processo para nao travar..."
@@ -618,7 +620,7 @@ function Invoke-EtapaIsolada {
         $p = $null
         # 2a tentativa: se a 1a morreu, roda sem o WinGet (vai direto para as alternativas de download)
         if ($tent -ge 2) { $env:ASSIST_SEM_WINGET = '1'; Write-Host "##INFO Tentando de novo sem o WinGet (alternativas de download direto)..." } else { $env:ASSIST_SEM_WINGET = '' }
-        Write-DbgWinget "etapa '$Comando' tentativa $tent: iniciando processo"
+        Write-DbgWinget "etapa '$Comando' tentativa ${tent}: iniciando processo"
         try {
             [IO.File]::WriteAllText($ps1, $corpo, (New-Object System.Text.UTF8Encoding($true)))
             $p = Start-Process powershell -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -File `"$ps1`"") -WindowStyle Hidden -PassThru -ErrorAction Stop
@@ -658,7 +660,7 @@ function Invoke-EtapaIsolada {
         }
         $hex = ''
         if ($null -ne $codSaida) { try { $hex = ' (0x' + ('{0:X8}' -f [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]$codSaida), 0)) + ')' } catch {} }
-        Write-DbgWinget "etapa '$Comando' tentativa $tent: processo terminou sem resultado, codigo $codSaida"
+        Write-DbgWinget "etapa '$Comando' tentativa ${tent}: processo terminou sem resultado, codigo $codSaida"
         Write-Host ("##INFO A etapa foi encerrada de forma inesperada (tentativa " + $tent + " de " + $maxTent + "). Codigo de saida do processo: " + $codSaida + $hex)
         if ($cauda) { Write-Host ("##INFO Ultimas linhas da etapa: " + $cauda) }
     }
