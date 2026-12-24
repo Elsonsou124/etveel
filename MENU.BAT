@@ -23,9 +23,11 @@ exit /b
 :JA_ADMIN
 set "BATDRIVE=%~d0"
 set "INSTALLER_FILE=%~f0"
-set "APP_VER=v1.02"
+set "APP_VER=v1.06"
 set "ASSIST_RESUME=0"
+set "ASSIST_REABRIR=0"
 if /I "%~1"=="/RESUME" set "ASSIST_RESUME=1"
+if /I "%~1"=="/REABRIR" set "ASSIST_REABRIR=1"
 
 REM =====================================================================
 REM 2. DETECTA WINDOWS 10 / WINDOWS 11 (pelo numero da build)
@@ -63,6 +65,7 @@ exit /b
 
 :ESCOLHA_MODO
 if "%ASSIST_RESUME%"=="1" goto RETOMAR_MODO
+if "%ASSIST_REABRIR%"=="1" goto RETOMAR_MODO
 cls
 echo  %APP_VER%  -  %WIN_NOME% (build %WIN_BUILD%)
 echo.
@@ -176,18 +179,45 @@ $drive        = $env:BATDRIVE
 $BASE         = "$drive\Windows\Tudo"
 $WINRARDIR    = "C:\Program Files\WinRAR"
 
+$energiaCode = @'
+function Set-EnergiaNuncaSuspender {
+    # Nunca suspender, hibernar, apagar a tela nem desligar o disco: na tomada (CA) e na bateria (CC),
+    # em TODOS os planos de energia (inclusive o que for ativado depois). Windows 10 e Windows 11.
+    try {
+        $rx = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+        $planos = @()
+        try { $planos = @([regex]::Matches((powercfg /list 2>$null | Out-String), $rx) | ForEach-Object { $_.Value } | Select-Object -Unique) } catch {}
+        $ativo = $null
+        try { $m = [regex]::Match((powercfg /getactivescheme 2>$null | Out-String), $rx); if ($m.Success) { $ativo = $m.Value } } catch {}
+        if ($ativo -and ($planos -notcontains $ativo)) { $planos += $ativo }
+        $ajustes = @(
+            @('7516b95f-f776-4464-8c53-06167f40cc99', '3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e'),   # apagar a tela
+            @('238c9fa8-0aad-41ed-83f4-97be242c8f20', '29f6c1db-86da-48c5-9fdb-f2b67b1f44da'),   # suspender
+            @('238c9fa8-0aad-41ed-83f4-97be242c8f20', '9d7815a6-7ee4-497e-8888-515a05f02364'),   # hibernar
+            @('238c9fa8-0aad-41ed-83f4-97be242c8f20', '94ac6d29-73ce-41a6-809f-6363ba21b47e'),   # suspensao hibrida (0 = desligada)
+            @('238c9fa8-0aad-41ed-83f4-97be242c8f20', '7bc4a2f9-d8fc-4469-b07b-33eb785aaca0'),   # suspensao sem supervisao
+            @('0012ee47-9041-4b5d-9b77-535fba8b1442', '6738e2c4-e8a5-4a42-b16a-e040e769756e'),   # desligar o disco
+            @('4f971e89-eebd-4455-a8de-9e59040e7347', '5ca83367-6e45-459f-a27b-476b1d01c936')    # fechar a tampa: nao fazer nada
+        )
+        foreach ($g in $planos) {
+            foreach ($a in $ajustes) {
+                try { powercfg /setacvalueindex $g $a[0] $a[1] 0 2>$null | Out-Null } catch {}
+                try { powercfg /setdcvalueindex $g $a[0] $a[1] 0 2>$null | Out-Null } catch {}
+            }
+        }
+        foreach ($c in @('monitor-timeout-ac', 'monitor-timeout-dc', 'standby-timeout-ac', 'standby-timeout-dc', 'hibernate-timeout-ac', 'hibernate-timeout-dc', 'disk-timeout-ac', 'disk-timeout-dc')) {
+            try { powercfg /change $c 0 2>$null | Out-Null } catch {}
+        }
+        try { powercfg /hibernate off 2>$null | Out-Null } catch {}
+        if ($ativo) { try { powercfg /setactive $ativo 2>$null | Out-Null } catch {} }
+        else { try { powercfg /setactive SCHEME_CURRENT 2>$null | Out-Null } catch {} }
+    } catch {}
+}
+'@
+
 $tweaksCode = @'
-# 1.1 - Configuração de Energia (Não suspender durante instalações)
-try {
-    powercfg /change monitor-timeout-ac 0 > $null
-    powercfg /change monitor-timeout-dc 0 > $null
-    powercfg /change standby-timeout-ac 0 > $null
-    powercfg /change standby-timeout-dc 0 > $null
-    powercfg /change hibernate-timeout-ac 0 > $null
-    powercfg /change hibernate-timeout-dc 0 > $null
-    powercfg /hibernate off > $null
-    powercfg /setactive SCHEME_CURRENT > $null
-} catch {}
+# 1.1 - Configuração de Energia (Não suspender durante instalações): nunca, na tomada e na bateria, em todos os planos
+Set-EnergiaNuncaSuspender
 
 # 1.2 - Ativar ícones clássicos na Área de Trabalho (Este Computador, Usuário, Painel)
 $iconsPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel"
@@ -214,6 +244,7 @@ try {
     Set-MpPreference -MAPSReporting 0 -ErrorAction SilentlyContinue
 } catch {}
 '@
+$tweaksCode = $energiaCode + "`r`n" + $tweaksCode
 
 $winApiCode = @'
 [System.Runtime.InteropServices.DllImport("Shell32.dll")]
@@ -433,6 +464,7 @@ function Get-ProgramTableDefault {
     $t['ElectronicArts.EAApp'] = @{ Nome = 'EA App'; Busca = 'EA app'; Alt = @(); Detect = @('Electronic Arts\EA Desktop\EA Desktop\EADesktop.exe'); Url = 'https://origin-a.akamaihd.net/EA-Desktop-Client-Download/installer-releases/EAappInstaller.exe'; Tipo = 'exe'; Args = '/silent'; Assinatura = '(?i)Electronic Arts'; Pagina = 'https://www.ea.com/ea-app' }
     $t['Ubisoft.Connect'] = @{ Nome = 'Ubisoft Connect'; Busca = 'Ubisoft Connect'; Alt = @(); Detect = @('Ubisoft\Ubisoft Game Launcher\UbisoftConnect.exe'); Url = 'https://static3.cdn.ubi.com/orbit/launcher_installer/UbisoftConnectInstaller.exe'; Tipo = 'exe'; Args = '/S'; Assinatura = '(?i)Ubisoft'; Pagina = 'https://www.ubisoft.com/pt-br/ubisoft-connect/download' }
     $t['Blizzard.BattleNet'] = @{ Nome = 'Battle.net'; Busca = 'Battle.net'; Alt = @(); Detect = @('Battle.net\Battle.net.exe'); Pagina = 'https://download.battle.net/en-us/desktop' }
+    $t['Discord.Discord'] = @{ Nome = 'Discord'; Busca = 'Discord'; Alt = @(); Detect = @('Discord\Update.exe'); Pagina = 'https://discord.com/download' }
     return $t
 }
 '@
@@ -528,6 +560,12 @@ if (-not (Get-Command Expand-Archive -ErrorAction SilentlyContinue)) {
     }
 }
 
+function Write-DbgWinget {
+    # Depuracao: grava direto em arquivo (fora do redirecionamento de saida), para ver ate onde o codigo chegou
+    param([string]$Msg)
+    try { [IO.File]::AppendAllText((Join-Path $env:TEMP 'assistente_debug_winget.log'), ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  [' + $PID + '] ' + $Msg + "`r`n")) } catch {}
+}
+
 function Invoke-ProcessWithTimeout {
     param(
         [string]$FilePath,
@@ -535,23 +573,97 @@ function Invoke-ProcessWithTimeout {
         [int]$TimeoutSeconds = 180
     )
     try {
-        $psi = New-Object System.Diagnostics.ProcessStartInfo
-        $psi.FileName = $FilePath
-        $psi.Arguments = $ArgumentList
-        $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
-        $psi.CreateNoWindow = $true
-        $psi.UseShellExecute = $false
-
-        $proc = [System.Diagnostics.Process]::Start($psi)
+        # Start-Process abre o programa com console proprio (escondido): se ele mexer no console ou
+        # mandar sinais de teclado, isso nao derruba o processo PowerShell que esta rodando a etapa.
+        $spArgs = @{ FilePath = $FilePath; WindowStyle = 'Hidden'; PassThru = $true; ErrorAction = 'Stop' }
+        if ($ArgumentList) { $spArgs['ArgumentList'] = $ArgumentList }
+        Write-DbgWinget ("Start-Process: " + $FilePath + ' ' + $ArgumentList)
+        $proc = Start-Process @spArgs
+        $null = $proc.Handle   # necessario para ler o ExitCode depois
+        Write-DbgWinget ("processo filho iniciado, PID " + $proc.Id)
         if (-not $proc.WaitForExit($TimeoutSeconds * 1000)) {
             Write-Host "##INFO Tempo limite ($($TimeoutSeconds)s) atingido para $([IO.Path]::GetFileName($FilePath)). Encerrando processo para nao travar..."
             try { $proc.Kill() } catch {}
             return 1460
         }
+        Write-DbgWinget ("processo filho terminou, codigo " + $proc.ExitCode)
         return [int]$proc.ExitCode
     } catch {
+        Write-DbgWinget ("Invoke-ProcessWithTimeout excecao: " + $_.Exception.Message)
         return 1
     }
+}
+
+function Invoke-EtapaIsolada {
+    # Roda uma etapa em um processo PowerShell separado. Se esse processo morrer de forma inesperada
+    # (por exemplo, um instalador fechando processos), tenta de novo uma vez e as proximas etapas continuam.
+    param([string]$Comando)
+    $hf = $env:ASSIST_HELPERS_FILE
+    if (-not $hf -or -not (Test-Path -LiteralPath $hf)) { Invoke-Expression $Comando; return }
+    $maxTent = 2
+    for ($tent = 1; $tent -le $maxTent; $tent++) {
+        $id = [guid]::NewGuid().ToString('N')
+        $ps1 = Join-Path $env:TEMP ("etapa_" + $id + ".ps1")
+        $out = Join-Path $env:TEMP ("etapa_" + $id + ".txt")
+        $hfEsc = $hf.Replace("'", "''")
+        $outEsc = $out.Replace("'", "''")
+        $linhas = @(
+            ". '$hfEsc'",
+            '$global:LASTEXITCODE = 0; $global:ErrCode = 0; $global:ErrDet = [string]::Empty',
+            ('try { ' + $Comando + ' } catch { Write-Host ("##INFO Excecao: " + $_.Exception.Message); $global:LASTEXITCODE = 19 }'),
+            'Write-Host ("##ETAPA_FIM|" + [int]$global:LASTEXITCODE + "|" + [int]$global:ErrCode + "|" + ([string]$global:ErrDet -replace "\|", " "))',
+            'Write-DbgWinget "fim normal do script da etapa"'
+        )
+        $corpo = "& {`r`n" + ($linhas -join "`r`n") + "`r`n} *> '$outEsc'"
+        $p = $null
+        # 2a tentativa: se a 1a morreu, roda sem o WinGet (vai direto para as alternativas de download)
+        if ($tent -ge 2) { $env:ASSIST_SEM_WINGET = '1'; Write-Host "##INFO Tentando de novo sem o WinGet (alternativas de download direto)..." } else { $env:ASSIST_SEM_WINGET = '' }
+        Write-DbgWinget "etapa '$Comando' tentativa $tent: iniciando processo"
+        try {
+            [IO.File]::WriteAllText($ps1, $corpo, (New-Object System.Text.UTF8Encoding($true)))
+            $p = Start-Process powershell -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -File `"$ps1`"") -WindowStyle Hidden -PassThru -ErrorAction Stop
+        } catch {
+            $env:ASSIST_SEM_WINGET = ''
+            Remove-Item -LiteralPath $ps1 -Force -ErrorAction SilentlyContinue
+            Invoke-Expression $Comando
+            return
+        }
+        $env:ASSIST_SEM_WINGET = ''
+        $lido = 0; $fim = $null; $ini = Get-Date; $sair = $false
+        while (-not $sair) {
+            if ($p.HasExited) { $sair = $true; Start-Sleep -Milliseconds 200 }
+            elseif (((Get-Date) - $ini).TotalMinutes -gt 30) {
+                Write-Host "##INFO Tempo maximo da etapa atingido (30 min). Encerrando."
+                try { $p.Kill() } catch {}
+                $sair = $true
+            }
+            $lin = @(Get-Content -LiteralPath $out -ErrorAction SilentlyContinue)
+            for ($k = $lido; $k -lt $lin.Count; $k++) {
+                $l = "$($lin[$k])".Trim()
+                if ($l -match '^##ETAPA_FIM\|(-?\d+)\|(-?\d+)\|(.*)$') { $fim = @{ Code = [int]$matches[1]; Err = [int]$matches[2]; Det = $matches[3] } }
+                elseif ($l -match '^##') { Write-Host $l }
+            }
+            $lido = $lin.Count
+            if (-not $sair) { Start-Sleep -Milliseconds 700 }
+        }
+        $codSaida = $null
+        try { $codSaida = [int]$p.ExitCode } catch {}
+        $cauda = ''
+        if (-not $fim) { try { $cauda = (@(Get-Content -LiteralPath $out -Tail 4 -ErrorAction SilentlyContinue) -join ' / '); if ($cauda.Length -gt 300) { $cauda = $cauda.Substring(0, 300) } } catch {} }
+        Remove-Item -LiteralPath $ps1 -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue
+        if ($fim) {
+            $global:LASTEXITCODE = $fim.Code; $global:ErrCode = $fim.Err; $global:ErrDet = $fim.Det
+            return
+        }
+        $hex = ''
+        if ($null -ne $codSaida) { try { $hex = ' (0x' + ('{0:X8}' -f [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]$codSaida), 0)) + ')' } catch {} }
+        Write-DbgWinget "etapa '$Comando' tentativa $tent: processo terminou sem resultado, codigo $codSaida"
+        Write-Host ("##INFO A etapa foi encerrada de forma inesperada (tentativa " + $tent + " de " + $maxTent + "). Codigo de saida do processo: " + $codSaida + $hex)
+        if ($cauda) { Write-Host ("##INFO Ultimas linhas da etapa: " + $cauda) }
+    }
+    $global:LASTEXITCODE = 1
+    Set-Falha 19 ("$Comando (o processo da etapa foi encerrado de forma inesperada)")
 }
 
 function Test-Internet {
@@ -688,6 +800,8 @@ function Ensure-WinGetInstalled {
 
 function Invoke-WingetSafe {
     param([string]$Id, [int]$TimeoutSeconds = 180, [switch]$PorNome)
+    if ($env:ASSIST_SEM_WINGET -eq '1') { Write-Host "##INFO WinGet pulado nesta tentativa ($Id): usando as alternativas de download direto."; return 1 }
+    Write-DbgWinget "Invoke-WingetSafe id=$Id"
     [void](Ensure-WinGetInstalled)
     if (-not $global:WingetPronto) { return 1 }
     $wg = Get-WingetExecutable
@@ -695,7 +809,9 @@ function Invoke-WingetSafe {
     $alvo = "--id $Id"
     if ($PorNome) { $alvo = "--name `"$Id`"" }
     $wgArgs = "install --exact $alvo --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity"
+    Write-DbgWinget "chamando winget: $wg $wgArgs"
     $code = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList $wgArgs -TimeoutSeconds $TimeoutSeconds
+    Write-DbgWinget "winget retornou $code"
     # catalogo quebrado: reseta as fontes uma vez e tenta de novo
     if (@(-1978335221, -1978335217, -1978335211) -contains $code -and -not $global:WingetFontesReset) {
         $global:WingetFontesReset = $true
@@ -712,6 +828,7 @@ function Invoke-WingetSafe {
         Start-Sleep -Seconds 8
         $code = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList $wgArgs -TimeoutSeconds $TimeoutSeconds
     }
+    Write-Host "##INFO WinGet ($Id): codigo de saida $code"
     return $code
 }
 
@@ -1030,12 +1147,42 @@ function Download-FileOnce {
 }
 
 function Install-GamerPowerPlan {
+    $rx = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+    $ativado = $false
     try {
-        $guid = (powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61) 2>$null
-        if ($guid -match "([a-f0-9\-]{36})") { powercfg -setactive $Matches[1] 2>$null }
-        else { powercfg -setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c 2>$null }
-        $global:LASTEXITCODE = 0
-    } catch { $global:LASTEXITCODE = 0 }
+        # 1) ja existe um plano de desempenho maximo? usa ele (evita criar copias a cada execucao)
+        try {
+            foreach ($linha in @(powercfg /list 2>$null)) {
+                if ($linha -match 'Ultimate|Desempenho M[aá]ximo|Desempenho Superior|Rendimiento (m[aá]ximo|superior)') {
+                    $m = [regex]::Match([string]$linha, $rx)
+                    if ($m.Success) { powercfg -setactive $m.Value 2>$null | Out-Null; if ($LASTEXITCODE -eq 0) { $ativado = $true; break } }
+                }
+            }
+        } catch {}
+        # 2) cria o plano oculto de Desempenho Maximo (Windows 10 1803+ e Windows 11)
+        if (-not $ativado) {
+            try {
+                $s = (powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 2>$null | Out-String)
+                $m = [regex]::Match($s, $rx)
+                if ($m.Success) { powercfg -setactive $m.Value 2>$null | Out-Null; if ($LASTEXITCODE -eq 0) { $ativado = $true } }
+            } catch {}
+        }
+        # 3) Alto Desempenho padrao
+        if (-not $ativado) {
+            try { powercfg -setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c 2>$null | Out-Null; if ($LASTEXITCODE -eq 0) { $ativado = $true } } catch {}
+        }
+        # 4) Alto Desempenho oculto (alguns notebooks): cria a partir do padrao
+        if (-not $ativado) {
+            try {
+                $s = (powercfg -duplicatescheme 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c 2>$null | Out-String)
+                $m = [regex]::Match($s, $rx)
+                if ($m.Success) { powercfg -setactive $m.Value 2>$null | Out-Null; if ($LASTEXITCODE -eq 0) { $ativado = $true } }
+            } catch {}
+        }
+    } catch {}
+    # Depois de trocar de plano, o plano novo vem com os tempos de suspensao padrao: aplica "nunca" de novo em todos
+    Set-EnergiaNuncaSuspender
+    $global:LASTEXITCODE = 0
 }
 
 function Get-DismPath {
@@ -1121,6 +1268,14 @@ function Test-DotNetDesktop8Installed {
     return $false
 }
 
+function Test-DotNetDesktop10Installed {
+    try {
+        $dir = Join-Path $env:ProgramFiles 'dotnet\shared\Microsoft.WindowsDesktop.App'
+        if ((Test-Path -LiteralPath $dir) -and (Get-ChildItem -LiteralPath $dir -Directory -Filter '10.*' -ErrorAction SilentlyContinue)) { return $true }
+    } catch {}
+    return $false
+}
+
 function Test-InstallerSignature {
     param([string]$Path)
     try {
@@ -1195,6 +1350,77 @@ function Install-GamerDotNet8 {
     }
     Write-Host "##INFO Nao foi possivel instalar o .NET Desktop Runtime 8 (verifique a internet e tente de novo)."
     Set-FalhaDownload '.NET Desktop Runtime 8'
+}
+
+
+function Install-GamerDotNet10 {
+    if (Test-DotNetDesktop10Installed) { Write-Host "##INFO .NET Desktop Runtime 10 ja esta instalado."; $global:LASTEXITCODE = -1978335189; return }
+    $okCodes = @(0, 3010, 1641, 1638)
+    [void](Ensure-WinGetInstalled)
+    Write-Host "##INFO Tentativa 1: .NET Desktop Runtime 10 via WinGet..."
+    $code = Invoke-WingetSafe -Id "Microsoft.DotNet.DesktopRuntime.10" -TimeoutSeconds 240
+    if ($code -eq 0 -or $code -eq -1978335189 -or (Test-DotNetDesktop10Installed)) { $global:LASTEXITCODE = 0; return }
+
+    $wg = Get-WingetExecutable
+    if ($wg) {
+        Write-Host "##INFO Atualizando fontes do WinGet e tentando de novo..."
+        $null = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList "source update" -TimeoutSeconds 60
+        $code = Invoke-WingetSafe -Id "Microsoft.DotNet.DesktopRuntime.10" -TimeoutSeconds 240
+        if ($code -eq 0 -or $code -eq -1978335189 -or (Test-DotNetDesktop10Installed)) { $global:LASTEXITCODE = 0; return }
+    }
+
+    Write-Host "##INFO Tentativa 2: link oficial permanente da Microsoft (aka.ms)..."
+    $urls = @("https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe")
+    $dynamicLoaded = $false
+    $i = 0
+    while ($i -lt $urls.Count) {
+        $u = $urls[$i]; $i++
+        $p = Join-Path $env:TEMP ("dotnet10_" + [guid]::NewGuid().ToString('N') + ".exe")
+        try {
+            if (Download-FileSafe -Uri $u -OutFile $p -TimeoutSec 240 -MinBytes 30000000) {
+                if (-not (Test-InstallerSignature -Path $p)) {
+                    Write-Host "##INFO Assinatura invalida no arquivo baixado. Ignorando este link."
+                } else {
+                    Write-Host "##INFO Instalando .NET Desktop Runtime 10..."
+                    $exit = Invoke-ProcessWithTimeout -FilePath $p -ArgumentList "/install /quiet /norestart" -TimeoutSeconds 300
+                    if (($okCodes -contains $exit) -or (Test-DotNetDesktop10Installed)) { $global:LASTEXITCODE = 0; return }
+                }
+            }
+        } finally { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
+
+        if ($i -ge $urls.Count -and -not $dynamicLoaded) {
+            $dynamicLoaded = $true
+            Write-Host "##INFO Tentativa 3: buscando a versao mais recente no catalogo oficial do .NET..."
+            $urls += @(Get-DotNetDesktopRuntimeUrls -Channel '10.0')
+        }
+    }
+    Write-Host "##INFO Nao foi possivel instalar o .NET Desktop Runtime 10 (verifique a internet e tente de novo)."
+    Set-FalhaDownload '.NET Desktop Runtime 10'
+}
+
+
+function Install-GamerXboxApp {
+    # App Xbox (Game Pass / jogos da Microsoft Store). Nao esta no catalogo normal do WinGet: usa a fonte da Microsoft Store.
+    $nome = 'App Xbox'
+    try {
+        if (Get-AppxPackage -AllUsers -Name 'Microsoft.GamingApp' -ErrorAction SilentlyContinue) {
+            Write-Host "##INFO $nome ja esta instalado."
+            $global:LASTEXITCODE = -1978335189; return
+        }
+    } catch {}
+    if (-not (Test-Internet)) { Write-Host "##INFO Sem internet para instalar $nome."; Set-Falha 2 "$nome"; return }
+    [void](Ensure-WinGetInstalled)
+    $wg = Get-WingetExecutable
+    if ($wg) {
+        Write-Host "##INFO Instalando o $nome pela Microsoft Store (WinGet)..."
+        $exit = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList "install --id 9MV0B5HZVK9Z --source msstore --silent --accept-package-agreements --accept-source-agreements --disable-interactivity" -TimeoutSeconds 300
+        $ok = ($exit -eq 0 -or $exit -eq -1978335189)
+        try { if (Get-AppxPackage -AllUsers -Name 'Microsoft.GamingApp' -ErrorAction SilentlyContinue) { $ok = $true } } catch {}
+        if ($ok) { $global:LASTEXITCODE = 0; return }
+    }
+    Write-Host "##INFO Abrindo a Microsoft Store para instalar o $nome manualmente..."
+    try { Start-Process 'ms-windows-store://pdp/?productid=9MV0B5HZVK9Z' -ErrorAction SilentlyContinue } catch {}
+    Set-Falha 6 "$nome (instale pela Microsoft Store que foi aberta)"
 }
 
 function Install-GamerVCRedist {
@@ -1476,6 +1702,7 @@ function Install-AppFallback {
     #        -> (3) instalador direto da tabela -> (4) abre a pagina oficial e devolve o codigo de erro
     param([string]$Id)
     $global:LASTEXITCODE = 1
+    if ($Id -eq 'Xbox.App') { Install-GamerXboxApp; return }
     $global:ErrCode = 0
     $global:ErrDet = ''
     try {
@@ -2265,7 +2492,7 @@ public class TaskbarPinner
     Write-Host "##INFO Configuracao finalizada."
 }
 '@
-$appInstallHelpers = $errCatalogCode + "`r`n" + $progTableCode + "`r`n" + $appInstallHelpers
+$appInstallHelpers = $energiaCode + "`r`n" + $errCatalogCode + "`r`n" + $progTableCode + "`r`n" + $appInstallHelpers
 
 function Initialize-SafeWinForms {
     # Evita a janela do .NET "Ocorreu uma excecao nao tratada... Continuar / Encerrar":
@@ -2762,12 +2989,29 @@ function Invoke-AoEncerrar {
 # ---------------------------------------------------------------------
 # Tarefas
 # ---------------------------------------------------------------------
+$global:keepAwakeOn = $false
+function Set-KeepAwake([bool]$Ligar) {
+    # Enquanto houver tarefa rodando, o Windows nao suspende nem apaga a tela (mesmo que o plano de energia mande)
+    try {
+        if ($Ligar -eq $global:keepAwakeOn) { return }
+        if (-not ('AssistPower.Nativo' -as [type])) {
+            Add-Type -Namespace AssistPower -Name Nativo -MemberDefinition '[System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);' -ErrorAction Stop
+        }
+        # ES_CONTINUOUS (0x80000000) + ES_SYSTEM_REQUIRED (0x1) + ES_DISPLAY_REQUIRED (0x2)
+        if ($Ligar) { [void][AssistPower.Nativo]::SetThreadExecutionState([uint32]2147483651) }
+        else { [void][AssistPower.Nativo]::SetThreadExecutionState([uint32]2147483648) }
+        $global:keepAwakeOn = $Ligar
+    } catch {}
+}
+
 function Start-Task($titulo, $script, $total = 1, [switch]$Silencioso, [switch]$SemPersistir, [switch]$Mudo, [scriptblock]$AoFinalizar) {
     $taskId = [guid]::NewGuid().ToString('N')
     $out = Join-Path $env:TEMP ("inst_" + $taskId + ".txt")
     $worker = Join-Path $env:TEMP ("inst_" + $taskId + ".ps1")
     $escapedOut = $out.Replace("'", "''")
     $scriptOriginal = $script
+    $helpFile = Join-Path $env:TEMP ("inst_" + $taskId + "_helpers.ps1")
+    try { [IO.File]::WriteAllText($helpFile, $appInstallHelpers, (New-Object System.Text.UTF8Encoding($true))); $env:ASSIST_HELPERS_FILE = $helpFile } catch { $env:ASSIST_HELPERS_FILE = '' }
     $script = "& { " + $appInstallHelpers + "`r`n" + $script + " } *> '$escapedOut'; exit `$LASTEXITCODE"
     [IO.File]::WriteAllText($worker, $script, (New-Object System.Text.UTF8Encoding($true)))
     try {
@@ -2952,9 +3196,11 @@ function Invoke-AoConcluir($t, $durStr) {
     if ($chkReiniciar.Checked) {
         Log "Reiniciar ao concluir marcado: o computador vai reiniciar em 60 segundos..."
         [void](Restore-DefenderProtection); Unregister-DefenderSafetyTask
+        $voltar = [bool]($global:chkVoltar -and $global:chkVoltar.Checked)
+        if ($voltar) { [void](Register-ReaberturaTask); Log "Voltar apos reiniciar marcado: o programa vai abrir sozinho depois do reinicio." }
         shutdown.exe /r /t 60 /c "Assistente de Formatacao: tarefas concluidas. Reiniciando em 60 segundos." | Out-Null
         $resp = [System.Windows.Forms.MessageBox]::Show("Todas as tarefas terminaram.`n`nO computador vai reiniciar em 60 segundos.`n`nOK = Reiniciar agora`nCancelar = NAO reiniciar", "Reiniciar o computador", [System.Windows.Forms.MessageBoxButtons]::OKCancel, [System.Windows.Forms.MessageBoxIcon]::Warning)
-        if ($resp -eq [System.Windows.Forms.DialogResult]::Cancel) { shutdown.exe /a | Out-Null; Log "Reinicio cancelado pelo usuario." }
+        if ($resp -eq [System.Windows.Forms.DialogResult]::Cancel) { shutdown.exe /a | Out-Null; if ($voltar) { Unregister-ReaberturaTask }; Log "Reinicio cancelado pelo usuario." }
         else { shutdown.exe /a | Out-Null; shutdown.exe /r /t 0 | Out-Null; $form.Close() }
     }
     if ($chkDesligar.Checked) {
@@ -2983,6 +3229,7 @@ function Invoke-TickTarefas {
             $lblRuntime.Text = "Tempo: Tarefa 00m 00s | Total $appElapsed"
         }
         if ((-not $netTimer) -and (($global:tickN % 5) -eq 0)) { Update-NetworkStatus }
+        Set-KeepAwake ($global:tasks.Count -gt 0)
         if ($global:tasks.Count -eq 0) { return }
 
         if ($ativas.Count -gt 0 -and $global:progressVal -lt $global:progressTarget) {
@@ -3000,6 +3247,7 @@ function Invoke-TickTarefas {
                 if ($t.Teste -gt 0) { $sim = " | simulados: " + $t.Teste }
                 if (-not $t.Mudo) { Log ("=== Fim: " + $t.Nome + " (" + $durStr + ") | instalados: " + $t.Ok + " | ja tinha: " + $t.Ja + " | erros: " + $t.Erro + $sim + " ===") }
                 Remove-Item -LiteralPath $t.Worker -Force -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath ($t.Worker -replace '\.ps1$', '_helpers.ps1') -Force -ErrorAction SilentlyContinue
                 $global:tasks.Remove($t)
                 if ($t.Id) { Remove-FilaItem $t.Id }
                 if ($t.AoFinalizar) { try { & $t.AoFinalizar $t } catch {} }
@@ -3018,13 +3266,103 @@ function Invoke-TickTarefas {
 }
 
 # =====================================================================
-# AVISO DE WINDOWS ANTIGO (nao bloqueia nada, so avisa antes da tela principal)
-# Aparece sempre que o programa abre num Windows sem suporte ao WinGet
-# (abaixo da build 17763 = Windows 10 1809). Vale para todos os modos.
+# AVISO INICIAL (nao bloqueia nada, so avisa antes da tela principal)
+#  - Windows antigo: sem suporte ao WinGet (abaixo da build 17763 = Windows 10 1809)
+#  - Reinicio pendente: o Windows precisa reiniciar antes de instalar programas
+# Os dois avisos aparecem juntos na mesma janela vermelha quando ocorrem ao mesmo tempo.
+# Aparece sempre que o programa abre. Vale para todos os modos.
 # =====================================================================
-function Show-AvisoWindowsAntigo {
+function Register-ReaberturaTask {
+    # Agenda UMA reabertura do programa no proximo logon (mesmo modo de tela, como administrador)
     try {
-        if (Test-OsWinget) { return }
+        # Se ja existe tarefa interrompida na fila, a retomada ('AssistenteRetomar') ja reabre o programa: nao duplica
+        $jaRetoma = $null
+        try { $jaRetoma = Get-ScheduledTask -TaskName 'AssistenteRetomar' -ErrorAction SilentlyContinue } catch {}
+        if ($jaRetoma) { return $true }
+        [IO.File]::WriteAllText((Join-Path (Get-AssistDir) 'modo.txt'), "$ModoExecucao", (New-Object System.Text.UTF8Encoding($false)))
+        $usr = "$env:USERDOMAIN\$env:USERNAME"
+        $act = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/c ""' + $env:INSTALLER_FILE + '" /REABRIR"')
+        $trg = New-ScheduledTaskTrigger -AtLogOn -User $usr
+        try { $trg.Delay = 'PT20S' } catch {}
+        $pri = New-ScheduledTaskPrincipal -UserId $usr -LogonType Interactive -RunLevel Highest
+        Register-ScheduledTask -TaskName 'AssistenteReabrir' -Action $act -Trigger $trg -Principal $pri -Force | Out-Null
+        return $true
+    } catch { return $false }
+}
+
+function Unregister-ReaberturaTask {
+    try { Unregister-ScheduledTask -TaskName 'AssistenteReabrir' -Confirm:$false -ErrorAction SilentlyContinue } catch {}
+}
+
+function Show-ContagemReinicio([bool]$Reabrir = $true) {
+    # Reinicia em 15 s; o cliente pode cancelar durante a contagem
+    if ($Reabrir) { [void](Register-ReaberturaTask) }
+    try {
+        shutdown.exe /r /t 15 /c "Assistente de Formatação: reiniciando o computador em 15 segundos." | Out-Null
+    } catch { Unregister-ReaberturaTask; return }
+    $est = @{ n = 15 }
+    $c = New-Object System.Windows.Forms.Form
+    $c.Text = 'Reiniciando o computador'
+    $c.StartPosition = 'CenterScreen'
+    $c.FormBorderStyle = 'FixedDialog'
+    $c.MaximizeBox = $false; $c.MinimizeBox = $false; $c.ControlBox = $false
+    $c.TopMost = $true
+    $c.ClientSize = New-Object System.Drawing.Size(420, 170)
+    $c.BackColor = [System.Drawing.Color]::White
+    $c.Font = New-Object System.Drawing.Font('Segoe UI', 10)
+    $lbl = New-Object System.Windows.Forms.Label
+    $lbl.Text = 'O computador vai reiniciar em 15 segundos.'
+    $lbl.Font = New-Object System.Drawing.Font('Segoe UI', 12, [System.Drawing.FontStyle]::Bold)
+    $lbl.ForeColor = [System.Drawing.Color]::FromArgb(200, 25, 25)
+    $lbl.TextAlign = 'MiddleCenter'
+    $lbl.Location = New-Object System.Drawing.Point(10, 22); $lbl.Size = New-Object System.Drawing.Size(400, 60)
+    $btnC = New-Object System.Windows.Forms.Button
+    $btnC.Text = 'Cancelar'
+    $btnC.Size = New-Object System.Drawing.Size(140, 38)
+    $btnC.Location = New-Object System.Drawing.Point(140, 105)
+    $btnC.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+    $c.CancelButton = $btnC
+    $tm = New-Object System.Windows.Forms.Timer
+    $tm.Interval = 1000
+    $tm.Add_Tick({
+        $est.n = $est.n - 1
+        if ($est.n -le 0) { $tm.Stop(); $c.Close() }
+        else { $lbl.Text = "O computador vai reiniciar em $($est.n) segundos." }
+    }.GetNewClosure())
+    $c.Controls.Add($btnC); $c.Controls.Add($lbl)
+    $c.Add_Shown({ $tm.Start() }.GetNewClosure())
+    $r = $c.ShowDialog()
+    $tm.Stop(); $tm.Dispose(); $c.Dispose()
+    if ($r -eq [System.Windows.Forms.DialogResult]::Cancel) { try { shutdown.exe /a | Out-Null } catch {}; Unregister-ReaberturaTask }
+}
+
+# Versoes proprias para o aviso inicial: Test-OsWinget e Test-RebootPending ficam nos helpers
+# que so os processos de instalacao carregam, entao o processo principal nao as enxerga.
+function Test-OsSuportaWinGetAviso {
+    $b = 0
+    if ($env:WIN_BUILD) { [void][int]::TryParse($env:WIN_BUILD, [ref]$b) }
+    if ($b -eq 0) { try { $b = [int][Environment]::OSVersion.Version.Build } catch {} }
+    return ($b -ge 17763)   # WinGet exige Windows 10 1809 (build 17763) ou superior
+}
+
+function Test-ReinicioPendenteAviso {
+    foreach ($k in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')) {
+        if (Test-Path -LiteralPath $k) { return $true }
+    }
+    try {
+        $v = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name PendingFileRenameOperations -ErrorAction Stop).PendingFileRenameOperations
+        if ($v) { return $true }
+    } catch {}
+    return $false
+}
+
+function Show-AvisoInicial {
+    try {
+        Unregister-ReaberturaTask   # a reabertura automatica vale uma vez so
+        $antigo = -not (Test-OsSuportaWinGetAviso)
+        $reinicio = $false
+        try { $reinicio = [bool](Test-ReinicioPendenteAviso) } catch {}
+        if (-not $antigo -and -not $reinicio) { return }
         if ($env:ASSIST_RESUME -eq '1') { return }   # retomada apos reiniciar: nao interrompe a automacao
 
         Add-Type -AssemblyName System.Windows.Forms -ErrorAction SilentlyContinue
@@ -3038,6 +3376,26 @@ function Show-AvisoWindowsAntigo {
         $verTxt = "$nomeWin (build $b)"
         if ($versoes.ContainsKey($b)) { $verTxt = "$nomeWin versão $($versoes[$b]) (build $b)" }
 
+        $vermelho = [System.Drawing.Color]::FromArgb(200, 25, 25)
+        $warn = [string][char]0x26A0
+        if ($antigo -and $reinicio) { $titulo = "$warn  ATENÇÃO: 2 AVISOS IMPORTANTES" }
+        elseif ($antigo) { $titulo = "$warn  ATENÇÃO: WINDOWS DESATUALIZADO" }
+        else { $titulo = "$warn  REINICIE O COMPUTADOR" }
+
+        $secoes = @()
+        if ($antigo) {
+            $secoes += @{ T = "Windows desatualizado  -  $verTxt"; H = 112
+                B = "Este Windows é antigo demais para instalar os programas automaticamente (o WinGet precisa do Windows 10 versão 1809 ou mais novo). A instalação de pacotes pode dar erro.`r`nATUALIZE O WINDOWS PRIMEIRO (Windows Update) e abra este programa de novo." }
+        }
+        if ($reinicio) {
+            $pergunta = if ($antigo) { 'Reinicie o computador também.' } else { 'Deseja reiniciar agora?' }
+            $secoes += @{ T = 'Reinício pendente'; H = 78
+                B = "O Windows está com um reinício pendente. Isso pode fazer as instalações falharem. Reinicie o computador antes de continuar.`r`n$pergunta" }
+        }
+        $corpoH = 16
+        foreach ($s in $secoes) { $corpoH += 26 + $s.H + 8 }
+        $altura = 74 + $corpoH + 74
+
         $f = New-Object System.Windows.Forms.Form
         $f.Text = 'Assistente de Formatação - Aviso'
         $f.StartPosition = 'CenterScreen'
@@ -3045,54 +3403,159 @@ function Show-AvisoWindowsAntigo {
         $f.MaximizeBox = $false; $f.MinimizeBox = $false
         $f.TopMost = $true
         $f.ShowInTaskbar = $true
-        $f.ClientSize = New-Object System.Drawing.Size(520, 330)
+        $f.ClientSize = New-Object System.Drawing.Size(520, $altura)
         $f.BackColor = [System.Drawing.Color]::White
         $f.Font = New-Object System.Drawing.Font('Segoe UI', 10)
 
         $topo = New-Object System.Windows.Forms.Panel
         $topo.Dock = 'Top'; $topo.Height = 74
-        $topo.BackColor = [System.Drawing.Color]::FromArgb(200, 25, 25)
+        $topo.BackColor = $vermelho
         $lblTopo = New-Object System.Windows.Forms.Label
-        $lblTopo.Text = [string][char]0x26A0 + '  ATENÇÃO: WINDOWS DESATUALIZADO'
+        $lblTopo.Text = $titulo
         $lblTopo.ForeColor = [System.Drawing.Color]::White
         $lblTopo.Font = New-Object System.Drawing.Font('Segoe UI', 14, [System.Drawing.FontStyle]::Bold)
         $lblTopo.AutoSize = $false; $lblTopo.Dock = 'Fill'
         $lblTopo.TextAlign = 'MiddleCenter'
         $topo.Controls.Add($lblTopo)
+        $f.Controls.Add($topo)
 
-        $lblVer = New-Object System.Windows.Forms.Label
-        $lblVer.Text = "Versão detectada: $verTxt"
-        $lblVer.ForeColor = [System.Drawing.Color]::FromArgb(180, 20, 20)
-        $lblVer.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
-        $lblVer.Location = New-Object System.Drawing.Point(24, 92)
-        $lblVer.Size = New-Object System.Drawing.Size(472, 24)
+        $y = 74 + 16
+        foreach ($s in $secoes) {
+            $lt = New-Object System.Windows.Forms.Label
+            $lt.Text = $s.T
+            $lt.ForeColor = [System.Drawing.Color]::FromArgb(180, 20, 20)
+            $lt.Font = New-Object System.Drawing.Font('Segoe UI', 10.5, [System.Drawing.FontStyle]::Bold)
+            $lt.Location = New-Object System.Drawing.Point(24, $y); $lt.Size = New-Object System.Drawing.Size(472, 24)
+            $lb = New-Object System.Windows.Forms.Label
+            $lb.Text = $s.B
+            $lb.ForeColor = [System.Drawing.Color]::FromArgb(40, 40, 40)
+            $lb.Location = New-Object System.Drawing.Point(24, ($y + 26)); $lb.Size = New-Object System.Drawing.Size(472, $s.H)
+            $f.Controls.Add($lt); $f.Controls.Add($lb)
+            $y += 26 + $s.H + 8
+        }
 
-        $lblMsg = New-Object System.Windows.Forms.Label
-        $lblMsg.Text = "Este Windows é antigo demais para instalar os programas automaticamente (o WinGet precisa do Windows 10 versão 1809 ou mais novo).`r`n`r`nPor isso, a instalação de pacotes e programas pode dar erro.`r`n`r`nATUALIZE O WINDOWS PRIMEIRO (Windows Update) e depois abra este programa de novo.`r`n`r`nO restante das opções continua liberado."
-        $lblMsg.ForeColor = [System.Drawing.Color]::FromArgb(40, 40, 40)
-        $lblMsg.Location = New-Object System.Drawing.Point(24, 124)
-        $lblMsg.Size = New-Object System.Drawing.Size(472, 150)
+        $yBtn = $altura - 56
+        if ($reinicio) {
+            $btnR = New-Object System.Windows.Forms.Button
+            $btnR.Text = 'Reiniciar agora'
+            $btnR.Size = New-Object System.Drawing.Size(170, 38)
+            $btnR.Location = New-Object System.Drawing.Point(80, $yBtn)
+            $btnR.BackColor = $vermelho; $btnR.ForeColor = [System.Drawing.Color]::White
+            $btnR.FlatStyle = 'Flat'; $btnR.FlatAppearance.BorderSize = 0
+            $btnR.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
+            $btnR.DialogResult = [System.Windows.Forms.DialogResult]::Yes
+            $btnN = New-Object System.Windows.Forms.Button
+            $btnN.Text = 'Agora não'
+            $btnN.Size = New-Object System.Drawing.Size(170, 38)
+            $btnN.Location = New-Object System.Drawing.Point(270, $yBtn)
+            $btnN.DialogResult = [System.Windows.Forms.DialogResult]::No
+            $f.AcceptButton = $btnN; $f.CancelButton = $btnN
+            $f.Controls.Add($btnR); $f.Controls.Add($btnN)
+        } else {
+            $btn = New-Object System.Windows.Forms.Button
+            $btn.Text = 'Entendi'
+            $btn.Size = New-Object System.Drawing.Size(140, 38)
+            $btn.Location = New-Object System.Drawing.Point(190, $yBtn)
+            $btn.BackColor = $vermelho; $btn.ForeColor = [System.Drawing.Color]::White
+            $btn.FlatStyle = 'Flat'; $btn.FlatAppearance.BorderSize = 0
+            $btn.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
+            $btn.DialogResult = [System.Windows.Forms.DialogResult]::OK
+            $f.AcceptButton = $btn
+            $f.Controls.Add($btn)
+        }
 
-        $btn = New-Object System.Windows.Forms.Button
-        $btn.Text = 'Entendi'
-        $btn.Size = New-Object System.Drawing.Size(140, 38)
-        $btn.Location = New-Object System.Drawing.Point(190, 280)
-        $btn.BackColor = [System.Drawing.Color]::FromArgb(200, 25, 25)
-        $btn.ForeColor = [System.Drawing.Color]::White
-        $btn.FlatStyle = 'Flat'
-        $btn.FlatAppearance.BorderSize = 0
-        $btn.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
-        $btn.DialogResult = [System.Windows.Forms.DialogResult]::OK
-        $f.AcceptButton = $btn
-
-        $f.Controls.Add($btn); $f.Controls.Add($lblMsg); $f.Controls.Add($lblVer); $f.Controls.Add($topo)
-        [void]$f.ShowDialog()
+        $res = $f.ShowDialog()
         $f.Dispose()
+        if ($reinicio -and $res -eq [System.Windows.Forms.DialogResult]::Yes) { Show-ContagemReinicio $true }   # reiniciar pelo aviso sempre traz o programa de volta
     } catch {
-        try { Add-Content -Path (Join-Path $env:TEMP 'assistente_erros.log') -Value ("{0:yyyy-MM-dd HH:mm:ss}  aviso windows antigo: {1}" -f (Get-Date), $_.Exception.Message) } catch {}
+        try { Add-Content -Path (Join-Path $env:TEMP 'assistente_erros.log') -Value ("{0:yyyy-MM-dd HH:mm:ss}  aviso inicial: {1}" -f (Get-Date), $_.Exception.Message) } catch {}
     }
 }
-Show-AvisoWindowsAntigo
+Show-AvisoInicial
+
+function Reflow-Lojas {
+    # Depois de acrescentar lojas na grade: empurra para baixo o que ficava abaixo dela
+    # e aumenta o espaco (janela maior ou barra de rolagem) se precisar.
+    param($Checks, [int]$QuantidadeAntiga = 6)
+    try {
+        $checks = @($Checks | Where-Object { $_ })
+        if ($checks.Count -le $QuantidadeAntiga) { return }
+        $par = $checks[0].Parent
+        if (-not $par) { return }
+        $tops = @($checks | ForEach-Object { $_.Top } | Sort-Object -Unique)
+        if ($tops.Count -lt 2) { return }
+        $pitch = $tops[1] - $tops[0]
+        $cols = @($checks | Where-Object { $_.Top -eq $tops[0] }).Count
+        if ($cols -lt 1) { $cols = 1 }
+        $rowsOld = [int][Math]::Ceiling($QuantidadeAntiga / $cols)
+        $rowsNew = [int][Math]::Ceiling($checks.Count / $cols)
+        $delta = ($rowsNew - $rowsOld) * $pitch
+        if ($delta -le 0) { return }
+        $limite = $tops[0] + ($rowsOld * $pitch) - 2   # onde terminava a grade antiga
+        foreach ($o in @($par.Controls)) {
+            if ($checks -contains $o) { continue }
+            if ($o.Top -ge $limite) { $o.Top = $o.Top + $delta }
+        }
+        $maxB = 0
+        foreach ($o in $par.Controls) { if ($o.Bottom -gt $maxB) { $maxB = $o.Bottom } }
+        if ($par -is [System.Windows.Forms.Form]) {
+            $novaAlt = [Math]::Max(($par.ClientSize.Height + $delta), ($maxB + 12))
+            $par.ClientSize = New-Object System.Drawing.Size($par.ClientSize.Width, $novaAlt)
+        } elseif ($maxB -gt $par.ClientSize.Height) {
+            $par.AutoScroll = $true
+        }
+    } catch {}
+}
+
+function Add-ChkVoltar {
+    # Caixa "Voltar após reiniciar", ao lado de Reiniciar/Desligar/Sair.
+    # Marcada: ao concluir as tarefas o PC reinicia e o programa abre sozinho de novo (mesmo modo de tela).
+    try {
+        if (-not $chkReiniciar -or -not $chkReiniciar.Parent) { return }
+        $par = $chkReiniciar.Parent
+        if ($par -is [System.Windows.Forms.TableLayoutPanel]) { return }
+        $chk = New-Object System.Windows.Forms.CheckBox
+        $chk.Text = 'Voltar após reiniciar'
+        $chk.AutoSize = $true
+        $chk.Font = $chkReiniciar.Font
+        $chk.ForeColor = $chkReiniciar.ForeColor
+        $chk.BackColor = $chkReiniciar.BackColor
+        $chk.FlatStyle = $chkReiniciar.FlatStyle
+        $chk.Cursor = [System.Windows.Forms.Cursors]::Hand
+        $w = $chk.PreferredSize.Width; $h = $chk.PreferredSize.Height
+        if ($par -is [System.Windows.Forms.FlowLayoutPanel]) {
+            $par.Controls.Add($chk)
+        } else {
+            $irmaos = @($chkReiniciar, $chkDesligar, $chkSair) | Where-Object { $_ -and $_.Parent -eq $par }
+            $maxR = 0; $maxB = 0
+            foreach ($c in $irmaos) {
+                $r = $c.Left + $c.PreferredSize.Width; if ($r -gt $maxR) { $maxR = $r }
+                $b = $c.Top + $c.PreferredSize.Height; if ($b -gt $maxB) { $maxB = $b }
+            }
+            $tentativas = @(
+                @{ X = ($maxR + 14); Y = $chkReiniciar.Top },
+                @{ X = $chkReiniciar.Left; Y = ($maxB + 2) }
+            )
+            $pos = $null
+            foreach ($t in $tentativas) {
+                if (($t.X + $w + 6) -gt $par.ClientSize.Width) { continue }
+                if (($t.Y + $h) -gt $par.ClientSize.Height) { continue }
+                $cand = New-Object System.Drawing.Rectangle($t.X, $t.Y, $w, $h)
+                $livre = $true
+                foreach ($o in $par.Controls) { if ($o.Visible -and $o.Bounds.IntersectsWith($cand)) { $livre = $false; break } }
+                if ($livre) { $pos = $t; break }
+            }
+            if (-not $pos) { return }   # sem espaco nesta tela: a opcao fica desligada
+            $chk.Location = New-Object System.Drawing.Point($pos.X, $pos.Y)
+            $par.Controls.Add($chk)
+        }
+        $chk.BringToFront()
+        $global:chkVoltar = $chk
+        $cr = $chkReiniciar; $cv = $chk
+        $cv.Add_CheckedChanged({ if ($cv.Checked) { $cr.Checked = $true } }.GetNewClosure())
+        $cr.Add_CheckedChanged({ if (-not $cr.Checked) { $cv.Checked = $false } }.GetNewClosure())
+    } catch {}
+}
 
 if ($ModoExecucao -eq 'GUI') {
     Add-Type -AssemblyName System.Windows.Forms
@@ -3348,14 +3811,15 @@ if ($ModoExecucao -eq 'GUI') {
         "Instalar Apenas o Office" = { Start-Task "Office e atalhos" (Lote @(Passo 1 1 "Office" "Install-OfficeDeployment")) }
         "Kit Gamer" = {
             Start-Task "Kit Gamer" (Lote @(
-                (Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),
-                (Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),
-                (Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),
-                (Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),
-                (Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),
-                (Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),
-                (Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3")
-            )) -total 7
+                (Passo 1 8 "Desempenho Maximo" "Install-GamerPowerPlan"),
+                (Passo 2 8 "MSI Afterburner" (W "Guru3D.Afterburner")),
+                (Passo 3 8 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'"),
+                (Passo 4 8 ".NET Desktop Runtime 10" "Invoke-EtapaIsolada 'Install-GamerDotNet10'"),
+                (Passo 5 8 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'"),
+                (Passo 6 8 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'"),
+                (Passo 7 8 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'"),
+                (Passo 8 8 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'")
+            )) -total 8
         }
         "TUDO (Sem MSI e sem Office)" = {
             Start-Task "TUDO Sem MSI e sem Office" (Lote @(
@@ -3386,7 +3850,7 @@ if ($ModoExecucao -eq 'GUI') {
     }
 
     $packageTooltips = @{
-        "Kit Gamer"                     = "Otimização e Runtimes para Jogos:`n1. Desempenho Máximo de Energia`n2. MSI Afterburner`n3. .NET Desktop Runtime 8`n4. Visual C++ Redistributable (AIO/MS)`n5. DirectX Runtimes (WinGet/Web/Offline)`n6. App Oficial da GPU (NVIDIA App, AMD Adrenalin ou Intel)`n7. .NET Framework 3.5";
+        "Kit Gamer"                     = "Otimização e Runtimes para Jogos:`n1. Desempenho Máximo de Energia`n2. MSI Afterburner`n3. .NET Desktop Runtime 8`n4. .NET Desktop Runtime 10`n5. Visual C++ Redistributable (AIO/MS)`n6. DirectX Runtimes (WinGet/Web/Offline)`n7. App Oficial da GPU (NVIDIA App, AMD Adrenalin ou Intel)`n8. .NET Framework 3.5";
         "TUDO (Sem MSI e sem Office)" = "Este pacote instala automaticamente:`n• Google Chrome`n• Adobe Acrobat Reader`n• WinRAR";
         "INSTALAR TUDO (Sem MSI)"     = "Este pacote instala automaticamente:`n• Google Chrome`n• Adobe Acrobat Reader`n• WinRAR`n• Microsoft Office (com atalhos)";
         "INSTALAR TUDO + Office"      = "Pacote Completo Avançado:`n• Google Chrome`n• Adobe Acrobat Reader`n• WinRAR`n• MSI Afterburner`n• Microsoft Office (com atalhos)";
@@ -3576,7 +4040,7 @@ if ($ModoExecucao -eq 'GUI') {
         $modal.Add_MouseMove({ if ($_.Button -eq [System.Windows.Forms.MouseButtons]::Left -and $global:modalOffset) { $cur = [System.Windows.Forms.Cursor]::Position; $modal.Location = New-Object System.Drawing.Point(($cur.X - $global:modalOffset.X), ($cur.Y - $global:modalOffset.Y)) } })
         $btnCM = New-Object System.Windows.Forms.Button; $btnCM.Text = "✕"; $btnCM.Size = New-Object System.Drawing.Size(40, 30); $btnCM.Location = New-Object System.Drawing.Point(420, 0); $btnCM.FlatStyle = "Flat"; $btnCM.FlatAppearance.BorderSize = 0; $btnCM.Add_Click({ $modal.Close() }); $modal.Controls.Add($btnCM)
         $lblMT = New-Object System.Windows.Forms.Label; $lblMT.Text = "SELECIONE AS LOJAS PARA INSTALAÇÃO:"; $lblMT.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold); $lblMT.ForeColor = [System.Drawing.Color]::FromArgb(120, 195, 255); $lblMT.AutoSize = $true; $lblMT.Location = New-Object System.Drawing.Point(15, 15); $modal.Controls.Add($lblMT)
-        $storeItems = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+        $storeItems = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet"; "Discord" = "Discord.Discord"; "App Xbox" = "Xbox.App" }
         $checkBoxes = @(); $idx = 0
         foreach ($sn in $storeItems.Keys) {
             $idx++; $colI = ($idx - 1) % 2; $rowI = [Math]::Floor(($idx - 1) / 2)
@@ -3591,7 +4055,7 @@ if ($ModoExecucao -eq 'GUI') {
             $passos = @(); $i = 0; foreach ($c in $sel) { $i++; $passos += Passo $i $sel.Count "$($c.Text)" (W "$($c.Tag)") }
             $modal.Close(); Start-Task "Launchers ($($sel.Count) lojas)" (Lote $passos) -total $sel.Count
         })
-        $modal.Controls.Add($btnOk); [void]$modal.ShowDialog($form); $modal.Dispose()
+        $modal.Controls.Add($btnOk); Reflow-Lojas $checkBoxes; [void]$modal.ShowDialog($form); $modal.Dispose()
     })
     $form.Controls.Add($btnOpenStoresModal)
 
@@ -3616,11 +4080,11 @@ if ($ModoExecucao -eq 'GUI') {
         $allCustomItems = [ordered]@{
             "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner")
             "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
-            "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"
-            ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"
-            "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"
+            "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Invoke-EtapaIsolada 'Install-GamerNetFx3'"
+            ".NET Desktop Runtime 8" = "Invoke-EtapaIsolada 'Install-GamerDotNet8'"; "Visual C++ Redist." = "Invoke-EtapaIsolada 'Install-GamerVCRedist'"
+            "DirectX Runtimes" = "Invoke-EtapaIsolada 'Install-GamerDirectX'"; "App Oficial da GPU" = "Invoke-EtapaIsolada 'Install-GamerGPUApp'"
             "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy")
-            "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet")
+            "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Discord" = (W "Discord.Discord"); "App Xbox" = (W "Xbox.App")
             "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate"
         }
         $checkBoxesPC = @(); $idxPC = 0
@@ -3701,6 +4165,7 @@ if ($ModoExecucao -eq 'GUI') {
     $lblRuntime = $lblRuntimeGuiFooter
     $form.Show(); Update-CustomScroll
     Invoke-ChecagemInicial
+    Add-ChkVoltar
     [System.Windows.Forms.Application]::Run($form)
     Invoke-AoEncerrar
     $netTimer.Stop(); $netTimer.Dispose(); $animTimer.Stop(); $animTimer.Dispose(); $timer.Stop(); $timer.Dispose(); $form.Dispose()
@@ -4206,16 +4671,17 @@ if ($ModoExecucao -eq 'GUI') {
     }
 
     $pPac = $tabPages["Pacotes"]
-    Add-GtaActionCard -Parent $pPac -X 18 -Y 16 -W 518 -H 88 -Titulo "Kit Gamer" -Sub "Desempenho Máximo • MSI Afterburner • .NET 8 • VC++ • DirectX • GPU • .NET 3.5" -IconeTipo "TabGamer" -AccentColor $cNeonCyan -Acao {
+    Add-GtaActionCard -Parent $pPac -X 18 -Y 16 -W 518 -H 88 -Titulo "Kit Gamer" -Sub "Desempenho Máximo • MSI Afterburner • .NET 8/10 • VC++ • DirectX • GPU • .NET 3.5" -IconeTipo "TabGamer" -AccentColor $cNeonCyan -Acao {
         Start-Task "Kit Gamer" (Lote @(
-            (Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),
-            (Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),
-            (Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),
-            (Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),
-            (Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),
-            (Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),
-            (Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3")
-        )) -total 7
+            (Passo 1 8 "Desempenho Maximo" "Install-GamerPowerPlan"),
+            (Passo 2 8 "MSI Afterburner" (W "Guru3D.Afterburner")),
+            (Passo 3 8 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'"),
+            (Passo 4 8 ".NET Desktop Runtime 10" "Invoke-EtapaIsolada 'Install-GamerDotNet10'"),
+            (Passo 5 8 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'"),
+            (Passo 6 8 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'"),
+            (Passo 7 8 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'"),
+            (Passo 8 8 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'")
+        )) -total 8
     }
     Add-GtaActionCard -Parent $pPac -X 556 -Y 16 -W 518 -H 88 -Titulo "TUDO (Sem MSI e sem Office)" -Sub "Google Chrome • Adobe Acrobat Reader • WinRAR" -IconeTipo "CardBundle" -AccentColor $cSunsetOrg -Acao {
         Start-Task "TUDO Sem MSI e sem Office" (Lote @(
@@ -4257,7 +4723,7 @@ if ($ModoExecucao -eq 'GUI') {
         "GOG Galaxy"       = "GOG.Galaxy"
         "EA App"           = "ElectronicArts.EAApp"
         "Ubisoft Connect"  = "Ubisoft.Connect"
-        "Battle.net"       = "Blizzard.BattleNet"
+        "Battle.net"       = "Blizzard.BattleNet"; "Discord" = "Discord.Discord"; "App Xbox" = "Xbox.App"
     }
     $gtaStoreChecks = @()
     $sIdx = 0
@@ -4311,11 +4777,11 @@ if ($ModoExecucao -eq 'GUI') {
         $allCustomItems = [ordered]@{
             "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner")
             "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
-            "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"
-            ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"
-            "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"
+            "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Invoke-EtapaIsolada 'Install-GamerNetFx3'"
+            ".NET Desktop Runtime 8" = "Invoke-EtapaIsolada 'Install-GamerDotNet8'"; "Visual C++ Redist." = "Invoke-EtapaIsolada 'Install-GamerVCRedist'"
+            "DirectX Runtimes" = "Invoke-EtapaIsolada 'Install-GamerDirectX'"; "App Oficial da GPU" = "Invoke-EtapaIsolada 'Install-GamerGPUApp'"
             "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy")
-            "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet")
+            "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Discord" = (W "Discord.Discord"); "App Xbox" = (W "Xbox.App")
             "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate"
         }
         $checkBoxesPC = @(); $idxPC = 0
@@ -4436,6 +4902,8 @@ if ($ModoExecucao -eq 'GUI') {
     try {
         Start-Task "Papel de parede GTA 6" (Lote @((Passo 1 1 "Papel de parede GTA 6" ("Set-GtaWallpaper -Url '" + ([string]$GtaImagemUrl).Replace("'", "''") + "'") $true))) -Mudo -SemPersistir -AoFinalizar { param($tarefa) Invoke-FimWallpaper $tarefa; Invoke-ChecagemInicial }
     } catch { Invoke-ChecagemInicial }
+    Reflow-Lojas $gtaStoreChecks
+    Add-ChkVoltar
     [System.Windows.Forms.Application]::Run($form)
     Invoke-AoEncerrar
     $netTimer.Stop(); $netTimer.Dispose(); $animTimer.Stop(); $animTimer.Dispose(); $timer.Stop(); $timer.Dispose(); $form.Dispose()
@@ -4624,14 +5092,15 @@ if ($ModoExecucao -eq 'GUI') {
         "Somente Atalhos do Office"  = { Start-Task "Atalhos do Office" (Lote @(Passo 1 1 "Atalhos Office" "Copy-OfficeShortcuts")) }
         "Kit Gamer" = {
             Start-Task "Kit Gamer" (Lote @(
-                (Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),
-                (Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),
-                (Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),
-                (Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),
-                (Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),
-                (Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),
-                (Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3")
-            )) -total 7
+                (Passo 1 8 "Desempenho Maximo" "Install-GamerPowerPlan"),
+                (Passo 2 8 "MSI Afterburner" (W "Guru3D.Afterburner")),
+                (Passo 3 8 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'"),
+                (Passo 4 8 ".NET Desktop Runtime 10" "Invoke-EtapaIsolada 'Install-GamerDotNet10'"),
+                (Passo 5 8 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'"),
+                (Passo 6 8 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'"),
+                (Passo 7 8 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'"),
+                (Passo 8 8 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'")
+            )) -total 8
         }
         "TUDO (Sem MSI e sem Office)" = {
             Start-Task "TUDO Sem MSI e sem Office" (Lote @(
@@ -4664,15 +5133,15 @@ if ($ModoExecucao -eq 'GUI') {
         "Windows AT" = { [void](Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru) }
         "Office AT"  = { [void](Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru) }
         "Desempenho Maximo"    = { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
-        ".NET Framework 3.5"   = { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
-        ".NET Desktop Runtime 8" = { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
-        "Visual C++ Redist."   = { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
-        "DirectX Runtimes"     = { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
-        "App Oficial da GPU"   = { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+        ".NET Framework 3.5"   = { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'")) }
+        ".NET Desktop Runtime 8" = { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'")) }
+        "Visual C++ Redist."   = { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'")) }
+        "DirectX Runtimes"     = { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'")) }
+        "App Oficial da GPU"   = { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'")) }
     }
 
     $packageTooltips = @{
-        "Kit Gamer"                   = "Otimização e Runtimes para Jogos:`n1. Desempenho Máximo de Energia`n2. MSI Afterburner`n3. .NET Desktop Runtime 8`n4. Visual C++ Redistributable`n5. DirectX Runtimes`n6. App Oficial da GPU`n7. .NET Framework 3.5";
+        "Kit Gamer"                   = "Otimização e Runtimes para Jogos:`n1. Desempenho Máximo de Energia`n2. MSI Afterburner`n3. .NET Desktop Runtime 8`n4. .NET Desktop Runtime 10`n5. Visual C++ Redistributable`n6. DirectX Runtimes`n7. App Oficial da GPU`n8. .NET Framework 3.5";
         "TUDO (Sem MSI e sem Office)" = "Instala: Google Chrome, Adobe Acrobat Reader e WinRAR";
         "INSTALAR TUDO (Sem MSI)"     = "Instala: Google Chrome, Adobe Acrobat Reader, WinRAR e Microsoft Office (com atalhos)";
         "INSTALAR TUDO + Office"      = "Instala: Google Chrome, Adobe Acrobat Reader, WinRAR, MSI Afterburner e Microsoft Office (com atalhos)";
@@ -4687,11 +5156,11 @@ if ($ModoExecucao -eq 'GUI') {
     $allCustomItems = [ordered]@{
         "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner")
         "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
-        "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"
-        ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"
-        "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"
+        "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Invoke-EtapaIsolada 'Install-GamerNetFx3'"
+        ".NET Desktop Runtime 8" = "Invoke-EtapaIsolada 'Install-GamerDotNet8'"; "Visual C++ Redist." = "Invoke-EtapaIsolada 'Install-GamerVCRedist'"
+        "DirectX Runtimes" = "Invoke-EtapaIsolada 'Install-GamerDirectX'"; "App Oficial da GPU" = "Invoke-EtapaIsolada 'Install-GamerGPUApp'"
         "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy")
-        "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet")
+        "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Discord" = (W "Discord.Discord"); "App Xbox" = (W "Xbox.App")
         "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate"
     }
 
@@ -4822,7 +5291,7 @@ if ($ModoExecucao -eq 'GUI') {
 
     # ---- Aba 4: Lojas
     $flLoj = New-TabFlow "Lojas"
-    $storeItems = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+    $storeItems = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet"; "Discord" = "Discord.Discord"; "App Xbox" = "Xbox.App" }
     $storeChecks = @()
     foreach ($sn in $storeItems.Keys) {
         $cb = New-Object System.Windows.Forms.CheckBox
@@ -5060,6 +5529,7 @@ if ($ModoExecucao -eq 'GUI') {
     Invoke-ChecagemInicial
     Log "Pronto. Escolha uma aba e clique no que deseja instalar."
     $timer.Start()
+    Add-ChkVoltar
     [System.Windows.Forms.Application]::Run($form)
     Invoke-AoEncerrar
     try { $timer.Dispose(); $form.Dispose() } catch {}
@@ -5676,16 +6146,17 @@ public static class CyberTelemetry {
             (Passo 3 3 "WinRAR" (W "RARLab.WinRAR"))
         )) -total 3
     }
-    Add-CyberCard -Parent $vNuc -X 310 -Y 160 -W 276 -H 108 -Titulo "KIT GAMER COMPLETO (7x)" -Desc "Energia Máxima • Afterburner • .NET 8/3.5 • VC++ • DirectX • GPU" -Icone "Bolt" -Cor $cCyan -Acao {
+    Add-CyberCard -Parent $vNuc -X 310 -Y 160 -W 276 -H 108 -Titulo "KIT GAMER COMPLETO (8x)" -Desc "Energia Máxima • Afterburner • .NET 8/10/3.5 • VC++ • DirectX • GPU" -Icone "Bolt" -Cor $cCyan -Acao {
         Start-Task "Kit Gamer" (Lote @(
-            (Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),
-            (Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),
-            (Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),
-            (Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),
-            (Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),
-            (Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),
-            (Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3")
-        )) -total 7
+            (Passo 1 8 "Desempenho Maximo" "Install-GamerPowerPlan"),
+            (Passo 2 8 "MSI Afterburner" (W "Guru3D.Afterburner")),
+            (Passo 3 8 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'"),
+            (Passo 4 8 ".NET Desktop Runtime 10" "Invoke-EtapaIsolada 'Install-GamerDotNet10'"),
+            (Passo 5 8 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'"),
+            (Passo 6 8 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'"),
+            (Passo 7 8 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'"),
+            (Passo 8 8 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'")
+        )) -total 8
     }
     Add-CyberCard -Parent $vNuc -X 602 -Y 160 -W 132 -H 108 -Titulo "WINDOWS AT" -Desc "Ativação Digital do Windows" -Icone "Key" -Cor $cAmber -Acao {
         Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru
@@ -5709,16 +6180,16 @@ public static class CyberTelemetry {
     $vGam = $cyberViews["Gamer"]
     Add-SectionHeader $vGam "// SUBSISTEMA GAMER & BIBLIOTECAS DE EXECUÇÃO"
     Add-CyberCard -Parent $vGam -X 18 -Y 40 -W 276 -H 108 -Titulo "DESEMPENHO MÁXIMO" -Desc "Ativa plano de energia oculto de latência mínima" -Icone "Bolt" -Cor $cCyan -Acao { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
-    Add-CyberCard -Parent $vGam -X 310 -Y 40 -W 276 -H 108 -Titulo "VISUAL C++ REDIST. AIO" -Desc "Pacotes x64 e x86 (2015-2022) para jogos" -Icone "Chip" -Cor $cViolet -Acao { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
-    Add-CyberCard -Parent $vGam -X 602 -Y 40 -W 276 -H 108 -Titulo "DIRECTX RUNTIMES" -Desc "Bibliotecas gráficas DirectX completas" -Icone "Core" -Cor $cEmerald -Acao { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
-    Add-CyberCard -Parent $vGam -X 18 -Y 160 -W 276 -H 108 -Titulo ".NET DESKTOP RUNTIME 8" -Desc "Runtime moderno para aplicativos Windows" -Icone "Chip" -Cor $cCyan -Acao { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
-    Add-CyberCard -Parent $vGam -X 310 -Y 160 -W 276 -H 108 -Titulo ".NET FRAMEWORK 3.5" -Desc "Ativação via DISM / Windows Update / Mídia" -Icone "Shield" -Cor $cAmber -Acao { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
-    Add-CyberCard -Parent $vGam -X 602 -Y 160 -W 276 -H 108 -Titulo "APP OFICIAL DA GPU" -Desc "Detecta NVIDIA, AMD ou Intel automaticamente" -Icone "Bolt" -Cor $cViolet -Acao { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+    Add-CyberCard -Parent $vGam -X 310 -Y 40 -W 276 -H 108 -Titulo "VISUAL C++ REDIST. AIO" -Desc "Pacotes x64 e x86 (2015-2022) para jogos" -Icone "Chip" -Cor $cViolet -Acao { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'")) }
+    Add-CyberCard -Parent $vGam -X 602 -Y 40 -W 276 -H 108 -Titulo "DIRECTX RUNTIMES" -Desc "Bibliotecas gráficas DirectX completas" -Icone "Core" -Cor $cEmerald -Acao { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'")) }
+    Add-CyberCard -Parent $vGam -X 18 -Y 160 -W 276 -H 108 -Titulo ".NET DESKTOP RUNTIME 8" -Desc "Runtime moderno para aplicativos Windows" -Icone "Chip" -Cor $cCyan -Acao { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'")) }
+    Add-CyberCard -Parent $vGam -X 310 -Y 160 -W 276 -H 108 -Titulo ".NET FRAMEWORK 3.5" -Desc "Ativação via DISM / Windows Update / Mídia" -Icone "Shield" -Cor $cAmber -Acao { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'")) }
+    Add-CyberCard -Parent $vGam -X 602 -Y 160 -W 276 -H 108 -Titulo "APP OFICIAL DA GPU" -Desc "Detecta NVIDIA, AMD ou Intel automaticamente" -Icone "Bolt" -Cor $cViolet -Acao { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'")) }
 
     # --- VIEW 04: LAUNCHERS DE JOGOS ---
     $vLoj = $cyberViews["Lojas"]
     Add-SectionHeader $vLoj "// MATRIZ DE LAUNCHERS E PLATAFORMAS DE JOGOS"
-    $storeItems = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+    $storeItems = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet"; "Discord" = "Discord.Discord"; "App Xbox" = "Xbox.App" }
     $cyberStoreChecks = @()
     $si = 0
     foreach ($sn in $storeItems.Keys) {
@@ -5779,11 +6250,11 @@ public static class CyberTelemetry {
         $allCustomItems = [ordered]@{
             "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner")
             "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
-            "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"
-            ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"
-            "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"
+            "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Invoke-EtapaIsolada 'Install-GamerNetFx3'"
+            ".NET Desktop Runtime 8" = "Invoke-EtapaIsolada 'Install-GamerDotNet8'"; "Visual C++ Redist." = "Invoke-EtapaIsolada 'Install-GamerVCRedist'"
+            "DirectX Runtimes" = "Invoke-EtapaIsolada 'Install-GamerDirectX'"; "App Oficial da GPU" = "Invoke-EtapaIsolada 'Install-GamerGPUApp'"
             "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy")
-            "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet")
+            "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Discord" = (W "Discord.Discord"); "App Xbox" = (W "Xbox.App")
             "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate"
         }
         $checkBoxesPC = @(); $idxPC = 0
@@ -5878,6 +6349,8 @@ public static class CyberTelemetry {
     $lblRuntime = $lblRuntimeCyber
     $form.Show(); Update-CustomScroll
     Invoke-ChecagemInicial
+    Reflow-Lojas $cyberStoreChecks
+    Add-ChkVoltar
     [System.Windows.Forms.Application]::Run($form)
     Invoke-AoEncerrar
     $netTimer.Stop(); $netTimer.Dispose(); $animTimer.Stop(); $animTimer.Dispose(); $timer.Stop(); $timer.Dispose(); $form.Dispose()
@@ -6033,7 +6506,7 @@ public static class CyberTelemetry {
         Start-Task "TUDO Sem MSI e sem Office" (Lote @((Passo 1 3 "Chrome" (W "Google.Chrome")),(Passo 2 3 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 3 "WinRAR" (W "RARLab.WinRAR")))) -total 3
     }
     Add-TowerBlock $t1 280 76 "KIT GAMER COMPLETO" "Plano Energia + MSI + .NET + VC++ + DirectX + GPU" $cCyan {
-        Start-Task "Kit Gamer" (Lote @((Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),(Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),(Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),(Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),(Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3"))) -total 7
+        Start-Task "Kit Gamer" (Lote @((Passo 1 8 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 8 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 8 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'"),(Passo 4 8 ".NET Desktop Runtime 10" "Invoke-EtapaIsolada 'Install-GamerDotNet10'"),(Passo 5 8 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'"),(Passo 6 8 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'"),(Passo 7 8 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'"),(Passo 8 8 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'"))) -total 8
     }
     Add-TowerBlock $t1 364 40 "WINDOWS AT (HWID)" "Ativação digital permanente" $cWarn { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru }
     Add-TowerBlock $t1 410 38 "OFFICE AT (OHOOK)" "Ativação do pacote Office" $cErr { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru }
@@ -6051,15 +6524,15 @@ public static class CyberTelemetry {
     # TORRE 3: RUNTIMES GAMER
     $t3 = New-Ps2Tower 468 220 "TORRE 03 // KIT GAMER" $cOk
     Add-TowerBlock $t3 32  64 "DESEMPENHO MÁXIMO" "Ativa plano oculto de energia" $cCyan { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
-    Add-TowerBlock $t3 102 64 "VISUAL C++ AIO" "Bibliotecas x64 e x86 (2015-2022)" $cOk { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
-    Add-TowerBlock $t3 172 64 "DIRECTX RUNTIMES" "Bibliotecas gráficas DirectX" $cIce { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
-    Add-TowerBlock $t3 242 64 ".NET RUNTIME 8" "Desktop Runtime moderno" $cCyan { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
-    Add-TowerBlock $t3 312 64 ".NET FRAMEWORK 3.5" "Ativação via DISM / Update" $cWarn { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
-    Add-TowerBlock $t3 382 64 "APP OFICIAL DA GPU" "NVIDIA, AMD ou Intel automático" $cOk { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+    Add-TowerBlock $t3 102 64 "VISUAL C++ AIO" "Bibliotecas x64 e x86 (2015-2022)" $cOk { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'")) }
+    Add-TowerBlock $t3 172 64 "DIRECTX RUNTIMES" "Bibliotecas gráficas DirectX" $cIce { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'")) }
+    Add-TowerBlock $t3 242 64 ".NET RUNTIME 8" "Desktop Runtime moderno" $cCyan { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'")) }
+    Add-TowerBlock $t3 312 64 ".NET FRAMEWORK 3.5" "Ativação via DISM / Update" $cWarn { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'")) }
+    Add-TowerBlock $t3 382 64 "APP OFICIAL DA GPU" "NVIDIA, AMD ou Intel automático" $cOk { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'")) }
 
     # TORRE 4: LOJAS DE JOGOS
     $t4 = New-Ps2Tower 696 220 "TORRE 04 // LOJAS" $cWarn
-    $ps2Stores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+    $ps2Stores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet"; "Discord" = "Discord.Discord"; "App Xbox" = "Xbox.App" }
     $ps2StoreChks = @(); $si = 0
     foreach ($sn in $ps2Stores.Keys) {
         $si++
@@ -6086,7 +6559,7 @@ public static class CyberTelemetry {
         $mP = New-Object System.Windows.Forms.Form; $mP.ClientSize = New-Object System.Drawing.Size(470, 540); $mP.StartPosition = "CenterParent"; $mP.FormBorderStyle = "None"; $mP.BackColor = $cBg; $mP.ForeColor = $cText
         $bC = New-Object System.Windows.Forms.Button; $bC.Text = "✕"; $bC.Size = New-Object System.Drawing.Size(42, 32); $bC.Location = New-Object System.Drawing.Point(428, 0); $bC.FlatStyle = "Flat"; $bC.FlatAppearance.BorderSize = 0; $bC.ForeColor = $cText; $bC.Add_Click({ $mP.Close() }); $mP.Controls.Add($bC)
         $lT = New-Object System.Windows.Forms.Label; $lT.Text = "MEMORY CARD // SELEÇÃO 21 MÓDULOS:"; $lT.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold); $lT.ForeColor = $cCyan; $lT.AutoSize = $true; $lT.Location = New-Object System.Drawing.Point(18, 14); $mP.Controls.Add($lT)
-        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"; ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"; "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
+        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Invoke-EtapaIsolada 'Install-GamerNetFx3'"; ".NET Desktop Runtime 8" = "Invoke-EtapaIsolada 'Install-GamerDotNet8'"; "Visual C++ Redist." = "Invoke-EtapaIsolada 'Install-GamerVCRedist'"; "DirectX Runtimes" = "Invoke-EtapaIsolada 'Install-GamerDirectX'"; "App Oficial da GPU" = "Invoke-EtapaIsolada 'Install-GamerGPUApp'"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Discord" = (W "Discord.Discord"); "App Xbox" = (W "Xbox.App"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
         $cList = @(); $ix = 0; foreach ($in in $allItems.Keys) { $ix++; $cI = ($ix - 1) % 2; $rI = [Math]::Floor(($ix - 1) / 2); $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = $in; $ck.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ck.ForeColor = $cText; $ck.Size = New-Object System.Drawing.Size(205, 28); $ck.Location = New-Object System.Drawing.Point((22 + ($cI * 220)), (52 + ($rI * 36))); $ck.Tag = $allItems[$in]; $cList += $ck; $mP.Controls.Add($ck) }
         $ckAll = New-Object System.Windows.Forms.CheckBox; $ckAll.Text = "Marcar / Desmarcar Todos"; $ckAll.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ckAll.AutoSize = $true; $ckAll.Location = New-Object System.Drawing.Point(255, 444); $ckAll.ForeColor = $cIce; $ckAll.Add_CheckedChanged({ foreach ($c in $cList) { $c.Checked = $this.Checked } }); $mP.Controls.Add($ckAll)
         $bOk = New-Object System.Windows.Forms.Button; $bOk.Text = "GRAVAR E EXECUTAR"; $bOk.Size = New-Object System.Drawing.Size(420, 44); $bOk.Location = New-Object System.Drawing.Point(25, 478); $bOk.FlatStyle = "Flat"; $bOk.FlatAppearance.BorderSize = 0; $bOk.BackColor = $cCyan; $bOk.ForeColor = $cBg; $bOk.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
@@ -6128,6 +6601,8 @@ public static class CyberTelemetry {
     $UI = @{ ProgressWidth = 718; LogLineMin = 14; ThumbMin = 24; DlgBack = $cBg; DlgPanel = $cTower; DlgBtn = $cBlock; DlgHover = $cHover; DlgFore = $cText; DlgMuted = $cMuted; DlgAccent = $cCyan; BarStart = $cCyan; StatusBatch = $cCyan; StatusSingle = $cIce; StatusOk = $cOk; StatusErr = $cErr; BarOk = $cOk; BarErr = $cErr }
     $lblRuntime = $lblRuntimePs2; $global:appStartTime = Get-Date
     $form.Show(); Update-CustomScroll; Invoke-ChecagemInicial
+    Reflow-Lojas $ps2StoreChks
+    Add-ChkVoltar
     [System.Windows.Forms.Application]::Run($form); Invoke-AoEncerrar
     $netTimer.Dispose(); $animTimer.Dispose(); $timer.Dispose(); $form.Dispose()
 
@@ -6207,7 +6682,7 @@ public static class CyberTelemetry {
     Add-WingBtn $leftWing 10 32  312 46 "INSTALAR TUDO + OFFICE 365 (5x)" $cRed { Start-Task "TUDO com Office" (Lote @((Passo 1 5 "Chrome" (W "Google.Chrome")),(Passo 2 5 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 5 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 5 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 5 5 "Office" "Install-OfficeDeployment"))) -total 5 }
     Add-WingBtn $leftWing 10 84  312 46 "INSTALAR TUDO SEM MSI (4x)" $cOk { Start-Task "INSTALAR TUDO (Sem MSI)" (Lote @((Passo 1 4 "Chrome" (W "Google.Chrome")),(Passo 2 4 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 4 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 4 "Office" "Install-OfficeDeployment"))) -total 4 }
     Add-WingBtn $leftWing 10 136 312 44 "PACOTE ESSENCIAL LEVE (3x)" $cCyan { Start-Task "TUDO Sem MSI e sem Office" (Lote @((Passo 1 3 "Chrome" (W "Google.Chrome")),(Passo 2 3 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 3 "WinRAR" (W "RARLab.WinRAR")))) -total 3 }
-    Add-WingBtn $leftWing 10 186 312 46 "KIT GAMER COMPLETO (7x)" $cOrange { Start-Task "Kit Gamer" (Lote @((Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),(Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),(Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),(Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),(Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3"))) -total 7 }
+    Add-WingBtn $leftWing 10 186 312 46 "KIT GAMER COMPLETO (8x)" $cOrange { Start-Task "Kit Gamer" (Lote @((Passo 1 8 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 8 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 8 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'"),(Passo 4 8 ".NET Desktop Runtime 10" "Invoke-EtapaIsolada 'Install-GamerDotNet10'"),(Passo 5 8 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'"),(Passo 6 8 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'"),(Passo 7 8 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'"),(Passo 8 8 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'"))) -total 8 }
     Add-WingBtn $leftWing 10 242 152 42 "WINDOWS AT" $cOrange { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru }
     Add-WingBtn $leftWing 170 242 152 42 "OFFICE AT" $cRed { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru }
 
@@ -6220,7 +6695,7 @@ public static class CyberTelemetry {
         $mC = New-Object System.Windows.Forms.Form; $mC.ClientSize = New-Object System.Drawing.Size(470, 540); $mC.StartPosition = "CenterParent"; $mC.FormBorderStyle = "None"; $mC.BackColor = $cBg; $mC.ForeColor = $cText
         $bC = New-Object System.Windows.Forms.Button; $bC.Text = "✕"; $bC.Size = New-Object System.Drawing.Size(42, 32); $bC.Location = New-Object System.Drawing.Point(428, 0); $bC.FlatStyle = "Flat"; $bC.FlatAppearance.BorderSize = 0; $bC.ForeColor = $cText; $bC.Add_Click({ $mC.Close() }); $mC.Controls.Add($bC)
         $lT = New-Object System.Windows.Forms.Label; $lT.Text = "CARBON // SELEÇÃO 21 MÓDULOS:"; $lT.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold); $lT.ForeColor = $cRed; $lT.AutoSize = $true; $lT.Location = New-Object System.Drawing.Point(18, 14); $mC.Controls.Add($lT)
-        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"; ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"; "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
+        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Invoke-EtapaIsolada 'Install-GamerNetFx3'"; ".NET Desktop Runtime 8" = "Invoke-EtapaIsolada 'Install-GamerDotNet8'"; "Visual C++ Redist." = "Invoke-EtapaIsolada 'Install-GamerVCRedist'"; "DirectX Runtimes" = "Invoke-EtapaIsolada 'Install-GamerDirectX'"; "App Oficial da GPU" = "Invoke-EtapaIsolada 'Install-GamerGPUApp'"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Discord" = (W "Discord.Discord"); "App Xbox" = (W "Xbox.App"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
         $cList = @(); $ix = 0; foreach ($in in $allItems.Keys) { $ix++; $cI = ($ix - 1) % 2; $rI = [Math]::Floor(($ix - 1) / 2); $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = $in; $ck.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ck.ForeColor = $cText; $ck.Size = New-Object System.Drawing.Size(205, 28); $ck.Location = New-Object System.Drawing.Point((22 + ($cI * 220)), (52 + ($rI * 36))); $ck.Tag = $allItems[$in]; $cList += $ck; $mC.Controls.Add($ck) }
         $ckAll = New-Object System.Windows.Forms.CheckBox; $ckAll.Text = "Marcar / Desmarcar Todos"; $ckAll.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ckAll.AutoSize = $true; $ckAll.Location = New-Object System.Drawing.Point(255, 444); $ckAll.ForeColor = $cOrange; $ckAll.Add_CheckedChanged({ foreach ($c in $cList) { $c.Checked = $this.Checked } }); $mC.Controls.Add($ckAll)
         $bOk = New-Object System.Windows.Forms.Button; $bOk.Text = "DISPARAR SELECIONADOS"; $bOk.Size = New-Object System.Drawing.Size(420, 44); $bOk.Location = New-Object System.Drawing.Point(25, 478); $bOk.FlatStyle = "Flat"; $bOk.FlatAppearance.BorderSize = 0; $bOk.BackColor = $cRed; $bOk.ForeColor = [System.Drawing.Color]::White; $bOk.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
@@ -6279,14 +6754,14 @@ public static class CyberTelemetry {
 
     $lW2b = New-Object System.Windows.Forms.Label; $lW2b.Text = "// RUNTIMES GAMER"; $lW2b.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lW2b.ForeColor = $cRed; $lW2b.Location = New-Object System.Drawing.Point(10, 210); $lW2b.AutoSize = $true; $rightWing.Controls.Add($lW2b)
     Add-WingBtn $rightWing 10 230 152 38 "Energia Máxima" $cOrange { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
-    Add-WingBtn $rightWing 170 230 152 38 "Visual C++ AIO" $cRed { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
-    Add-WingBtn $rightWing 10 274 152 38 "DirectX Runtimes" $cOk { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
-    Add-WingBtn $rightWing 170 274 152 38 ".NET Runtime 8" $cCyan { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
-    Add-WingBtn $rightWing 10 318 152 38 ".NET Framework 3.5" $cOrange { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
-    Add-WingBtn $rightWing 170 318 152 38 "App Oficial GPU" $cRed { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+    Add-WingBtn $rightWing 170 230 152 38 "Visual C++ AIO" $cRed { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'")) }
+    Add-WingBtn $rightWing 10 274 152 38 "DirectX Runtimes" $cOk { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'")) }
+    Add-WingBtn $rightWing 170 274 152 38 ".NET Runtime 8" $cCyan { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'")) }
+    Add-WingBtn $rightWing 10 318 152 38 ".NET Framework 3.5" $cOrange { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'")) }
+    Add-WingBtn $rightWing 170 318 152 38 "App Oficial GPU" $cRed { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'")) }
 
     $lW2c = New-Object System.Windows.Forms.Label; $lW2c.Text = "// LOJAS DE JOGOS"; $lW2c.Font = New-Object System.Drawing.Font("Consolas", 8.5, [System.Drawing.FontStyle]::Bold); $lW2c.ForeColor = $cOrange; $lW2c.Location = New-Object System.Drawing.Point(10, 368); $lW2c.AutoSize = $true; $rightWing.Controls.Add($lW2c)
-    $cbStores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+    $cbStores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet"; "Discord" = "Discord.Discord"; "App Xbox" = "Xbox.App" }
     $cbStoreChks = @(); $si = 0
     foreach ($sn in $cbStores.Keys) {
         $si++; $col = ($si - 1) % 2; $row = [Math]::Floor(($si - 1) / 2)
@@ -6329,6 +6804,8 @@ public static class CyberTelemetry {
     $UI = @{ ProgressWidth = 456; LogLineMin = 14; ThumbMin = 26; DlgBack = $cBg; DlgPanel = $cPanel; DlgBtn = $cCard; DlgHover = $cHover; DlgFore = $cText; DlgMuted = $cMuted; DlgAccent = $cRed; BarStart = $cRed; StatusBatch = $cOrange; StatusSingle = $cCyan; StatusOk = $cOk; StatusErr = $cRed; BarOk = $cOk; BarErr = $cRed }
     $lblRuntime = $lblRuntimeCb; $global:appStartTime = Get-Date
     $form.Show(); Update-CustomScroll; Invoke-ChecagemInicial
+    Reflow-Lojas $cbStoreChks
+    Add-ChkVoltar
     [System.Windows.Forms.Application]::Run($form); Invoke-AoEncerrar
     $netTimer.Dispose(); $animTimer.Dispose(); $timer.Dispose(); $form.Dispose()
 
@@ -6430,7 +6907,7 @@ public static class CyberTelemetry {
     Add-SettingsRow $p1 42  84 "Instalar Tudo + Office 365 (5 módulos)" "Google Chrome, Acrobat Reader, WinRAR, MSI Afterburner e Office 365 com atalhos." "Instalar Tudo" $cSky { Start-Task "TUDO com Office" (Lote @((Passo 1 5 "Chrome" (W "Google.Chrome")),(Passo 2 5 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 5 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 5 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 5 5 "Office" "Install-OfficeDeployment"))) -total 5 }
     Add-SettingsRow $p1 136 84 "Instalar Tudo Sem MSI Afterburner (4 módulos)" "Ideal para notebooks e estações corporativas: Chrome, Acrobat Reader, WinRAR e Office." "Instalar Lote" $cMint { Start-Task "INSTALAR TUDO (Sem MSI)" (Lote @((Passo 1 4 "Chrome" (W "Google.Chrome")),(Passo 2 4 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 4 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 4 "Office" "Install-OfficeDeployment"))) -total 4 }
     Add-SettingsRow $p1 230 84 "Pacote Essencial Leve (3 módulos)" "Instalação rápida de Chrome, Adobe Acrobat Reader e WinRAR registrado." "Instalar 3x" $cSky { Start-Task "TUDO Sem MSI e sem Office" (Lote @((Passo 1 3 "Chrome" (W "Google.Chrome")),(Passo 2 3 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 3 "WinRAR" (W "RARLab.WinRAR")))) -total 3 }
-    Add-SettingsRow $p1 324 84 "Kit Gamer Completo (7 módulos)" "Desempenho Máximo, Afterburner, .NET 8, Visual C++ AIO, DirectX, App GPU e .NET 3.5." "Instalar Kit" $cMint { Start-Task "Kit Gamer" (Lote @((Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),(Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),(Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),(Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),(Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3"))) -total 7 }
+    Add-SettingsRow $p1 324 84 "Kit Gamer Completo (8 módulos)" "Desempenho Máximo, Afterburner, .NET 8 e 10, Visual C++ AIO, DirectX, App GPU e .NET 3.5." "Instalar Kit" $cMint { Start-Task "Kit Gamer" (Lote @((Passo 1 8 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 8 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 8 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'"),(Passo 4 8 ".NET Desktop Runtime 10" "Invoke-EtapaIsolada 'Install-GamerDotNet10'"),(Passo 5 8 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'"),(Passo 6 8 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'"),(Passo 7 8 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'"),(Passo 8 8 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'"))) -total 8 }
     Add-SettingsRow $p1 418 72 "Ativação Digital do Windows (Windows AT)" "Executa ativação permanente via script oficial." "Ativar Win" $cWarn { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru }
     Add-SettingsRow $p1 500 72 "Ativação do Microsoft Office (Office AT)" "Aplica método Ohook para licenciamento do Office." "Ativar Office" $cWarn { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru }
 
@@ -6449,16 +6926,16 @@ public static class CyberTelemetry {
     $p3 = $micaPages["Gamer"]
     $h3 = New-Object System.Windows.Forms.Label; $h3.Text = "Otimização e Bibliotecas Gamer"; $h3.Font = New-Object System.Drawing.Font("Segoe UI", 14, [System.Drawing.FontStyle]::Bold); $h3.ForeColor = $cText; $h3.AutoSize = $true; $h3.Location = New-Object System.Drawing.Point(0, 0); $p3.Controls.Add($h3)
     Add-SettingsRow $p3 42  88 "Plano de Energia: Desempenho Máximo" "Desbloqueia e ativa o perfil oculto de energia extrema." "Ativar" $cMint { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
-    Add-SettingsRow $p3 140 88 "Visual C++ Redistributable AIO" "Bibliotecas x64 e x86 (2015-2022) para jogos." "Instalar" $cSky { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
-    Add-SettingsRow $p3 238 88 "DirectX Runtimes Completos" "Bibliotecas gráficas DirectX End-User." "Instalar" $cMint { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
-    Add-SettingsRow $p3 336 88 ".NET Desktop Runtime 8" "Runtime moderno para aplicativos desktop." "Instalar" $cSky { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
-    Add-SettingsRow $p3 434 88 ".NET Framework 3.5 (SP1)" "Habilitação via DISM / Windows Update / Mídia." "Ativar" $cWarn { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
-    Add-SettingsRow $p3 532 88 "Aplicativo Oficial da GPU" "Detecta e instala NVIDIA, AMD Radeon ou Intel." "Detectar" $cSky { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+    Add-SettingsRow $p3 140 88 "Visual C++ Redistributable AIO" "Bibliotecas x64 e x86 (2015-2022) para jogos." "Instalar" $cSky { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'")) }
+    Add-SettingsRow $p3 238 88 "DirectX Runtimes Completos" "Bibliotecas gráficas DirectX End-User." "Instalar" $cMint { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'")) }
+    Add-SettingsRow $p3 336 88 ".NET Desktop Runtime 8" "Runtime moderno para aplicativos desktop." "Instalar" $cSky { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'")) }
+    Add-SettingsRow $p3 434 88 ".NET Framework 3.5 (SP1)" "Habilitação via DISM / Windows Update / Mídia." "Ativar" $cWarn { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'")) }
+    Add-SettingsRow $p3 532 88 "Aplicativo Oficial da GPU" "Detecta e instala NVIDIA, AMD Radeon ou Intel." "Detectar" $cSky { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'")) }
 
     # Pagina 4: Lojas
     $p4 = $micaPages["Lojas"]
     $h4 = New-Object System.Windows.Forms.Label; $h4.Text = "Lojas e Plataformas de Jogos"; $h4.Font = New-Object System.Drawing.Font("Segoe UI", 14, [System.Drawing.FontStyle]::Bold); $h4.ForeColor = $cText; $h4.AutoSize = $true; $h4.Location = New-Object System.Drawing.Point(0, 0); $p4.Controls.Add($h4)
-    $mcStores = [ordered]@{ "Steam (Valve)" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App (Electronic Arts)" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net (Blizzard)" = "Blizzard.BattleNet" }
+    $mcStores = [ordered]@{ "Steam (Valve)" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App (Electronic Arts)" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net (Blizzard)" = "Blizzard.BattleNet"; "Discord" = "Discord.Discord"; "App Xbox" = "Xbox.App" }
     $mcStoreChks = @(); $si = 0
     foreach ($sn in $mcStores.Keys) {
         $si++
@@ -6486,7 +6963,7 @@ public static class CyberTelemetry {
         $mM = New-Object System.Windows.Forms.Form; $mM.ClientSize = New-Object System.Drawing.Size(470, 540); $mM.StartPosition = "CenterParent"; $mM.FormBorderStyle = "None"; $mM.BackColor = $cRail; $mM.ForeColor = $cText
         $bC = New-Object System.Windows.Forms.Button; $bC.Text = "✕"; $bC.Size = New-Object System.Drawing.Size(42, 32); $bC.Location = New-Object System.Drawing.Point(428, 0); $bC.FlatStyle = "Flat"; $bC.FlatAppearance.BorderSize = 0; $bC.ForeColor = $cText; $bC.Add_Click({ $mM.Close() }); $mM.Controls.Add($bC)
         $lT = New-Object System.Windows.Forms.Label; $lT.Text = "Seleção Personalizada (21 Módulos):"; $lT.Font = New-Object System.Drawing.Font("Segoe UI", 10.5, [System.Drawing.FontStyle]::Bold); $lT.ForeColor = $cSky; $lT.AutoSize = $true; $lT.Location = New-Object System.Drawing.Point(18, 14); $mM.Controls.Add($lT)
-        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"; ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"; "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
+        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Invoke-EtapaIsolada 'Install-GamerNetFx3'"; ".NET Desktop Runtime 8" = "Invoke-EtapaIsolada 'Install-GamerDotNet8'"; "Visual C++ Redist." = "Invoke-EtapaIsolada 'Install-GamerVCRedist'"; "DirectX Runtimes" = "Invoke-EtapaIsolada 'Install-GamerDirectX'"; "App Oficial da GPU" = "Invoke-EtapaIsolada 'Install-GamerGPUApp'"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Discord" = (W "Discord.Discord"); "App Xbox" = (W "Xbox.App"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
         $cList = @(); $ix = 0; foreach ($in in $allItems.Keys) { $ix++; $cI = ($ix - 1) % 2; $rI = [Math]::Floor(($ix - 1) / 2); $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = $in; $ck.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ck.ForeColor = $cText; $ck.Size = New-Object System.Drawing.Size(205, 28); $ck.Location = New-Object System.Drawing.Point((22 + ($cI * 220)), (52 + ($rI * 36))); $ck.Tag = $allItems[$in]; $cList += $ck; $mM.Controls.Add($ck) }
         $ckAll = New-Object System.Windows.Forms.CheckBox; $ckAll.Text = "Marcar / Desmarcar Todos"; $ckAll.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ckAll.AutoSize = $true; $ckAll.Location = New-Object System.Drawing.Point(255, 444); $ckAll.ForeColor = $cMint; $ckAll.Add_CheckedChanged({ foreach ($c in $cList) { $c.Checked = $this.Checked } }); $mM.Controls.Add($ckAll)
         $bOk = New-Object System.Windows.Forms.Button; $bOk.Text = "Instalar Selecionados"; $bOk.Size = New-Object System.Drawing.Size(420, 44); $bOk.Location = New-Object System.Drawing.Point(25, 478); $bOk.FlatStyle = "Flat"; $bOk.FlatAppearance.BorderSize = 0; $bOk.BackColor = $cSky; $bOk.ForeColor = $cRail; $bOk.Font = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold)
@@ -6562,6 +7039,8 @@ public static class CyberTelemetry {
     $UI = @{ ProgressWidth = 340; LogLineMin = 14; ThumbMin = 26; DlgBack = $cRail; DlgPanel = $cCard; DlgBtn = $cRow; DlgHover = $cHover; DlgFore = $cText; DlgMuted = $cMuted; DlgAccent = $cSky; BarStart = $cSky; StatusBatch = $cSky; StatusSingle = $cMint; StatusOk = $cMint; StatusErr = $cErr; BarOk = $cMint; BarErr = $cErr }
     $lblRuntime = $lblRuntimeMica; $global:appStartTime = Get-Date
     $form.Show(); Update-CustomScroll; Invoke-ChecagemInicial
+    Reflow-Lojas $mcStoreChks
+    Add-ChkVoltar
     [System.Windows.Forms.Application]::Run($form); Invoke-AoEncerrar
     $netTimer.Dispose(); $animTimer.Dispose(); $timer.Dispose(); $form.Dispose()
 
@@ -6648,7 +7127,7 @@ public static class CyberTelemetry {
     Add-FKey 6   196 "[F1] TUDO + OFFICE" $cGreen { Start-Task "TUDO com Office" (Lote @((Passo 1 5 "Chrome" (W "Google.Chrome")),(Passo 2 5 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 5 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 5 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 5 5 "Office" "Install-OfficeDeployment"))) -total 5 }
     Add-FKey 208 176 "[F2] SEM MSI (4x)" $cLime { Start-Task "INSTALAR TUDO (Sem MSI)" (Lote @((Passo 1 4 "Chrome" (W "Google.Chrome")),(Passo 2 4 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 4 "WinRAR" (W "RARLab.WinRAR")),(Passo 4 4 "Office" "Install-OfficeDeployment"))) -total 4 }
     Add-FKey 390 176 "[F3] ESSENCIAL 3x" $cLime { Start-Task "TUDO Sem MSI e sem Office" (Lote @((Passo 1 3 "Chrome" (W "Google.Chrome")),(Passo 2 3 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 3 "WinRAR" (W "RARLab.WinRAR")))) -total 3 }
-    Add-FKey 572 176 "[F4] KIT GAMER 7x" $cGreen { Start-Task "Kit Gamer" (Lote @((Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),(Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),(Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),(Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),(Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3"))) -total 7 }
+    Add-FKey 572 176 "[F4] KIT GAMER 8x" $cGreen { Start-Task "Kit Gamer" (Lote @((Passo 1 8 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 8 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 8 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'"),(Passo 4 8 ".NET Desktop Runtime 10" "Invoke-EtapaIsolada 'Install-GamerDotNet10'"),(Passo 5 8 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'"),(Passo 6 8 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'"),(Passo 7 8 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'"),(Passo 8 8 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'"))) -total 8 }
     Add-FKey 754 114 "[WIN_AT]" $cWarn { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru }
     Add-FKey 874 114 "[OFF_AT]" $cWarn { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru }
     $sair = New-Object System.Windows.Forms.Button; $sair.Text = "[EXIT]"; $sair.Location = New-Object System.Drawing.Point(994, 4); $sair.Size = New-Object System.Drawing.Size(114, 30); $sair.FlatStyle = "Flat"; $sair.FlatAppearance.BorderSize = 0; $sair.BackColor = $cErr; $sair.ForeColor = [System.Drawing.Color]::White; $sair.Cursor = "Hand"; $sair.Add_Click({ $form.Close() }); $cliStrip.Controls.Add($sair)
@@ -6667,7 +7146,7 @@ public static class CyberTelemetry {
     $dirs = @(
         @{ K = "Apps";   T = "├── /bin/apps (7)";     Y = 34 },
         @{ K = "Gamer";  T = "├── /opt/gamer (6)";    Y = 76 },
-        @{ K = "Lojas";  T = "├── /var/stores (6)";   Y = 118 },
+        @{ K = "Lojas";  T = "├── /var/stores (8)";   Y = 118 },
         @{ K = "Sys";    T = "└── /sbin/system (5)";  Y = 160 }
     )
     foreach ($d in $dirs) {
@@ -6706,15 +7185,15 @@ public static class CyberTelemetry {
     # Dir 2: /opt/gamer
     $vg = $mxViews["Gamer"]
     Add-CliCmd $vg 12 14 400 62 "powercfg_ultimate_performance.sh" { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
-    Add-CliCmd $vg 426 14 400 62 "install_vcredist_aio_x64_x86.sh" { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
-    Add-CliCmd $vg 12 86 400 62 "install_directx_runtimes.sh" { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
-    Add-CliCmd $vg 426 86 400 62 "install_dotnet_desktop_8.sh" { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
-    Add-CliCmd $vg 12 158 400 62 "enable_netfx3_dism.sh" { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
-    Add-CliCmd $vg 426 158 400 62 "autodetect_gpu_suite.sh" { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+    Add-CliCmd $vg 426 14 400 62 "install_vcredist_aio_x64_x86.sh" { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'")) }
+    Add-CliCmd $vg 12 86 400 62 "install_directx_runtimes.sh" { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'")) }
+    Add-CliCmd $vg 426 86 400 62 "install_dotnet_desktop_8.sh" { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'")) }
+    Add-CliCmd $vg 12 158 400 62 "enable_netfx3_dism.sh" { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'")) }
+    Add-CliCmd $vg 426 158 400 62 "autodetect_gpu_suite.sh" { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'")) }
 
     # Dir 3: /var/stores
     $vl = $mxViews["Lojas"]
-    $mxStores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+    $mxStores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet"; "Discord" = "Discord.Discord"; "App Xbox" = "Xbox.App" }
     $mxStoreChks = @(); $si = 0
     foreach ($sn in $mxStores.Keys) {
         $si++; $c = ($si - 1) % 3; $r = [Math]::Floor(($si - 1) / 3)
@@ -6741,7 +7220,7 @@ public static class CyberTelemetry {
         $mX = New-Object System.Windows.Forms.Form; $mX.ClientSize = New-Object System.Drawing.Size(470, 540); $mX.StartPosition = "CenterParent"; $mX.FormBorderStyle = "None"; $mX.BackColor = $cBg; $mX.ForeColor = $cGreen
         $bC = New-Object System.Windows.Forms.Button; $bC.Text = "X"; $bC.Size = New-Object System.Drawing.Size(42, 32); $bC.Location = New-Object System.Drawing.Point(428, 0); $bC.FlatStyle = "Flat"; $bC.FlatAppearance.BorderSize = 0; $bC.ForeColor = $cErr; $bC.Add_Click({ $mX.Close() }); $mX.Controls.Add($bC)
         $lT = New-Object System.Windows.Forms.Label; $lT.Text = "ROOT // CUSTOM MATRIX (21 MODULES):"; $lT.ForeColor = $cGreen; $lT.AutoSize = $true; $lT.Location = New-Object System.Drawing.Point(18, 14); $mX.Controls.Add($lT)
-        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"; ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"; "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
+        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Invoke-EtapaIsolada 'Install-GamerNetFx3'"; ".NET Desktop Runtime 8" = "Invoke-EtapaIsolada 'Install-GamerDotNet8'"; "Visual C++ Redist." = "Invoke-EtapaIsolada 'Install-GamerVCRedist'"; "DirectX Runtimes" = "Invoke-EtapaIsolada 'Install-GamerDirectX'"; "App Oficial da GPU" = "Invoke-EtapaIsolada 'Install-GamerGPUApp'"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Discord" = (W "Discord.Discord"); "App Xbox" = (W "Xbox.App"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
         $cList = @(); $ix = 0; foreach ($in in $allItems.Keys) { $ix++; $cI = ($ix - 1) % 2; $rI = [Math]::Floor(($ix - 1) / 2); $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = $in; $ck.ForeColor = $cGreen; $ck.Size = New-Object System.Drawing.Size(205, 28); $ck.Location = New-Object System.Drawing.Point((22 + ($cI * 220)), (52 + ($rI * 36))); $ck.Tag = $allItems[$in]; $cList += $ck; $mX.Controls.Add($ck) }
         $ckAll = New-Object System.Windows.Forms.CheckBox; $ckAll.Text = "select --all"; $ckAll.AutoSize = $true; $ckAll.Location = New-Object System.Drawing.Point(255, 444); $ckAll.ForeColor = $cLime; $ckAll.Add_CheckedChanged({ foreach ($c in $cList) { $c.Checked = $this.Checked } }); $mX.Controls.Add($ckAll)
         $bOk = New-Object System.Windows.Forms.Button; $bOk.Text = "./exec_selected.sh"; $bOk.Size = New-Object System.Drawing.Size(420, 44); $bOk.Location = New-Object System.Drawing.Point(25, 478); $bOk.FlatStyle = "Flat"; $bOk.FlatAppearance.BorderSize = 0; $bOk.BackColor = $cGreen; $bOk.ForeColor = $cBg
@@ -6777,6 +7256,8 @@ public static class CyberTelemetry {
     $UI = @{ ProgressWidth = 1116; LogLineMin = 14; ThumbMin = 24; DlgBack = $cBg; DlgPanel = $cDark; DlgBtn = $cCell; DlgHover = $cHover; DlgFore = $cGreen; DlgMuted = $cLime; DlgAccent = $cGreen; BarStart = $cGreen; StatusBatch = $cLime; StatusSingle = $cGreen; StatusOk = $cGreen; StatusErr = $cErr; BarOk = $cGreen; BarErr = $cErr }
     $lblRuntime = $lblRuntimeMx; $global:appStartTime = Get-Date
     $form.Show(); Update-CustomScroll; Invoke-ChecagemInicial
+    Reflow-Lojas $mxStoreChks
+    Add-ChkVoltar
     [System.Windows.Forms.Application]::Run($form); Invoke-AoEncerrar
     $netTimer.Dispose(); $animTimer.Dispose(); $timer.Dispose(); $form.Dispose()
 
@@ -6893,8 +7374,8 @@ public static class CyberTelemetry {
     Add-ArcadeTile $s1 512 122 296 96 "PACOTE ESSENCIAL (3x)" "Chrome • Adobe • WinRAR" $cGold {
         Start-Task "TUDO Sem MSI e sem Office" (Lote @((Passo 1 3 "Chrome" (W "Google.Chrome")),(Passo 2 3 "Acrobat Reader" (W "Adobe.Acrobat.Reader.64-bit")),(Passo 3 3 "WinRAR" (W "RARLab.WinRAR")))) -total 3
     }
-    Add-ArcadeTile $s1 820 122 296 96 "KIT GAMER COMPLETO (7x)" "Energia • MSI • .NET • VC++ • DX • GPU" $cPink {
-        Start-Task "Kit Gamer" (Lote @((Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),(Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),(Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),(Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),(Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3"))) -total 7
+    Add-ArcadeTile $s1 820 122 296 96 "KIT GAMER COMPLETO (8x)" "Energia • MSI • .NET • VC++ • DX • GPU" $cPink {
+        Start-Task "Kit Gamer" (Lote @((Passo 1 8 "Desempenho Maximo" "Install-GamerPowerPlan"),(Passo 2 8 "MSI Afterburner" (W "Guru3D.Afterburner")),(Passo 3 8 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'"),(Passo 4 8 ".NET Desktop Runtime 10" "Invoke-EtapaIsolada 'Install-GamerDotNet10'"),(Passo 5 8 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'"),(Passo 6 8 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'"),(Passo 7 8 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'"),(Passo 8 8 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'"))) -total 8
     }
     Add-ArcadeTile $s1 512 230 296 96 "WINDOWS AT (ATIVAR)" "Ativação digital permanente" $cGold { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) `"" -WindowStyle Minimized -PassThru }
     Add-ArcadeTile $s1 820 230 296 96 "OFFICE AT (OHOOK)" "Ativação Ohook do Office" $cTeal { Start-Process powershell -ArgumentList "-NoProfile -Command `"& ([ScriptBlock]::Create((irm https://get.activated.win))) /Ohook`"" -WindowStyle Minimized -PassThru }
@@ -6912,15 +7393,15 @@ public static class CyberTelemetry {
     # Stage 3: Arcade Gamer
     $s3 = $orStages["Gamer"]
     Add-ArcadeTile $s3 16 16  356 146 "DESEMPENHO MÁXIMO" "Plano oculto de energia extrema" $cPink { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
-    Add-ArcadeTile $s3 388 16 356 146 "VISUAL C++ AIO" "Pacotes x64 e x86 (2015-2022)" $cTeal { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
-    Add-ArcadeTile $s3 760 16 356 146 "DIRECTX RUNTIMES" "Bibliotecas gráficas DirectX" $cGold { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
-    Add-ArcadeTile $s3 16 178 356 148 ".NET RUNTIME 8" "Desktop Runtime moderno" $cTeal { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
-    Add-ArcadeTile $s3 388 178 356 148 ".NET FRAMEWORK 3.5" "Ativação via DISM / Update" $cGold { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
-    Add-ArcadeTile $s3 760 178 356 148 "APP OFICIAL DA GPU" "NVIDIA, AMD ou Intel automático" $cPink { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+    Add-ArcadeTile $s3 388 16 356 146 "VISUAL C++ AIO" "Pacotes x64 e x86 (2015-2022)" $cTeal { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'")) }
+    Add-ArcadeTile $s3 760 16 356 146 "DIRECTX RUNTIMES" "Bibliotecas gráficas DirectX" $cGold { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'")) }
+    Add-ArcadeTile $s3 16 178 356 148 ".NET RUNTIME 8" "Desktop Runtime moderno" $cTeal { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'")) }
+    Add-ArcadeTile $s3 388 178 356 148 ".NET FRAMEWORK 3.5" "Ativação via DISM / Update" $cGold { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'")) }
+    Add-ArcadeTile $s3 760 178 356 148 "APP OFICIAL DA GPU" "NVIDIA, AMD ou Intel automático" $cPink { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'")) }
 
     # Stage 4: Launchers
     $s4 = $orStages["Lojas"]
-    $orStores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+    $orStores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet"; "Discord" = "Discord.Discord"; "App Xbox" = "Xbox.App" }
     $orStoreChks = @(); $si = 0
     foreach ($sn in $orStores.Keys) {
         $si++; $c = ($si - 1) % 3; $r = [Math]::Floor(($si - 1) / 3)
@@ -6980,7 +7461,7 @@ public static class CyberTelemetry {
         $mO = New-Object System.Windows.Forms.Form; $mO.ClientSize = New-Object System.Drawing.Size(470, 540); $mO.StartPosition = "CenterParent"; $mO.FormBorderStyle = "None"; $mO.BackColor = $cTop; $mO.ForeColor = $cText
         $bC = New-Object System.Windows.Forms.Button; $bC.Text = "✕"; $bC.Size = New-Object System.Drawing.Size(42, 32); $bC.Location = New-Object System.Drawing.Point(428, 0); $bC.FlatStyle = "Flat"; $bC.FlatAppearance.BorderSize = 0; $bC.ForeColor = $cText; $bC.Add_Click({ $mO.Close() }); $mO.Controls.Add($bC)
         $lT = New-Object System.Windows.Forms.Label; $lT.Text = "OUTRUN // MATRIZ 21 MÓDULOS:"; $lT.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold); $lT.ForeColor = $cGold; $lT.AutoSize = $true; $lT.Location = New-Object System.Drawing.Point(18, 14); $mO.Controls.Add($lT)
-        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"; ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"; "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
+        $allItems = [ordered]@{ "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner"); "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"; "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Invoke-EtapaIsolada 'Install-GamerNetFx3'"; ".NET Desktop Runtime 8" = "Invoke-EtapaIsolada 'Install-GamerDotNet8'"; "Visual C++ Redist." = "Invoke-EtapaIsolada 'Install-GamerVCRedist'"; "DirectX Runtimes" = "Invoke-EtapaIsolada 'Install-GamerDirectX'"; "App Oficial da GPU" = "Invoke-EtapaIsolada 'Install-GamerGPUApp'"; "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy"); "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Discord" = (W "Discord.Discord"); "App Xbox" = (W "Xbox.App"); "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate" }
         $cList = @(); $ix = 0; foreach ($in in $allItems.Keys) { $ix++; $cI = ($ix - 1) % 2; $rI = [Math]::Floor(($ix - 1) / 2); $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = $in; $ck.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ck.ForeColor = $cText; $ck.Size = New-Object System.Drawing.Size(205, 28); $ck.Location = New-Object System.Drawing.Point((22 + ($cI * 220)), (52 + ($rI * 36))); $ck.Tag = $allItems[$in]; $cList += $ck; $mO.Controls.Add($ck) }
         $ckAll = New-Object System.Windows.Forms.CheckBox; $ckAll.Text = "Marcar / Desmarcar Todos"; $ckAll.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold); $ckAll.AutoSize = $true; $ckAll.Location = New-Object System.Drawing.Point(255, 444); $ckAll.ForeColor = $cTeal; $ckAll.Add_CheckedChanged({ foreach ($c in $cList) { $c.Checked = $this.Checked } }); $mO.Controls.Add($ckAll)
         $bOk = New-Object System.Windows.Forms.Button; $bOk.Text = "INICIAR SELEÇÃO"; $bOk.Size = New-Object System.Drawing.Size(420, 44); $bOk.Location = New-Object System.Drawing.Point(25, 478); $bOk.FlatStyle = "Flat"; $bOk.FlatAppearance.BorderSize = 0; $bOk.BackColor = $cPink; $bOk.ForeColor = [System.Drawing.Color]::White; $bOk.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
@@ -7020,6 +7501,8 @@ public static class CyberTelemetry {
     $UI = @{ ProgressWidth = 668; LogLineMin = 14; ThumbMin = 24; DlgBack = $cTop; DlgPanel = $cStage; DlgBtn = $cCard; DlgHover = $cHover; DlgFore = $cText; DlgMuted = $cMuted; DlgAccent = $cPink; BarStart = $cPink; StatusBatch = $cGold; StatusSingle = $cTeal; StatusOk = $cTeal; StatusErr = $cErr; BarOk = $cTeal; BarErr = $cErr }
     $lblRuntime = $lblRuntimeOr; $global:appStartTime = Get-Date
     $form.Show(); Update-CustomScroll; Invoke-ChecagemInicial
+    Reflow-Lojas $orStoreChks
+    Add-ChkVoltar
     [System.Windows.Forms.Application]::Run($form); Invoke-AoEncerrar
     $netTimer.Dispose(); $animTimer.Dispose(); $timer.Dispose(); $form.Dispose()
 } elseif ($ModoExecucao -eq 'HELIX') {
@@ -7530,16 +8013,17 @@ public static class HelixGfx {
             (Passo 3 3 "WinRAR" (W "RARLab.WinRAR"))
         )) -total 3
     }
-    Add-StaggeredPod -Parent $sv1 -Index 4 -Y 428 -H 124 -Title "KIT GAMER COMPLETO (7x)" -Desc "Desempenho Máximo • Afterburner • .NET 8 • VC++ • DirectX • App GPU • .NET 3.5" -GlowCol $cViolet -Action {
+    Add-StaggeredPod -Parent $sv1 -Index 4 -Y 428 -H 124 -Title "KIT GAMER COMPLETO (8x)" -Desc "Desempenho Máximo • Afterburner • .NET 8/10 • VC++ • DirectX • App GPU • .NET 3.5" -GlowCol $cViolet -Action {
         Start-Task "Kit Gamer" (Lote @(
-            (Passo 1 7 "Desempenho Maximo" "Install-GamerPowerPlan"),
-            (Passo 2 7 "MSI Afterburner" (W "Guru3D.Afterburner")),
-            (Passo 3 7 ".NET Desktop Runtime 8" "Install-GamerDotNet8"),
-            (Passo 4 7 "Visual C++ Redistributable" "Install-GamerVCRedist"),
-            (Passo 5 7 "DirectX Runtimes" "Install-GamerDirectX"),
-            (Passo 6 7 "Aplicativo Oficial da GPU" "Install-GamerGPUApp"),
-            (Passo 7 7 ".NET Framework 3.5" "Install-GamerNetFx3")
-        )) -total 7
+            (Passo 1 8 "Desempenho Maximo" "Install-GamerPowerPlan"),
+            (Passo 2 8 "MSI Afterburner" (W "Guru3D.Afterburner")),
+            (Passo 3 8 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'"),
+            (Passo 4 8 ".NET Desktop Runtime 10" "Invoke-EtapaIsolada 'Install-GamerDotNet10'"),
+            (Passo 5 8 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'"),
+            (Passo 6 8 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'"),
+            (Passo 7 8 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'"),
+            (Passo 8 8 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'")
+        )) -total 8
     }
 
     # --- SETOR 02: PROGRAMAS INDIVIDUAIS ---
@@ -7555,15 +8039,15 @@ public static class HelixGfx {
     # --- SETOR 03: KIT GAMER ---
     $sv3 = $satViews["GAMER"]
     Add-StaggeredPod -Parent $sv3 -Index 1 -Y 8   -H 84 -Title "DESEMPENHO MÁXIMO" -Desc "Desbloqueia e ativa o plano oculto de energia extrema" -GlowCol $cAmber -Action { Start-Task "Desempenho Maximo" (Lote @(Passo 1 1 "Desempenho Maximo" "Install-GamerPowerPlan")) }
-    Add-StaggeredPod -Parent $sv3 -Index 2 -Y 100 -H 84 -Title "VISUAL C++ REDIST. AIO" -Desc "Pacotes x64 e x86 (2015-2022) para jogos modernos" -GlowCol $cViolet -Action { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Install-GamerVCRedist")) }
-    Add-StaggeredPod -Parent $sv3 -Index 3 -Y 192 -H 84 -Title "DIRECTX RUNTIMES" -Desc "Bibliotecas gráficas DirectX completas" -GlowCol $cOk -Action { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Install-GamerDirectX")) }
-    Add-StaggeredPod -Parent $sv3 -Index 4 -Y 284 -H 84 -Title ".NET DESKTOP RUNTIME 8" -Desc "Runtime atual para aplicativos e ferramentas Windows" -GlowCol $cCyan -Action { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Install-GamerDotNet8")) }
-    Add-StaggeredPod -Parent $sv3 -Index 5 -Y 376 -H 84 -Title ".NET FRAMEWORK 3.5" -Desc "Habilitação via DISM / Windows Update / Mídia" -GlowCol $cAmber -Action { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Install-GamerNetFx3")) }
-    Add-StaggeredPod -Parent $sv3 -Index 6 -Y 468 -H 84 -Title "APP OFICIAL DA GPU" -Desc "Detecção automática NVIDIA, AMD Radeon ou Intel Arc" -GlowCol $cViolet -Action { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Install-GamerGPUApp")) }
+    Add-StaggeredPod -Parent $sv3 -Index 2 -Y 100 -H 84 -Title "VISUAL C++ REDIST. AIO" -Desc "Pacotes x64 e x86 (2015-2022) para jogos modernos" -GlowCol $cViolet -Action { Start-Task "Visual C++ Redist." (Lote @(Passo 1 1 "Visual C++ Redistributable" "Invoke-EtapaIsolada 'Install-GamerVCRedist'")) }
+    Add-StaggeredPod -Parent $sv3 -Index 3 -Y 192 -H 84 -Title "DIRECTX RUNTIMES" -Desc "Bibliotecas gráficas DirectX completas" -GlowCol $cOk -Action { Start-Task "DirectX Runtimes" (Lote @(Passo 1 1 "DirectX Runtimes" "Invoke-EtapaIsolada 'Install-GamerDirectX'")) }
+    Add-StaggeredPod -Parent $sv3 -Index 4 -Y 284 -H 84 -Title ".NET DESKTOP RUNTIME 8" -Desc "Runtime atual para aplicativos e ferramentas Windows" -GlowCol $cCyan -Action { Start-Task ".NET Desktop Runtime 8" (Lote @(Passo 1 1 ".NET Desktop Runtime 8" "Invoke-EtapaIsolada 'Install-GamerDotNet8'")) }
+    Add-StaggeredPod -Parent $sv3 -Index 5 -Y 376 -H 84 -Title ".NET FRAMEWORK 3.5" -Desc "Habilitação via DISM / Windows Update / Mídia" -GlowCol $cAmber -Action { Start-Task ".NET Framework 3.5" (Lote @(Passo 1 1 ".NET Framework 3.5" "Invoke-EtapaIsolada 'Install-GamerNetFx3'")) }
+    Add-StaggeredPod -Parent $sv3 -Index 6 -Y 468 -H 84 -Title "APP OFICIAL DA GPU" -Desc "Detecção automática NVIDIA, AMD Radeon ou Intel Arc" -GlowCol $cViolet -Action { Start-Task "App Oficial da GPU" (Lote @(Passo 1 1 "Aplicativo Oficial da GPU" "Invoke-EtapaIsolada 'Install-GamerGPUApp'")) }
 
     # --- SETOR 04: LOJAS DE JOGOS ---
     $sv4 = $satViews["LOJAS"]
-    $hxStores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet" }
+    $hxStores = [ordered]@{ "Steam" = "Valve.Steam"; "Epic Games Store" = "EpicGames.EpicGamesLauncher"; "GOG Galaxy" = "GOG.Galaxy"; "EA App" = "ElectronicArts.EAApp"; "Ubisoft Connect" = "Ubisoft.Connect"; "Battle.net" = "Blizzard.BattleNet"; "Discord" = "Discord.Discord"; "App Xbox" = "Xbox.App" }
     $hxStoreChks = @()
     $si = 0
     foreach ($sn in $hxStores.Keys) {
@@ -7603,11 +8087,11 @@ public static class HelixGfx {
         $allItems = [ordered]@{
             "Google Chrome" = (W "Google.Chrome"); "WinRAR" = (W "RARLab.WinRAR"); "MSI Afterburner" = (W "Guru3D.Afterburner")
             "Adobe Acrobat Reader" = (W "Adobe.Acrobat.Reader.64-bit"); "SumatraPDF (alt. Adobe)" = (W "SumatraPDF.SumatraPDF"); "Microsoft Office" = "Install-OfficeDeployment"; "Atalhos do Office" = "Copy-OfficeShortcuts"
-            "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Install-GamerNetFx3"
-            ".NET Desktop Runtime 8" = "Install-GamerDotNet8"; "Visual C++ Redist." = "Install-GamerVCRedist"
-            "DirectX Runtimes" = "Install-GamerDirectX"; "App Oficial da GPU" = "Install-GamerGPUApp"
+            "Desempenho Máximo" = "Install-GamerPowerPlan"; ".NET Framework 3.5" = "Invoke-EtapaIsolada 'Install-GamerNetFx3'"
+            ".NET Desktop Runtime 8" = "Invoke-EtapaIsolada 'Install-GamerDotNet8'"; "Visual C++ Redist." = "Invoke-EtapaIsolada 'Install-GamerVCRedist'"
+            "DirectX Runtimes" = "Invoke-EtapaIsolada 'Install-GamerDirectX'"; "App Oficial da GPU" = "Invoke-EtapaIsolada 'Install-GamerGPUApp'"
             "Steam" = (W "Valve.Steam"); "Epic Games Store" = (W "EpicGames.EpicGamesLauncher"); "GOG Galaxy" = (W "GOG.Galaxy")
-            "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet")
+            "EA App" = (W "ElectronicArts.EAApp"); "Ubisoft Connect" = (W "Ubisoft.Connect"); "Battle.net" = (W "Blizzard.BattleNet"); "Discord" = (W "Discord.Discord"); "App Xbox" = (W "Xbox.App")
             "Atualizar Windows" = "Invoke-WindowsUpdate"; "Atualizar Drivers" = "Invoke-DriverUpdate"
         }
         $chkListH = @(); $idxH = 0
@@ -7746,6 +8230,8 @@ public static class HelixGfx {
     $global:appStartTime = Get-Date
     $form.Show(); Update-CustomScroll
     Invoke-ChecagemInicial
+    Reflow-Lojas $hxStoreChks
+    Add-ChkVoltar
     [System.Windows.Forms.Application]::Run($form)
     Invoke-AoEncerrar
     $netTimer.Stop(); $netTimer.Dispose(); $animTimer.Stop(); $animTimer.Dispose(); $timer.Stop(); $timer.Dispose(); $form.Dispose()
