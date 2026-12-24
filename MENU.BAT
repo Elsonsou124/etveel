@@ -171,7 +171,7 @@ $WinNome      = $env:WIN_NOME
 # ---------------------------------------------------------------------
 # CONFIGURACAO - imagem do tema GTA 6 (hospedada no seu GitHub)
 # Cole aqui o link da imagem. Pode ser o link normal do GitHub (.../blob/...) ou o link RAW:
-#   https://raw.githubusercontent.com/SEU_USUARIO/SEU_REPOSITORIO/main/pasta/imagem.jpg
+#   https://raw.githubusercontent.com/Elsonsou124/etveel/main/APP.jpg
 # A imagem e baixada para a pasta Imagens do usuario e aplicada como papel de parede.
 # ---------------------------------------------------------------------
 $GtaImagemUrl = 'https://raw.githubusercontent.com/Elsonsou124/etveel/main/APP.jpg'
