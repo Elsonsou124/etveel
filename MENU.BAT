@@ -23,7 +23,7 @@ exit /b
 :JA_ADMIN
 set "BATDRIVE=%~d0"
 set "INSTALLER_FILE=%~f0"
-set "APP_VER=v1.07"
+set "APP_VER=v1.09"
 set "ASSIST_RESUME=0"
 set "ASSIST_REABRIR=0"
 if /I "%~1"=="/RESUME" set "ASSIST_RESUME=1"
@@ -596,6 +596,106 @@ function Invoke-ProcessWithTimeout {
     }
 }
 
+function Invoke-WingetIsolado {
+    # Roda o winget dentro de um processo PowerShell descartavel e devolve o codigo de saida dele.
+    # Neste Windows o processo que chama o winget costuma morrer pouco depois: assim quem morre e o descartavel,
+    # e a logica da instalacao (alternativas e verificacoes) continua viva.
+    param([string]$FilePath, [string]$ArgumentList, [int]$TimeoutSeconds = 180)
+    $id = [guid]::NewGuid().ToString('N')
+    $ps1 = Join-Path $env:TEMP ('wg_' + $id + '.ps1')
+    $res = Join-Path $env:TEMP ('wg_' + $id + '.res')
+    try {
+        $fp = $FilePath.Replace("'", "''"); $ar = ([string]$ArgumentList).Replace("'", "''"); $rs = $res.Replace("'", "''")
+        $corpo = @(
+            '$ec = 1',
+            'try {',
+            '    $psi = New-Object System.Diagnostics.ProcessStartInfo',
+            "    `$psi.FileName = '$fp'",
+            "    `$psi.Arguments = '$ar'",
+            '    $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden',
+            '    $psi.CreateNoWindow = $true',
+            '    $psi.UseShellExecute = $false',
+            '    $pr = [System.Diagnostics.Process]::Start($psi)',
+            '    $pr.WaitForExit()',
+            '    $ec = [int]$pr.ExitCode',
+            '} catch { }',
+            "[IO.File]::WriteAllText('$rs', [string]`$ec)"
+        ) -join "`r`n"
+        [IO.File]::WriteAllText($ps1, $corpo, (New-Object System.Text.UTF8Encoding($true)))
+        Write-DbgWinget ("winget isolado: " + $FilePath + ' ' + $ArgumentList)
+        $p = Start-Process powershell -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "' + $ps1 + '"') -WindowStyle Hidden -PassThru -ErrorAction Stop
+        $ini = Get-Date; $fim = $false
+        while (-not $fim) {
+            if (Test-Path -LiteralPath $res) { $fim = $true; break }
+            if ($p.HasExited) { Start-Sleep -Milliseconds 400; $fim = $true; break }
+            if (((Get-Date) - $ini).TotalSeconds -gt $TimeoutSeconds) {
+                try { taskkill /T /F /PID $p.Id 2>$null | Out-Null } catch {}
+                Write-DbgWinget 'winget isolado: tempo esgotado'
+                return 1460
+            }
+            Start-Sleep -Milliseconds 400
+        }
+        if (Test-Path -LiteralPath $res) {
+            $c = 1
+            [void][int]::TryParse(([IO.File]::ReadAllText($res)).Trim(), [ref]$c)
+            Write-DbgWinget ("winget isolado: retornou " + $c)
+            return $c
+        }
+        # o processo descartavel morreu sem resultado: espera o winget que ele deixou rodando terminar
+        Write-DbgWinget 'winget isolado: o processo descartavel terminou sem resultado; esperando o winget terminar'
+        $gasto = [int](((Get-Date) - $ini).TotalSeconds)
+        $lim = (Get-Date).AddSeconds([Math]::Max(30, ($TimeoutSeconds - $gasto)))
+        Start-Sleep -Seconds 2
+        while (((Get-Date) -lt $lim) -and (Get-Process -Name winget -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 2 }
+        return -2
+    } catch {
+        Write-DbgWinget ('winget isolado: excecao ' + $_.Exception.Message)
+        return 1
+    } finally {
+        Remove-Item -LiteralPath $ps1 -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $res -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Write-EventosDeFalha {
+    # Quando o processo de uma etapa morre sem aviso: registra no arquivo de depuracao o que o Windows anotou nesse intervalo
+    # (erros de aplicativo e bloqueios/avisos do Microsoft Defender).
+    param([datetime]$Desde)
+    try {
+        $filtros = @(
+            @{ LogName = 'Application'; Level = 1, 2; StartTime = $Desde },
+            @{ LogName = 'Microsoft-Windows-Windows Defender/Operational'; Id = 1116, 1117, 1121, 1122, 1123, 1124, 5007; StartTime = $Desde }
+        )
+        foreach ($f in $filtros) {
+            $evs = @(Get-WinEvent -FilterHashtable $f -MaxEvents 5 -ErrorAction SilentlyContinue)
+            foreach ($e in $evs) {
+                $m = ([string]$e.Message -replace '\s+', ' ')
+                if ($m.Length -gt 220) { $m = $m.Substring(0, 220) }
+                Write-DbgWinget ("EVENTO [" + $f.LogName + "] id " + $e.Id + " " + $e.ProviderName + ": " + $m)
+            }
+        }
+    } catch {}
+}
+
+function Test-EtapaConcluida {
+    # Confere no proprio sistema se a etapa chegou a ser instalada. Devolve $true, $false ou $null (sem verificacao para a etapa).
+    param([string]$Comando)
+    try {
+        if ($Comando -match 'Install-GamerVCRedist') {
+            $x64 = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64' -ErrorAction SilentlyContinue).Installed
+            $x86 = (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x86' -ErrorAction SilentlyContinue).Installed
+            return (($x64 -eq 1) -and ($x86 -eq 1))
+        }
+        if ($Comando -match 'Install-GamerDirectX') {
+            foreach ($arq in @("$env:windir\System32\d3dx9_43.dll", "$env:windir\SysWOW64\d3dx9_43.dll", "$env:windir\System32\xinput1_3.dll", "$env:windir\SysWOW64\xinput1_3.dll")) {
+                if (-not (Test-Path -LiteralPath $arq)) { return $false }
+            }
+            return $true
+        }
+    } catch { return $false }
+    return $null
+}
+
 function Invoke-EtapaIsolada {
     # Roda uma etapa em um processo PowerShell separado. Se esse processo morrer de forma inesperada
     # (por exemplo, um instalador fechando processos), tenta de novo uma vez e as proximas etapas continuam.
@@ -609,14 +709,25 @@ function Invoke-EtapaIsolada {
         $out = Join-Path $env:TEMP ("etapa_" + $id + ".txt")
         $hfEsc = $hf.Replace("'", "''")
         $outEsc = $out.Replace("'", "''")
+        $outErr = $out + '.err'
+        $outErrEsc = $outErr.Replace("'", "''")
+        $ovr = (@(
+            'function Write-Host {',
+            '    param([Parameter(Position = 0, ValueFromRemainingArguments = $true)] $Objs, $ForegroundColor, $BackgroundColor, [switch]$NoNewline, $Separator)',
+            '    $t = (@($Objs) -join " ") + "`r`n"',
+            '    for ($i = 0; $i -lt 4; $i++) { try { [IO.File]::AppendAllText(''__OUT__'', $t); break } catch { Start-Sleep -Milliseconds 60 } }',
+            '}'
+        ) -join "`r`n").Replace('__OUT__', $outEsc)
         $linhas = @(
             ". '$hfEsc'",
+            $ovr,
+            'Register-EngineEvent -SourceIdentifier PowerShell.Exiting -Action { Write-DbgWinget "PowerShell.Exiting: o host do PowerShell encerrou normalmente" } | Out-Null',
             '$global:LASTEXITCODE = 0; $global:ErrCode = 0; $global:ErrDet = [string]::Empty',
             ('try { ' + $Comando + ' } catch { Write-Host ("##INFO Excecao: " + $_.Exception.Message); $global:LASTEXITCODE = 19 }'),
             'Write-Host ("##ETAPA_FIM|" + [int]$global:LASTEXITCODE + "|" + [int]$global:ErrCode + "|" + ([string]$global:ErrDet -replace "\|", " "))',
             'Write-DbgWinget "fim normal do script da etapa"'
         )
-        $corpo = "& {`r`n" + ($linhas -join "`r`n") + "`r`n} *> '$outEsc'"
+        $corpo = "& {`r`n" + ($linhas -join "`r`n") + "`r`n} *> '$outErrEsc'"
         $p = $null
         # 2a tentativa: se a 1a morreu, roda sem o WinGet (vai direto para as alternativas de download)
         if ($tent -ge 2) { $env:ASSIST_SEM_WINGET = '1'; Write-Host "##INFO Tentando de novo sem o WinGet (alternativas de download direto)..." } else { $env:ASSIST_SEM_WINGET = '' }
@@ -651,9 +762,10 @@ function Invoke-EtapaIsolada {
         $codSaida = $null
         try { $codSaida = [int]$p.ExitCode } catch {}
         $cauda = ''
-        if (-not $fim) { try { $cauda = (@(Get-Content -LiteralPath $out -Tail 4 -ErrorAction SilentlyContinue) -join ' / '); if ($cauda.Length -gt 300) { $cauda = $cauda.Substring(0, 300) } } catch {} }
+        if (-not $fim) { try { $cauda = (@(Get-Content -LiteralPath $outErr -Tail 4 -ErrorAction SilentlyContinue) -join ' / '); if ($cauda.Length -gt 300) { $cauda = $cauda.Substring(0, 300) } } catch {} }
         Remove-Item -LiteralPath $ps1 -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $outErr -Force -ErrorAction SilentlyContinue
         if ($fim) {
             $global:LASTEXITCODE = $fim.Code; $global:ErrCode = $fim.Err; $global:ErrDet = $fim.Det
             return
@@ -663,6 +775,20 @@ function Invoke-EtapaIsolada {
         Write-DbgWinget "etapa '$Comando' tentativa ${tent}: processo terminou sem resultado, codigo $codSaida"
         Write-Host ("##INFO A etapa foi encerrada de forma inesperada (tentativa " + $tent + " de " + $maxTent + "). Codigo de saida do processo: " + $codSaida + $hex)
         if ($cauda) { Write-Host ("##INFO Ultimas linhas da etapa: " + $cauda) }
+        Write-EventosDeFalha $ini
+        if ((Test-EtapaConcluida $Comando) -eq $true) {
+            Write-Host "##INFO O sistema confirma que a instalacao foi concluida."
+            $global:LASTEXITCODE = 0
+            return
+        }
+    }
+    if ($null -ne (Test-EtapaConcluida $Comando)) {
+        Write-Host "##INFO Conferindo se a instalacao termina mesmo assim (ate 60 s)..."
+        $lim = (Get-Date).AddSeconds(60)
+        while ((Get-Date) -lt $lim) {
+            if ((Test-EtapaConcluida $Comando) -eq $true) { Write-Host "##INFO Instalacao confirmada."; $global:LASTEXITCODE = 0; return }
+            Start-Sleep -Seconds 3
+        }
     }
     $global:LASTEXITCODE = 1
     Set-Falha 19 ("$Comando (o processo da etapa foi encerrado de forma inesperada)")
@@ -796,7 +922,7 @@ function Ensure-WinGetInstalled {
     }
     $global:WingetPronto = $true
     # atualiza o catalogo uma unica vez por execucao
-    $null = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList 'source update --disable-interactivity' -TimeoutSeconds 90
+    $null = Invoke-WingetIsolado -FilePath $wg -ArgumentList 'source update --disable-interactivity' -TimeoutSeconds 90
     return $true
 }
 
@@ -812,15 +938,15 @@ function Invoke-WingetSafe {
     if ($PorNome) { $alvo = "--name `"$Id`"" }
     $wgArgs = "install --exact $alvo --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity"
     Write-DbgWinget "chamando winget: $wg $wgArgs"
-    $code = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList $wgArgs -TimeoutSeconds $TimeoutSeconds
+    $code = Invoke-WingetIsolado -FilePath $wg -ArgumentList $wgArgs -TimeoutSeconds $TimeoutSeconds
     Write-DbgWinget "winget retornou $code"
     # catalogo quebrado: reseta as fontes uma vez e tenta de novo
     if (@(-1978335221, -1978335217, -1978335211) -contains $code -and -not $global:WingetFontesReset) {
         $global:WingetFontesReset = $true
         Write-Host "##INFO Catalogo do WinGet com problema (ERRO 4). Reiniciando as fontes e tentando de novo..."
-        $null = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList 'source reset --force --disable-interactivity' -TimeoutSeconds 60
-        $null = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList 'source update --disable-interactivity' -TimeoutSeconds 90
-        $code = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList $wgArgs -TimeoutSeconds $TimeoutSeconds
+        $null = Invoke-WingetIsolado -FilePath $wg -ArgumentList 'source reset --force --disable-interactivity' -TimeoutSeconds 60
+        $null = Invoke-WingetIsolado -FilePath $wg -ArgumentList 'source update --disable-interactivity' -TimeoutSeconds 90
+        $code = Invoke-WingetIsolado -FilePath $wg -ArgumentList $wgArgs -TimeoutSeconds $TimeoutSeconds
     }
     # falha de rede: tenta de novo (ate 3 vezes no total)
     $tent = 1
@@ -828,7 +954,7 @@ function Invoke-WingetSafe {
         $tent++
         Write-Host "##INFO Falha de rede no WinGet (codigo $code). Tentativa $tent de 3 em 8s..."
         Start-Sleep -Seconds 8
-        $code = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList $wgArgs -TimeoutSeconds $TimeoutSeconds
+        $code = Invoke-WingetIsolado -FilePath $wg -ArgumentList $wgArgs -TimeoutSeconds $TimeoutSeconds
     }
     Write-Host "##INFO WinGet ($Id): codigo de saida $code"
     return $code
@@ -1320,7 +1446,7 @@ function Install-GamerDotNet8 {
     $wg = Get-WingetExecutable
     if ($wg) {
         Write-Host "##INFO Atualizando fontes do WinGet e tentando de novo..."
-        $null = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList "source update" -TimeoutSeconds 60
+        $null = Invoke-WingetIsolado -FilePath $wg -ArgumentList "source update" -TimeoutSeconds 60
         $code = Invoke-WingetSafe -Id "Microsoft.DotNet.DesktopRuntime.8" -TimeoutSeconds 240
         if ($code -eq 0 -or $code -eq -1978335189 -or (Test-DotNetDesktop8Installed)) { $global:LASTEXITCODE = 0; return }
     }
@@ -1366,7 +1492,7 @@ function Install-GamerDotNet10 {
     $wg = Get-WingetExecutable
     if ($wg) {
         Write-Host "##INFO Atualizando fontes do WinGet e tentando de novo..."
-        $null = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList "source update" -TimeoutSeconds 60
+        $null = Invoke-WingetIsolado -FilePath $wg -ArgumentList "source update" -TimeoutSeconds 60
         $code = Invoke-WingetSafe -Id "Microsoft.DotNet.DesktopRuntime.10" -TimeoutSeconds 240
         if ($code -eq 0 -or $code -eq -1978335189 -or (Test-DotNetDesktop10Installed)) { $global:LASTEXITCODE = 0; return }
     }
@@ -1415,7 +1541,7 @@ function Install-GamerXboxApp {
     $wg = Get-WingetExecutable
     if ($wg) {
         Write-Host "##INFO Instalando o $nome pela Microsoft Store (WinGet)..."
-        $exit = Invoke-ProcessWithTimeout -FilePath $wg -ArgumentList "install --id 9MV0B5HZVK9Z --source msstore --silent --accept-package-agreements --accept-source-agreements --disable-interactivity" -TimeoutSeconds 300
+        $exit = Invoke-WingetIsolado -FilePath $wg -ArgumentList "install --id 9MV0B5HZVK9Z --source msstore --silent --accept-package-agreements --accept-source-agreements --disable-interactivity" -TimeoutSeconds 300
         $ok = ($exit -eq 0 -or $exit -eq -1978335189)
         try { if (Get-AppxPackage -AllUsers -Name 'Microsoft.GamingApp' -ErrorAction SilentlyContinue) { $ok = $true } } catch {}
         if ($ok) { $global:LASTEXITCODE = 0; return }
